@@ -33,7 +33,8 @@
                asp-route-hasSupervisorId="@item.HasSupervisorId"
                asp-route-topicVersionStatus="@item.TopicVersionStatus"
                asp-route-reviewAssignmentStatus="@item.ReviewAssignmentStatus"
-               asp-route-hasReviewerAssigned="@item.HasReviewerAssigned">
+               asp-route-hasReviewerAssigned="@item.HasReviewerAssigned"
+               asp-route-awaitingAdmissionCorrection="@item.AwaitingAdmissionCorrection">
                 <span>@item.Label</span>
                 @if (item.Count > 0)
                 {

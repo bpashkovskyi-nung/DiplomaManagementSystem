@@ -73,13 +73,6 @@ public sealed class AdminPreviewController(
                                && user.Subtitle.Contains("Секретар", StringComparison.Ordinal))
                 .ToList();
         }
-        else if (normalizedMode == AdminPreviewMode.Employee)
-        {
-            users = users
-                .Where(user => user.Subtitle is null
-                               || !user.Subtitle.Contains("Секретар", StringComparison.Ordinal))
-                .ToList();
-        }
 
         AdminPreviewSelectUserViewModel model = new()
         {
@@ -152,13 +145,6 @@ public sealed class AdminPreviewController(
             && !await secretaryAccessService.IsSecretaryAsync(userId, cancellationToken))
         {
             TempData["Error"] = "Обрано користувача без ролі секретаря для цього режиму перегляду.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl });
-        }
-
-        if (mode == AdminPreviewMode.Employee
-            && await secretaryAccessService.IsSecretaryAsync(userId, cancellationToken))
-        {
-            TempData["Error"] = "Обрано секретаря для режиму перегляду викладача.";
             return RedirectToAction(nameof(SelectUser), new { mode, returnUrl });
         }
 

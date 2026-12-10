@@ -81,6 +81,30 @@ public sealed class SecretaryListAndDashboardMapperTests
         Assert.NotEmpty(viewModel.Buckets[0].BadgeClass);
     }
 
+    [Fact]
+    public void MapDashboard_WhenAwaitingCorrection_UsesCorrectionLabel()
+    {
+        SecretaryDashboardDto dashboard = new(
+            Guid.NewGuid(),
+            DefenceSessionType.Bachelor,
+            "2026 — Бакалавр",
+            [
+                new SecretaryDashboardBucketDto(
+                    null,
+                    AdmissionStep.FormattingReview,
+                    1,
+                    AwaitingAdmissionCorrection: true),
+            ],
+            1);
+
+        SecretaryDashboardViewModel viewModel = SecretaryDashboardViewModelMapper.Map(dashboard);
+
+        SecretaryDashboardBucketViewModel bucket = Assert.Single(viewModel.Buckets);
+        Assert.Equal("Очікує виправлення після нормоконтролю", bucket.Label);
+        Assert.Equal("text-bg-warning", bucket.BadgeClass);
+        Assert.True(bucket.AwaitingAdmissionCorrection);
+    }
+
     // TC-WEB-MAP-005
     [Fact]
     public void MapReport_MapsAdmittedItems()

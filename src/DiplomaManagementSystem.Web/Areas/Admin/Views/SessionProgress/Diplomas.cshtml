@@ -18,6 +18,10 @@
 
 <form method="get" class="row g-2 mb-4">
     <input type="hidden" name="defenceSessionId" value="@Model.DefenceSessionId"/>
+    @if (Model.List.Filter.AwaitingAdmissionCorrection.HasValue)
+    {
+        <input type="hidden" name="awaitingAdmissionCorrection" value="@(Model.List.Filter.AwaitingAdmissionCorrection.Value ? "true" : "false")"/>
+    }
     <div class="col-md-2">
         <select class="form-select" name="lifecycleStatus" asp-items="Model.List.Filter.LifecycleStatuses"></select>
     </div>

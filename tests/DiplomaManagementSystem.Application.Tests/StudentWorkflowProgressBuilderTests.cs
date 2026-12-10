@@ -335,6 +335,52 @@ public sealed class StudentWorkflowProgressBuilderTests
         Assert.Equal("Потрібні виправлення", status.Comment);
     }
 
+    [Fact]
+    public void Build_WhenCorrectionUploaded_ShowsReviewBadgeInsteadOfRejected()
+    {
+        var diplomaId = Guid.NewGuid();
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        Diploma diploma = CreateDiploma();
+        diploma.Id = diplomaId;
+        diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
+        diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
+        diploma.AwaitingAdmissionCorrection = false;
+        diploma.TopicVersions =
+        [
+            new DiplomaTopicVersion
+            {
+                DiplomaId = diplomaId,
+                VersionNumber = 1,
+                Title = "Тема",
+                Status = TopicVersionStatus.Approved,
+                SubmittedAt = now,
+            },
+        ];
+        diploma.AdmissionStepAttempts =
+        [
+            CreatePassingAttempt(diplomaId, AdmissionStep.SupervisorFeedback),
+            new DiplomaAdmissionStepAttempt
+            {
+                Id = Guid.NewGuid(),
+                DiplomaId = diplomaId,
+                Step = AdmissionStep.FormattingReview,
+                AttemptNumber = 1,
+                Outcome = CheckpointOutcome.NotApproved,
+                Comment = "Потрібні виправлення",
+                RecordedAt = now,
+            },
+        ];
+
+        StudentWorkflowProgressDto progress = StudentWorkflowProgressBuilder.Build(diploma, sessionActive: true);
+
+        StudentWorkflowStepStatusDto? status = progress.Steps[4].Status;
+        Assert.NotNull(status);
+        Assert.Equal("На перевірці", status.BadgeText);
+        Assert.Equal("bg-primary", status.BadgeCssClass);
+        Assert.Null(status.Outcome);
+        Assert.Equal("Потрібні виправлення", status.Comment);
+    }
+
     // TC-APP-SWP-013
     [Fact]
     public void Build_WhenCheckpointPassing_ShowsCompletedBadgeAndRecorder()

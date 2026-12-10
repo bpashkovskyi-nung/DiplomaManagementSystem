@@ -34,6 +34,7 @@ public sealed class DiplomasController(
         TopicVersionStatus? topicVersionStatus,
         ReviewAssignmentStatus? reviewAssignmentStatus,
         bool? hasReviewerAssigned,
+        bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
         CancellationToken cancellationToken)
@@ -54,7 +55,8 @@ public sealed class DiplomasController(
             hasSupervisorId,
             topicVersionStatus,
             reviewAssignmentStatus,
-            hasReviewerAssigned);
+            hasReviewerAssigned,
+            awaitingAdmissionCorrection);
 
         DiplomaListPageDto? page = await diplomaListService.GetListAsync(sessionId, filter, cancellationToken);
         if (page is null)

@@ -13,7 +13,8 @@ public sealed record SecretaryDashboardBucketDto(
     bool? HasSupervisorId = null,
     TopicVersionStatus? TopicVersionStatus = null,
     ReviewAssignmentStatus? ReviewAssignmentStatus = null,
-    bool? HasReviewerAssigned = null);
+    bool? HasReviewerAssigned = null,
+    bool? AwaitingAdmissionCorrection = null);
 
 public sealed record SecretaryDashboardDto(
     Guid SessionId,
@@ -32,7 +33,8 @@ public sealed record DiplomaListFilterDto(
     bool? HasSupervisorId = null,
     TopicVersionStatus? TopicVersionStatus = null,
     ReviewAssignmentStatus? ReviewAssignmentStatus = null,
-    bool? HasReviewerAssigned = null);
+    bool? HasReviewerAssigned = null,
+    bool? AwaitingAdmissionCorrection = null);
 
 public sealed record DiplomaListItemDto(
     Guid Id,

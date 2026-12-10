@@ -27,6 +27,12 @@ internal static class DiplomaListFilterApplicator
                 && diploma.CurrentAdmissionStep == filter.CurrentAdmissionStep.Value);
         }
 
+        if (filter.AwaitingAdmissionCorrection.HasValue)
+        {
+            filtered = filtered.Where(diploma =>
+                diploma.AwaitingAdmissionCorrection == filter.AwaitingAdmissionCorrection.Value);
+        }
+
         if (filter.SupervisorAssignmentStatus.HasValue)
         {
             filtered = filtered.Where(diploma =>

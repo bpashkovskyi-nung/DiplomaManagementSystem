@@ -143,10 +143,28 @@ internal sealed class SecretaryDashboardService(
     {
         foreach (AdmissionStep step in Enum.GetValues<AdmissionStep>().OrderBy(step => step))
         {
-            int count = diplomas.Count(diploma =>
-                diploma.LifecycleStatus == DiplomaLifecycleStatus.DocumentsInProgress
-                && diploma.CurrentAdmissionStep == step);
-            buckets.Add(new SecretaryDashboardBucketDto(null, step, count));
+            List<DiplomaDashboardState> onStep = diplomas
+                .Where(diploma =>
+                    diploma.LifecycleStatus == DiplomaLifecycleStatus.DocumentsInProgress
+                    && diploma.CurrentAdmissionStep == step)
+                .ToList();
+
+            buckets.Add(new SecretaryDashboardBucketDto(
+                null,
+                step,
+                onStep.Count(diploma => !diploma.AwaitingAdmissionCorrection),
+                AwaitingAdmissionCorrection: false));
+
+            if (!AdmissionStepSequence.AcceptsOutcome(step))
+            {
+                continue;
+            }
+
+            buckets.Add(new SecretaryDashboardBucketDto(
+                null,
+                step,
+                onStep.Count(diploma => diploma.AwaitingAdmissionCorrection),
+                AwaitingAdmissionCorrection: true));
         }
     }
 

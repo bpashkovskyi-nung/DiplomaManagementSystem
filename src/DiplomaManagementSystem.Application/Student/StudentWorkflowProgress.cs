@@ -454,6 +454,11 @@ public static class StudentWorkflowProgressBuilder
             badgeText = "Очікує виправлення";
             badgeCssClass = "bg-warning text-dark";
         }
+        else if (isRejected && isCurrent)
+        {
+            badgeText = "На перевірці";
+            badgeCssClass = "bg-primary";
+        }
         else if (isRejected)
         {
             badgeText = "Відхилено";
@@ -482,12 +487,14 @@ public static class StudentWorkflowProgressBuilder
             completedByNames?.TryGetValue(recordedById, out completedByName);
         }
 
+        bool resubmittedForReview = isRejected && isCurrent && !diploma.AwaitingAdmissionCorrection;
+
         return new StudentWorkflowStepStatusDto(
             badgeText,
             badgeCssClass,
-            completedByName,
-            statusAttempt?.RecordedAt,
-            statusAttempt?.Outcome,
+            resubmittedForReview ? null : completedByName,
+            resubmittedForReview ? null : statusAttempt?.RecordedAt,
+            resubmittedForReview ? null : statusAttempt?.Outcome,
             statusAttempt?.Comment,
             statusAttempt?.IsSecretaryOverride ?? false);
     }

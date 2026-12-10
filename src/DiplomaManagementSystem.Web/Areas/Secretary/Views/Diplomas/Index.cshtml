@@ -17,6 +17,10 @@
 <partial name="_TempDataAlerts"/>
 
 <form method="get" class="row g-2 mb-4">
+    @if (Model.Filter.AwaitingAdmissionCorrection.HasValue)
+    {
+        <input type="hidden" name="awaitingAdmissionCorrection" value="@(Model.Filter.AwaitingAdmissionCorrection.Value ? "true" : "false")"/>
+    }
     <div class="col-md-2">
         <select class="form-select" name="lifecycleStatus" asp-items="Model.Filter.LifecycleStatuses"></select>
     </div>

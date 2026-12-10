@@ -67,6 +67,7 @@ internal static class SecretaryListViewModelMapper
         {
             LifecycleStatus = filter.LifecycleStatus,
             CurrentAdmissionStep = filter.CurrentAdmissionStep,
+            AwaitingAdmissionCorrection = filter.AwaitingAdmissionCorrection,
             StudyGroupId = filter.StudyGroupId,
             Search = filter.Search,
             LifecycleStatuses = BuildLifecycleSelectList(filter.LifecycleStatus),

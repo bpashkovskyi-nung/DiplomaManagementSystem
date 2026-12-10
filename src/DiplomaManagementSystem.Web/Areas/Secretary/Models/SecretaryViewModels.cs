@@ -39,6 +39,8 @@ public sealed class SecretaryDashboardBucketViewModel
 
     public bool? HasReviewerAssigned { get; set; }
 
+    public bool? AwaitingAdmissionCorrection { get; set; }
+
     public string Label { get; set; } = string.Empty;
 
     public string BadgeClass { get; set; } = string.Empty;
@@ -75,6 +77,8 @@ public sealed class DiplomaListFilterViewModel
     public DiplomaLifecycleStatus? LifecycleStatus { get; set; }
 
     public AdmissionStep? CurrentAdmissionStep { get; set; }
+
+    public bool? AwaitingAdmissionCorrection { get; set; }
 
     public Guid? StudyGroupId { get; set; }
 

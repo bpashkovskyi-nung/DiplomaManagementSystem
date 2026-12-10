@@ -53,6 +53,7 @@ public sealed class SessionProgressController(
         TopicVersionStatus? topicVersionStatus,
         ReviewAssignmentStatus? reviewAssignmentStatus,
         bool? hasReviewerAssigned,
+        bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
         CancellationToken cancellationToken = default)
@@ -73,7 +74,8 @@ public sealed class SessionProgressController(
             hasSupervisorId,
             topicVersionStatus,
             reviewAssignmentStatus,
-            hasReviewerAssigned);
+            hasReviewerAssigned,
+            awaitingAdmissionCorrection);
 
         DiplomaListPageDto? page = await diplomaListService.GetListAsync(
             defenceSessionId,

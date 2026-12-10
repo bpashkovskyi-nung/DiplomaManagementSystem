@@ -140,6 +140,7 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
                 diploma.SupervisorAssignmentStatus,
                 diploma.SupervisorId,
                 diploma.ReviewAssignmentStatus,
+                diploma.AwaitingAdmissionCorrection,
             })
             .ToListAsync(cancellationToken);
 
@@ -175,7 +176,8 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
                 diploma.ReviewAssignmentStatus,
                 latestTopicStatuses.TryGetValue(diploma.Id, out TopicVersionStatus topicStatus)
                     ? topicStatus
-                    : null))
+                    : null,
+                diploma.AwaitingAdmissionCorrection))
             .ToList();
     }
 

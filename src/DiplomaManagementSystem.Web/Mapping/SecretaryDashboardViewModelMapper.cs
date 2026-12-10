@@ -1,5 +1,6 @@
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Web.Areas.Secretary.Models;
 
 namespace DiplomaManagementSystem.Web.Mapping;
@@ -24,6 +25,7 @@ internal static class SecretaryDashboardViewModelMapper
         TopicVersionStatus = item.TopicVersionStatus,
         ReviewAssignmentStatus = item.ReviewAssignmentStatus,
         HasReviewerAssigned = item.HasReviewerAssigned,
+        AwaitingAdmissionCorrection = item.AwaitingAdmissionCorrection,
         Label = ResolveLabel(item),
         BadgeClass = ResolveBadgeClass(item),
         Count = item.Count,
@@ -42,13 +44,18 @@ internal static class SecretaryDashboardViewModelMapper
             SecretaryDashboardUiStatus.AwaitingReviewerAssignment => "Очікує призначення рецензента",
             SecretaryDashboardUiStatus.WorkInProgress => "Робота в процесі",
             _ => item.AdmissionStep is { } step
-                ? UkrainianDisplay.FormatAdmissionStep(step)
+                ? UkrainianDisplay.FormatSecretaryWorkflowStatus(
+                    DiplomaLifecycleStatus.DocumentsInProgress,
+                    step,
+                    item.AwaitingAdmissionCorrection == true)
                 : UkrainianDisplay.FormatDiplomaLifecycleStatus(item.LifecycleStatus!.Value),
         };
 
     private static string ResolveBadgeClass(SecretaryDashboardBucketDto item) =>
-        SecretaryWorkflowStatusDisplay.ResolveBadgeClass(
-            item.UiStatusKey,
-            item.LifecycleStatus,
-            item.AdmissionStep);
+        item.AwaitingAdmissionCorrection == true
+            ? "text-bg-warning"
+            : SecretaryWorkflowStatusDisplay.ResolveBadgeClass(
+                item.UiStatusKey,
+                item.LifecycleStatus,
+                item.AdmissionStep);
 }

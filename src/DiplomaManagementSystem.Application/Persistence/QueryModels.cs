@@ -16,7 +16,8 @@ public sealed record DiplomaDashboardState(
     SupervisorAssignmentStatus SupervisorAssignmentStatus,
     Guid? SupervisorId,
     ReviewAssignmentStatus ReviewAssignmentStatus,
-    TopicVersionStatus? LatestTopicStatus);
+    TopicVersionStatus? LatestTopicStatus,
+    bool AwaitingAdmissionCorrection = false);
 
 public sealed record UserOption(Guid Id, string FullName, string Email);
 
