@@ -6,6 +6,7 @@ using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Domain.Entities;
+using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
 
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,6 @@ namespace DiplomaManagementSystem.Application.Admin.EmployeeWorkloadLimits;
 
 internal sealed class EmployeeWorkloadLimitAdminService(
     IApplicationDbContext dbContext,
-    IEmployeeWorkloadLimitQueries workloadLimitQueries,
     IUserDisplayQueries userDisplayQueries,
     CurrentDepartmentResolver currentDepartmentResolver,
     IDepartmentAuthorizationService departmentAuthorization) : IEmployeeWorkloadLimitAdminService
@@ -29,43 +29,102 @@ internal sealed class EmployeeWorkloadLimitAdminService(
             return null;
         }
 
+        List<StudyGroup> groups = await dbContext.StudyGroups
+            .AsNoTracking()
+            .Where(group => group.DefenceSessionId == defenceSessionId)
+            .OrderBy(group => group.Name)
+            .ToListAsync(cancellationToken);
+
         List<UserOption> employees = await userDisplayQueries.LoadEmployeeOptionsForDepartmentAsync(
             session.DepartmentId,
             cancellationToken);
 
-        Dictionary<Guid, EmployeeSessionWorkloadLimit> limits = await dbContext.EmployeeSessionWorkloadLimits
-            .AsNoTracking()
-            .Where(limit => limit.DefenceSessionId == defenceSessionId)
-            .ToDictionaryAsync(limit => limit.EmployeeId, cancellationToken);
+        List<Guid> groupIds = groups.Select(group => group.Id).ToList();
+
+        Dictionary<(Guid StudyGroupId, Guid EmployeeId), EmployeeGroupWorkloadLimit> limits =
+            await dbContext.EmployeeGroupWorkloadLimits
+                .AsNoTracking()
+                .Where(limit => groupIds.Contains(limit.StudyGroupId))
+                .ToDictionaryAsync(
+                    limit => (limit.StudyGroupId, limit.EmployeeId),
+                    cancellationToken);
+
+        var supervisorCounts = await (
+                from diploma in dbContext.Diplomas.AsNoTracking()
+                join student in dbContext.Users.AsNoTracking() on diploma.StudentId equals student.Id
+                where diploma.DefenceSessionId == defenceSessionId
+                      && diploma.SupervisorId.HasValue
+                      && diploma.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Confirmed
+                      && student.StudyGroupId.HasValue
+                group diploma by new { StudyGroupId = student.StudyGroupId!.Value, EmployeeId = diploma.SupervisorId!.Value }
+                into grouped
+                select new
+                {
+                    grouped.Key.StudyGroupId,
+                    grouped.Key.EmployeeId,
+                    Count = grouped.Count(),
+                })
+            .ToListAsync(cancellationToken);
+
+        Dictionary<(Guid StudyGroupId, Guid EmployeeId), int> supervisorCountByKey =
+            supervisorCounts.ToDictionary(
+                item => (item.StudyGroupId, item.EmployeeId),
+                item => item.Count);
+
+        var reviewerCounts = await (
+                from diploma in dbContext.Diplomas.AsNoTracking()
+                join student in dbContext.Users.AsNoTracking() on diploma.StudentId equals student.Id
+                where diploma.DefenceSessionId == defenceSessionId
+                      && diploma.ReviewerId.HasValue
+                      && student.StudyGroupId.HasValue
+                group diploma by new { StudyGroupId = student.StudyGroupId!.Value, EmployeeId = diploma.ReviewerId!.Value }
+                into grouped
+                select new
+                {
+                    grouped.Key.StudyGroupId,
+                    grouped.Key.EmployeeId,
+                    Count = grouped.Count(),
+                })
+            .ToListAsync(cancellationToken);
+
+        Dictionary<(Guid StudyGroupId, Guid EmployeeId), int> reviewerCountByKey =
+            reviewerCounts.ToDictionary(
+                item => (item.StudyGroupId, item.EmployeeId),
+                item => item.Count);
 
         List<EmployeeWorkloadLimitRowDto> rows = [];
         foreach (UserOption employee in employees)
         {
-            limits.TryGetValue(employee.Id, out EmployeeSessionWorkloadLimit? limit);
+            List<EmployeeWorkloadLimitCellDto> cells = [];
+            foreach (StudyGroup group in groups)
+            {
+                (Guid StudyGroupId, Guid EmployeeId) key = (group.Id, employee.Id);
+                limits.TryGetValue(key, out EmployeeGroupWorkloadLimit? limit);
+                supervisorCountByKey.TryGetValue(key, out int supervisorCount);
+                reviewerCountByKey.TryGetValue(key, out int reviewerCount);
 
-            int supervisorCount = await workloadLimitQueries.CountConfirmedSupervisorStudentsAsync(
-                defenceSessionId,
-                employee.Id,
-                cancellationToken: cancellationToken);
-
-            int reviewerCount = await workloadLimitQueries.CountReviewerAssignmentsAsync(
-                defenceSessionId,
-                employee.Id,
-                cancellationToken: cancellationToken);
+                cells.Add(new EmployeeWorkloadLimitCellDto(
+                    group.Id,
+                    limit?.MaxSupervisorStudents,
+                    limit?.MaxReviewerStudents,
+                    supervisorCount,
+                    reviewerCount));
+            }
 
             rows.Add(new EmployeeWorkloadLimitRowDto(
                 employee.Id,
                 employee.FullName,
                 employee.Email,
-                limit?.MaxSupervisorStudents,
-                limit?.MaxReviewerStudents,
-                supervisorCount,
-                reviewerCount));
+                cells));
         }
 
         string sessionLabel = SecretarySessionLabel.Format(session.Year, session.Type, session.Semester);
 
-        return new EmployeeWorkloadLimitsPageDto(defenceSessionId, sessionLabel, rows);
+        return new EmployeeWorkloadLimitsPageDto(
+            defenceSessionId,
+            sessionLabel,
+            groups.Select(group => new EmployeeWorkloadLimitGroupDto(group.Id, group.Name)).ToList(),
+            rows);
     }
 
     public async Task SetLimitAsync(SetEmployeeWorkloadLimitDto request, CancellationToken cancellationToken = default)
@@ -73,59 +132,126 @@ internal sealed class EmployeeWorkloadLimitAdminService(
         DefenceSession session = await GetScopedSessionAsync(request.DefenceSessionId, cancellationToken)
                                  ?? throw new DomainException($"Defence session {request.DefenceSessionId} not found.");
 
-        bool employeeExists = await userDisplayQueries.IsActiveDepartmentEmployeeAsync(
+        await EnsureGroupInSessionAsync(request.StudyGroupId, request.DefenceSessionId, cancellationToken);
+
+        await UpsertLimitAsync(
+            session,
+            request.StudyGroupId,
             request.EmployeeId,
+            request.MaxSupervisorStudents,
+            request.MaxReviewerStudents,
+            cancellationToken);
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task SetLimitsBatchAsync(
+        SetEmployeeWorkloadLimitsBatchDto request,
+        CancellationToken cancellationToken = default)
+    {
+        DefenceSession session = await GetScopedSessionAsync(request.DefenceSessionId, cancellationToken)
+                                 ?? throw new DomainException($"Defence session {request.DefenceSessionId} not found.");
+
+        HashSet<Guid> sessionGroupIds = await dbContext.StudyGroups
+            .AsNoTracking()
+            .Where(group => group.DefenceSessionId == request.DefenceSessionId)
+            .Select(group => group.Id)
+            .ToHashSetAsync(cancellationToken);
+
+        foreach (SetEmployeeWorkloadLimitItemDto item in request.Items)
+        {
+            if (!sessionGroupIds.Contains(item.StudyGroupId))
+            {
+                throw new DomainException($"Study group {item.StudyGroupId} not found in session.");
+            }
+
+            await UpsertLimitAsync(
+                session,
+                item.StudyGroupId,
+                item.EmployeeId,
+                item.MaxSupervisorStudents,
+                item.MaxReviewerStudents,
+                cancellationToken);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task UpsertLimitAsync(
+        DefenceSession session,
+        Guid studyGroupId,
+        Guid employeeId,
+        int? maxSupervisorStudents,
+        int? maxReviewerStudents,
+        CancellationToken cancellationToken)
+    {
+        bool employeeExists = await userDisplayQueries.IsActiveDepartmentEmployeeAsync(
+            employeeId,
             session.DepartmentId,
             cancellationToken);
 
         if (!employeeExists)
         {
-            throw new DomainException($"Employee {request.EmployeeId} not found.");
+            throw new DomainException($"Employee {employeeId} not found.");
         }
 
-        if (!request.MaxSupervisorStudents.HasValue && !request.MaxReviewerStudents.HasValue)
+        if (!maxSupervisorStudents.HasValue && !maxReviewerStudents.HasValue)
         {
-            EmployeeSessionWorkloadLimit? existingToRemove = await dbContext.EmployeeSessionWorkloadLimits
+            EmployeeGroupWorkloadLimit? existingToRemove = await dbContext.EmployeeGroupWorkloadLimits
                 .FirstOrDefaultAsync(
-                    limit => limit.DefenceSessionId == request.DefenceSessionId
-                             && limit.EmployeeId == request.EmployeeId,
+                    limit => limit.StudyGroupId == studyGroupId
+                             && limit.EmployeeId == employeeId,
                     cancellationToken);
 
             if (existingToRemove is not null)
             {
-                dbContext.EmployeeSessionWorkloadLimits.Remove(existingToRemove);
-                await dbContext.SaveChangesAsync(cancellationToken);
+                dbContext.EmployeeGroupWorkloadLimits.Remove(existingToRemove);
             }
 
             return;
         }
 
-        EmployeeSessionWorkloadLimit? existing = await dbContext.EmployeeSessionWorkloadLimits
+        EmployeeGroupWorkloadLimit? existing = await dbContext.EmployeeGroupWorkloadLimits
             .FirstOrDefaultAsync(
-                limit => limit.DefenceSessionId == request.DefenceSessionId
-                         && limit.EmployeeId == request.EmployeeId,
+                limit => limit.StudyGroupId == studyGroupId
+                         && limit.EmployeeId == employeeId,
                 cancellationToken);
 
         if (existing is not null)
         {
-            existing.MaxSupervisorStudents = request.MaxSupervisorStudents;
-            existing.MaxReviewerStudents = request.MaxReviewerStudents;
+            existing.MaxSupervisorStudents = maxSupervisorStudents;
+            existing.MaxReviewerStudents = maxReviewerStudents;
             existing.UpdatedAt = DateTimeOffset.UtcNow;
         }
         else
         {
-            dbContext.EmployeeSessionWorkloadLimits.Add(new EmployeeSessionWorkloadLimit
+            dbContext.EmployeeGroupWorkloadLimits.Add(new EmployeeGroupWorkloadLimit
             {
                 Id = Guid.NewGuid(),
-                DefenceSessionId = request.DefenceSessionId,
-                EmployeeId = request.EmployeeId,
-                MaxSupervisorStudents = request.MaxSupervisorStudents,
-                MaxReviewerStudents = request.MaxReviewerStudents,
+                StudyGroupId = studyGroupId,
+                EmployeeId = employeeId,
+                MaxSupervisorStudents = maxSupervisorStudents,
+                MaxReviewerStudents = maxReviewerStudents,
                 UpdatedAt = DateTimeOffset.UtcNow,
             });
         }
+    }
 
-        await dbContext.SaveChangesAsync(cancellationToken);
+    private async Task EnsureGroupInSessionAsync(
+        Guid studyGroupId,
+        Guid defenceSessionId,
+        CancellationToken cancellationToken)
+    {
+        bool belongs = await dbContext.StudyGroups
+            .AsNoTracking()
+            .AnyAsync(
+                group => group.Id == studyGroupId && group.DefenceSessionId == defenceSessionId,
+                cancellationToken);
+
+        if (!belongs)
+        {
+            throw new DomainException($"Study group {studyGroupId} not found in session.");
+        }
     }
 
     private async Task<DefenceSession?> GetScopedSessionAsync(Guid defenceSessionId, CancellationToken cancellationToken)

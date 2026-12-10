@@ -1,3 +1,5 @@
+using DiplomaManagementSystem.Domain.Enums;
+
 namespace DiplomaManagementSystem.Application.Secretary.Documents.Dtos;
 
 public sealed record TopicOrderFormDto(
@@ -13,14 +15,15 @@ public sealed record TopicOrderStudyGroupOptionDto(
 
 public sealed record TopicOrderGenerateRequestDto(
     Guid SessionId,
-    string OrderNumber,
-    int Year,
+    string? OrderNumber,
+    int? Year,
     IReadOnlyList<Guid> StudyGroupIds);
 
 public sealed record TopicOrderStudentRowDto(
     string StudentFullName,
     string TopicTitle,
-    string SupervisorLine);
+    string SupervisorLine,
+    string ReviewerLine);
 
 public sealed record TopicOrderReviewerRowDto(
     string ReviewerLine,
@@ -31,11 +34,15 @@ public sealed record TopicOrderDepartmentInfoDto(
     string SpecialtyName,
     string FacultyName,
     string StudyForm,
-    string DepartmentName);
+    string DepartmentName,
+    string EducationalProgram = "",
+    string FacultyGenitiveName = "",
+    string DepartmentGenitiveName = "",
+    string DepartmentShortName = "");
 
 public sealed record TopicOrderDocumentDto(
     string OrderNumber,
-    int Year,
+    int? Year,
     string SessionLevelPhrase,
     string GroupsPhrase,
     string CoursePhrase,
@@ -44,7 +51,10 @@ public sealed record TopicOrderDocumentDto(
     IReadOnlyList<TopicOrderReviewerRowDto> Reviewers,
     string? FormattingReviewerLine,
     string? DepartmentHeadLine,
-    IReadOnlyList<string> Warnings);
+    IReadOnlyList<string> Warnings,
+    DefenceSessionType SessionType = DefenceSessionType.Bachelor,
+    string WorkPhrase = "",
+    string? SecretaryLine = null);
 
 public sealed record TopicOrderPreviewDto(
     TopicOrderDocumentDto Document,

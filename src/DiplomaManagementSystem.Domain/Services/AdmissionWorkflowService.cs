@@ -35,6 +35,7 @@ public sealed class AdmissionWorkflowService
         }
 
         diploma.CurrentAdmissionStep = AdmissionStep.SupervisorFeedback;
+        diploma.AwaitingAdmissionCorrection = false;
         diploma.UpdatedAt = DateTimeOffset.UtcNow;
     }
 
@@ -90,6 +91,11 @@ public sealed class AdmissionWorkflowService
             throw new DomainException("Comment is required for this admission step outcome.");
         }
 
+        if (!isSecretaryOverride && diploma.AwaitingAdmissionCorrection)
+        {
+            throw new DomainException("Студент ще не завантажив виправлену роботу.");
+        }
+
         int attemptNumber = attempts.Count(attempt => attempt.Step == step) + 1;
 
         DiplomaAdmissionStepAttempt attempt = new()
@@ -113,6 +119,7 @@ public sealed class AdmissionWorkflowService
         }
 
         diploma.CurrentAdmissionStep = AdmissionStepStatusResolver.ResolveCurrentStep(diploma, attempts);
+        diploma.AwaitingAdmissionCorrection = !CheckpointOutcomeRules.IsPassing(outcome);
         diploma.UpdatedAt = DateTimeOffset.UtcNow;
 
         return attempt;

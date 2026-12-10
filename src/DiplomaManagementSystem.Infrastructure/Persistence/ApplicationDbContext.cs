@@ -31,7 +31,7 @@ public sealed partial class ApplicationDbContext(DbContextOptions<ApplicationDbC
     public DbSet<ExaminationCommissionParticipant> ExaminationCommissionParticipants =>
         Set<ExaminationCommissionParticipant>();
 
-    public DbSet<EmployeeSessionWorkloadLimit> EmployeeSessionWorkloadLimits => Set<EmployeeSessionWorkloadLimit>();
+    public DbSet<EmployeeGroupWorkloadLimit> EmployeeGroupWorkloadLimits => Set<EmployeeGroupWorkloadLimit>();
 
     public DbSet<DefenceSessionMilestone> DefenceSessionMilestones => Set<DefenceSessionMilestone>();
 

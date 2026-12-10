@@ -61,4 +61,22 @@ public sealed class DepartmentProgressReportEndpointTests(PostgreSqlFixture fixt
         string html = await response.Content.ReadAsStringAsync();
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.DepartmentProgressReport);
     }
+
+    [SkippableFact]
+    public async Task GetDiplomas_AsEmployee_ReturnsSessionStatusList()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
+            .SeedFullScenarioAsync();
+
+        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+        HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.SupervisorId);
+
+        HttpResponseMessage response = await client.GetAsync($"/Employee/Reports/Diplomas?sessionId={scenario.SessionId}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string html = await response.Content.ReadAsStringAsync();
+        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.SessionDiplomaStatuses);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Student One");
+    }
 }

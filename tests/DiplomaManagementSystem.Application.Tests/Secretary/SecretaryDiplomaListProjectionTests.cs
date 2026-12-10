@@ -31,6 +31,7 @@ public sealed class SecretaryDiplomaListProjectionTests
         Assert.Equal(string.Empty, item.StudentEmail);
         Assert.Equal("—", item.StudyGroupName);
         Assert.Null(item.SupervisorName);
+        Assert.Equal("Керівника не обрано", item.DetailedStatusDisplay);
         Assert.Equal(0, item.OutcomeStepsCompleted);
     }
 
@@ -108,17 +109,49 @@ public sealed class SecretaryDiplomaListProjectionTests
         Assert.Equal("КН-41", item.StudyGroupName);
         Assert.Equal("Іван Керівник", item.SupervisorName);
         Assert.Equal("Нова тема", item.TopicTitle);
+        Assert.Equal("Нормоконтроль", item.DetailedStatusDisplay);
         Assert.Equal(1, item.OutcomeStepsCompleted);
         Assert.Equal(4, item.OutcomeStepsTotal);
+    }
+
+    [Fact]
+    public void MapListItem_WhenSupervisorRejected_DoesNotShowSupervisor()
+    {
+        Guid studentId = Guid.NewGuid();
+        Guid supervisorId = Guid.NewGuid();
+
+        Diploma diploma = new()
+        {
+            Id = Guid.NewGuid(),
+            StudentId = studentId,
+            SupervisorId = supervisorId,
+            SupervisorAssignmentStatus = SupervisorAssignmentStatus.Rejected,
+            LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
+            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
+            TopicVersions = [],
+            AdmissionStepAttempts = [],
+        };
+
+        DiplomaListItemDto item = SecretaryDiplomaListProjection.MapListItem(
+            diploma,
+            new Dictionary<Guid, ApplicationUser>
+            {
+                [studentId] = new() { Id = studentId, FullName = "Студент", Email = "student@test.local" },
+                [supervisorId] = new() { Id = supervisorId, FullName = "Колишній керівник" },
+            },
+            new Dictionary<Guid, string>());
+
+        Assert.Null(item.SupervisorName);
+        Assert.Equal("Керівник відхилив заявку", item.DetailedStatusDisplay);
     }
 
     [Fact]
     public void MapListItems_SortsBySurnameThenFullName()
     {
         var groupId = Guid.NewGuid();
-        ApplicationUser first = new() { Id = Guid.NewGuid(), FullName = "Євген Куцук", Email = "a@test.local", StudyGroupId = groupId };
-        ApplicationUser second = new() { Id = Guid.NewGuid(), FullName = "Анастасія Мокрецька", Email = "b@test.local", StudyGroupId = groupId };
-        ApplicationUser third = new() { Id = Guid.NewGuid(), FullName = "Богдан Агафонкін", Email = "c@test.local", StudyGroupId = groupId };
+        ApplicationUser first = new() { Id = Guid.NewGuid(), FullName = "Куцук Євген", Email = "a@test.local", StudyGroupId = groupId };
+        ApplicationUser second = new() { Id = Guid.NewGuid(), FullName = "Мокрецька Анастасія", Email = "b@test.local", StudyGroupId = groupId };
+        ApplicationUser third = new() { Id = Guid.NewGuid(), FullName = "Агафонкін Богдан", Email = "c@test.local", StudyGroupId = groupId };
 
         List<Diploma> diplomas =
         [
@@ -138,7 +171,7 @@ public sealed class SecretaryDiplomaListProjectionTests
             new Dictionary<Guid, string> { [groupId] = "КН-41" });
 
         Assert.Equal(
-            ["Богдан Агафонкін", "Євген Куцук", "Анастасія Мокрецька"],
+            ["Агафонкін Богдан", "Куцук Євген", "Мокрецька Анастасія"],
             items.Select(item => item.StudentFullName).ToList());
     }
 

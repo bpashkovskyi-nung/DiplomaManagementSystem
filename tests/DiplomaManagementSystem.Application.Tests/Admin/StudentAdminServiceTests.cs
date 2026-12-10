@@ -79,13 +79,14 @@ public sealed class StudentAdminServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task DeleteAsync_WhenHasDiploma_Throws()
+    public async Task DeleteAsync_WhenHasDiploma_RemovesDiplomaAndStudent()
     {
         (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
         Guid studentId = await SeedStudentAsync("Student One", "student@test.com", sessionId, groupId);
+        var diplomaId = Guid.NewGuid();
         _dbContext.Diplomas.Add(new Diploma
         {
-            Id = Guid.NewGuid(),
+            Id = diplomaId,
             StudentId = studentId,
             DefenceSessionId = sessionId,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Rejected,
@@ -97,7 +98,10 @@ public sealed class StudentAdminServiceTests : IDisposable
         });
         await _dbContext.SaveChangesAsync();
 
-        await Assert.ThrowsAsync<DomainException>(() => _service.DeleteAsync(studentId));
+        await _service.DeleteAsync(studentId);
+
+        Assert.False(await _dbContext.Diplomas.AnyAsync(diploma => diploma.Id == diplomaId));
+        Assert.Null(await _dbContext.Users.FindAsync(studentId));
     }
 
     private async Task<Guid> SeedSessionAsync(DefenceSessionType type = DefenceSessionType.Bachelor)

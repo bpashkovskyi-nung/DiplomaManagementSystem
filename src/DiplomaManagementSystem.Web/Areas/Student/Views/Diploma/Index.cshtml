@@ -131,11 +131,11 @@ else
     @if (Model.ShowTopicSubmissionSection)
     {
         <div class="card mb-4">
-            <div class="card-header">Подати тему</div>
+            <div class="card-header">Тема роботи</div>
             <div class="card-body">
                 @if (Model.CanSubmitTopic)
                 {
-                    <a class="btn btn-primary" asp-action="SubmitTopic">Подати тему</a>
+                    <a class="btn btn-primary" asp-action="SubmitTopic">@(string.IsNullOrWhiteSpace(Model.CurrentTopicTitle) ? "Подати тему" : "Редагувати тему")</a>
                 }
                 else if (!string.IsNullOrWhiteSpace(Model.SubmitTopicBlockedReason))
                 {

@@ -8,6 +8,7 @@ public sealed record StudentListItemDto(
     string Email,
     Guid DefenceSessionId,
     string SessionLabel,
+    Guid? StudyGroupId,
     string StudyGroupName,
     DateTimeOffset CreatedAt);
 

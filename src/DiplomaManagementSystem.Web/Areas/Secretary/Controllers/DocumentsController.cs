@@ -71,7 +71,8 @@ public sealed class DocumentsController(
                 return View(model);
             }
 
-            string fileName = $"nakaz-temy-{model.OrderNumber}.docx";
+            string numberPart = string.IsNullOrWhiteSpace(model.OrderNumber) ? "bez-nomera" : model.OrderNumber.Trim();
+            string fileName = $"nakaz-temy-{numberPart}.docx";
             return File(
                 content,
                 "application/vnd.openxmlformats-officedocument.wordprocessingml.document",

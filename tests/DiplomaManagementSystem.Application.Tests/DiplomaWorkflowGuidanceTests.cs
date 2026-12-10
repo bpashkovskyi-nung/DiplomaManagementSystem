@@ -10,12 +10,11 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: false,
+            supervisorConfirmed: false,
             hasEmployees: true,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
-        Assert.Equal("Студент ще не подав тему роботи.", reason);
+        Assert.Equal(WorkflowGuidanceMessages.ReviewerAwaitConfirmedSupervisor, reason);
     }
 
     [Fact]
@@ -23,9 +22,8 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: true,
+            supervisorConfirmed: true,
             hasEmployees: true,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
         Assert.Null(reason);
@@ -133,9 +131,8 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: false,
-            hasApprovedTopic: false,
+            supervisorConfirmed: false,
             hasEmployees: false,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
         Assert.Null(reason);
@@ -147,9 +144,8 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: true,
+            supervisorConfirmed: true,
             hasEmployees: false,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
         Assert.Contains("викладач", reason, StringComparison.OrdinalIgnoreCase);
@@ -161,9 +157,8 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: true,
+            supervisorConfirmed: true,
             hasEmployees: true,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.Assigned);
 
         Assert.Contains("вже призначено", reason, StringComparison.OrdinalIgnoreCase);
@@ -175,9 +170,8 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: true,
+            supervisorConfirmed: true,
             hasEmployees: true,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.Completed);
 
         Assert.Contains("завершено", reason, StringComparison.OrdinalIgnoreCase);
@@ -301,7 +295,7 @@ public sealed class DiplomaWorkflowGuidanceTests
     }
 
     [Fact]
-    public void UploadWork_TopicApproved_ReturnsNull()
+    public void UploadWork_TopicApproved_ReturnsAwaitingReviewerMessage()
     {
         string? reason = DiplomaWorkflowGuidance.BuildUploadWorkBlockedReason(
             showSection: true,
@@ -309,11 +303,11 @@ public sealed class DiplomaWorkflowGuidanceTests
             hasApprovedTopic: true,
             lifecycleStatus: DiplomaLifecycleStatus.TopicApproved);
 
-        Assert.Null(reason);
+        Assert.Equal(WorkflowGuidanceMessages.UploadAwaitingReviewer, reason);
     }
 
     [Fact]
-    public void DeclareWorkReady_TopicApproved_ReturnsChecksAlreadyStartedMessage()
+    public void DeclareWorkReady_TopicApproved_ReturnsAwaitingReviewerMessage()
     {
         string? reason = DiplomaWorkflowGuidance.BuildDeclareWorkReadyBlockedReason(
             showSection: true,
@@ -321,7 +315,7 @@ public sealed class DiplomaWorkflowGuidanceTests
             lifecycleStatus: DiplomaLifecycleStatus.TopicApproved,
             hasStudentWork: true);
 
-        Assert.Equal(WorkflowGuidanceMessages.ChecksAlreadyStarted, reason);
+        Assert.Equal(WorkflowGuidanceMessages.DeclareWorkAwaitingReviewer, reason);
     }
 
     // TC-APP-GUI-016
@@ -615,68 +609,15 @@ public sealed class DiplomaWorkflowGuidanceTests
 
     // TC-APP-GUI-040
     [Fact]
-    public void AssignReviewer_PendingSupervisorTopic_ReturnsMessage()
+    public void AssignReviewer_WhenSupervisorConfirmedBeforeTopicApproval_ReturnsNull()
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: false,
+            supervisorConfirmed: true,
             hasEmployees: true,
-            topicVersions:
-            [
-                new DiplomaTopicVersion
-                {
-                    VersionNumber = 1,
-                    Status = TopicVersionStatus.PendingSupervisor,
-                    Title = "Тема",
-                },
-            ],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
-        Assert.Contains("керівник", reason, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // TC-APP-GUI-041
-    [Fact]
-    public void AssignReviewer_PendingHeadTopic_ReturnsMessage()
-    {
-        string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
-            showSection: true,
-            hasApprovedTopic: false,
-            hasEmployees: true,
-            topicVersions:
-            [
-                new DiplomaTopicVersion
-                {
-                    VersionNumber = 1,
-                    Status = TopicVersionStatus.PendingHead,
-                    Title = "Тема",
-                },
-            ],
-            reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
-
-        Assert.Contains("завідувач", reason, StringComparison.OrdinalIgnoreCase);
-    }
-
-    // TC-APP-GUI-042
-    [Fact]
-    public void AssignReviewer_RejectedTopic_ReturnsMessage()
-    {
-        string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
-            showSection: true,
-            hasApprovedTopic: false,
-            hasEmployees: true,
-            topicVersions:
-            [
-                new DiplomaTopicVersion
-                {
-                    VersionNumber = 1,
-                    Status = TopicVersionStatus.Rejected,
-                    Title = "Тема",
-                },
-            ],
-            reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
-
-        Assert.Contains("відхил", reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(reason);
     }
 
     [Fact]
@@ -747,12 +688,11 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: false,
+            supervisorConfirmed: false,
             hasEmployees: true,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
-        Assert.Contains("тем", reason, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(WorkflowGuidanceMessages.ReviewerAwaitConfirmedSupervisor, reason);
     }
 
     [Fact]
@@ -760,17 +700,8 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: true,
+            supervisorConfirmed: true,
             hasEmployees: true,
-            topicVersions:
-            [
-                new DiplomaTopicVersion
-                {
-                    VersionNumber = 1,
-                    Status = TopicVersionStatus.Approved,
-                    Title = "Тема",
-                },
-            ],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
         Assert.Null(reason);

@@ -13,6 +13,27 @@
 
 <partial name="_DiplomaDetailsReadOnly" model="Model"/>
 
+@if (Model.CanSupervisorEditTopic)
+{
+    <div class="card mb-4">
+        <div class="card-header">Тема роботи</div>
+        <div class="card-body">
+            <p class="text-muted">Нова версія одразу вважається погодженою керівником і йде на затвердження завідувачу кафедри.</p>
+            <form asp-action="SubmitTopic" method="post" class="row g-2 align-items-end">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="DiplomaId" value="@Model.Id"/>
+                <div class="col-md-9">
+                    <label class="form-label" for="supervisor-topic-title">Назва теми</label>
+                    <input id="supervisor-topic-title" class="form-control" name="Title" maxlength="500" required value="@Model.SupervisorTopicDraft"/>
+                </div>
+                <div class="col-md-3">
+                    <button type="submit" class="btn btn-primary w-100">Зберегти версію</button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+
 @if (Model.DefenceDateRequest is { } dateRequest)
 {
     <div class="card mt-4 mb-4">

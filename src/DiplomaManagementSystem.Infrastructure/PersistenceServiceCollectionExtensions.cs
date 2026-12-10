@@ -21,7 +21,7 @@ public static class PersistenceServiceCollectionExtensions
                                   ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
 
         services.AddSingleton<PostgresSearchPathInterceptor>();
-        services.AddSingleton<DiplomaWorkflowSaveChangesInterceptor>();
+        services.AddScoped<DiplomaWorkflowSaveChangesInterceptor>();
 
         services.AddDbContext<ApplicationDbContext>((serviceProvider, options) =>
             options.UseNpgsql(connectionString)
@@ -43,6 +43,7 @@ public static class PersistenceServiceCollectionExtensions
         services.AddHostedService<DefaultOrganizationMigrator>();
 
         services.AddScoped<IDiplomaQueries, DiplomaQueries>();
+        services.AddScoped<IAuditLogQueries, AuditLogQueries>();
         services.AddScoped<IUserDisplayQueries, UserDisplayQueries>();
         services.AddScoped<ITopicVersionQueries, TopicVersionQueries>();
         services.AddScoped<IAnnualRoleQueries, AnnualRoleQueries>();

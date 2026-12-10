@@ -57,7 +57,7 @@ public sealed class AnnualRolesControllerTests
     }
 
     [Fact]
-    public async Task Assign_WhenValidationFails_ReturnsIndexWithForm()
+    public async Task SaveRoles_WhenValidationFails_ReturnsIndexWithForm()
     {
         var sessionId = Guid.NewGuid();
         AnnualRolesPageDto page = new(
@@ -70,12 +70,18 @@ public sealed class AnnualRolesControllerTests
             assignValidator: new AlwaysInvalidAssignValidator());
 
         ViewResult result = Assert.IsType<ViewResult>(
-            await controller.Assign(
-                new AssignAnnualRoleFormViewModel
+            await controller.SaveRoles(
+                new AssignAnnualRolesFormViewModel
                 {
                     DefenceSessionId = sessionId,
-                    RoleType = AnnualRoleType.DepartmentHead,
-                    EmployeeId = Guid.NewGuid(),
+                    Roles =
+                    [
+                        new AssignAnnualRoleItemFormViewModel
+                        {
+                            RoleType = AnnualRoleType.DepartmentHead,
+                            EmployeeId = Guid.NewGuid(),
+                        },
+                    ],
                 },
                 CancellationToken.None));
 
@@ -84,7 +90,7 @@ public sealed class AnnualRolesControllerTests
     }
 
     [Fact]
-    public async Task Assign_WhenServiceSucceeds_ReturnsIndexWithSuccess()
+    public async Task SaveRoles_WhenServiceSucceeds_ReturnsIndexWithSuccess()
     {
         var sessionId = Guid.NewGuid();
         AnnualRolesPageDto page = new(
@@ -96,22 +102,28 @@ public sealed class AnnualRolesControllerTests
         AnnualRolesController controller = CreateController(annualRoleService, assignValidator: new AlwaysValidAssignValidator());
 
         ViewResult result = Assert.IsType<ViewResult>(
-            await controller.Assign(
-                new AssignAnnualRoleFormViewModel
+            await controller.SaveRoles(
+                new AssignAnnualRolesFormViewModel
                 {
                     DefenceSessionId = sessionId,
-                    RoleType = AnnualRoleType.DepartmentHead,
-                    EmployeeId = Guid.NewGuid(),
+                    Roles =
+                    [
+                        new AssignAnnualRoleItemFormViewModel
+                        {
+                            RoleType = AnnualRoleType.DepartmentHead,
+                            EmployeeId = Guid.NewGuid(),
+                        },
+                    ],
                 },
                 CancellationToken.None));
 
         Assert.Equal("Index", result.ViewName);
-        Assert.Equal("Роль призначено.", controller.ViewData["Success"]);
+        Assert.Equal("Ролі збережено.", controller.ViewData["Success"]);
         Assert.True(annualRoleService.AssignCalled);
     }
 
     [Fact]
-    public async Task Assign_WhenDomainException_ReturnsIndexWithError()
+    public async Task SaveRoles_WhenDomainException_ReturnsIndexWithError()
     {
         var sessionId = Guid.NewGuid();
         AnnualRolesPageDto page = new(
@@ -124,12 +136,18 @@ public sealed class AnnualRolesControllerTests
             assignValidator: new AlwaysValidAssignValidator());
 
         ViewResult result = Assert.IsType<ViewResult>(
-            await controller.Assign(
-                new AssignAnnualRoleFormViewModel
+            await controller.SaveRoles(
+                new AssignAnnualRolesFormViewModel
                 {
                     DefenceSessionId = sessionId,
-                    RoleType = AnnualRoleType.DepartmentHead,
-                    EmployeeId = Guid.NewGuid(),
+                    Roles =
+                    [
+                        new AssignAnnualRoleItemFormViewModel
+                        {
+                            RoleType = AnnualRoleType.DepartmentHead,
+                            EmployeeId = Guid.NewGuid(),
+                        },
+                    ],
                 },
                 CancellationToken.None));
 

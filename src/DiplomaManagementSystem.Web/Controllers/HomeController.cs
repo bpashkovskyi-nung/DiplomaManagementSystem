@@ -1,18 +1,21 @@
 using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.Constants;
+using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
 using DiplomaManagementSystem.Web.AdminPreview;
 using DiplomaManagementSystem.Web.Models;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Controllers;
 
 public class HomeController(
     ISecretaryAccessService secretaryAccessService,
-    IAdminPreviewService adminPreviewService) : Controller
+    IAdminPreviewService adminPreviewService,
+    IOptions<FeatureFlagsOptions> featureFlags) : Controller
 {
     [AllowAnonymous]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
@@ -33,7 +36,8 @@ public class HomeController(
 
             return mode switch
             {
-                AdminPreviewMode.SuperAdmin => RedirectToAction("Index", "Home", new { area = "SuperAdmin" }),
+                AdminPreviewMode.SuperAdmin when featureFlags.Value.MultiTenant =>
+                    RedirectToAction("Index", "Home", new { area = "SuperAdmin" }),
                 AdminPreviewMode.Student => RedirectToAction("Index", "Diploma", new { area = "Student" }),
                 AdminPreviewMode.Secretary => RedirectToAction("Index", "Dashboard", new { area = "Secretary" }),
                 AdminPreviewMode.Employee => await RedirectEmployeePreviewAsync(),

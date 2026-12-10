@@ -244,21 +244,31 @@ public sealed class AdmissionWorkflowServiceTests
     }
 
     [Fact]
-    public void RecordAttempt_WhenRejected_AllowsReReview()
+    public void RecordAttempt_WhenRejected_WaitsForCorrectionBeforeReReview()
     {
         var userId = Guid.NewGuid();
         Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
-        List<DiplomaAdmissionStepAttempt> attempts =
-        [
-            new()
-            {
-                Step = AdmissionStep.SupervisorFeedback,
-                AttemptNumber = 1,
-                Outcome = CheckpointOutcome.NotApproved,
-                Comment = "Потрібні правки",
-            },
-        ];
+        List<DiplomaAdmissionStepAttempt> attempts = [];
 
+        _service.RecordAttempt(
+            diploma,
+            AdmissionStep.SupervisorFeedback,
+            attempts,
+            userId,
+            CheckpointOutcome.NotApproved,
+            "Потрібні правки");
+
+        Assert.True(diploma.AwaitingAdmissionCorrection);
+        Assert.Throws<DomainException>(() =>
+            _service.RecordAttempt(
+                diploma,
+                AdmissionStep.SupervisorFeedback,
+                attempts,
+                userId,
+                CheckpointOutcome.Approved,
+                null));
+
+        diploma.AwaitingAdmissionCorrection = false;
         DiplomaAdmissionStepAttempt attempt = _service.RecordAttempt(
             diploma,
             AdmissionStep.SupervisorFeedback,
@@ -269,8 +279,8 @@ public sealed class AdmissionWorkflowServiceTests
 
         Assert.Equal(2, attempts.Count(a => a.Step == AdmissionStep.SupervisorFeedback));
         Assert.Equal(2, attempt.AttemptNumber);
-        Assert.Equal(CheckpointOutcome.Approved, attempt.Outcome);
-        Assert.Equal(userId, attempt.RecordedById);
+        Assert.False(diploma.AwaitingAdmissionCorrection);
+        Assert.Equal(AdmissionStep.FormattingReview, diploma.CurrentAdmissionStep);
     }
 
     [Fact]

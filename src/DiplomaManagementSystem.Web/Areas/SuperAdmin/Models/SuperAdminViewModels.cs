@@ -31,6 +31,9 @@ public sealed class FacultyFormViewModel
     [Required(ErrorMessage = "Назва обов'язкова.")]
     [MaxLength(256)]
     public string Name { get; set; } = string.Empty;
+
+    [MaxLength(256)]
+    public string? GenitiveName { get; set; }
 }
 
 public sealed class DepartmentListViewModel
@@ -74,6 +77,12 @@ public sealed class DepartmentFormViewModel
     [Required(ErrorMessage = "Назва обов'язкова.")]
     [MaxLength(256)]
     public string Name { get; set; } = string.Empty;
+
+    [MaxLength(256)]
+    public string? GenitiveName { get; set; }
+
+    [MaxLength(32)]
+    public string? ShortName { get; set; }
 
     public IReadOnlyList<FacultyOptionViewModel> FacultyOptions { get; set; } = [];
 

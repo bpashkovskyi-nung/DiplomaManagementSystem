@@ -30,27 +30,25 @@ internal static class EmployeeRoleNavigationBuilder
         Dictionary<EmployeeRoleArea, List<EmployeeRoleCardDto>> cardsByArea = GroupCards(roles);
         List<EmployeeHomeSectionViewModel> sections = [];
 
-        if (cardsByArea.TryGetValue(EmployeeRoleArea.Supervisor, out List<EmployeeRoleCardDto>? supervisorCards))
-        {
-            sections.Add(CreateSection(EmployeePageTitles.SupervisorRole, supervisorCards));
-        }
-
-        if (cardsByArea.TryGetValue(EmployeeRoleArea.Reviewer, out List<EmployeeRoleCardDto>? reviewerCards))
-        {
-            sections.Add(CreateSection(EmployeePageTitles.ReviewerRole, reviewerCards));
-        }
-
-        List<EmployeeRoleCardDto> sessionCards = [];
-        AppendSessionCards(cardsByArea, sessionCards, EmployeeRoleArea.DepartmentHead);
-        AppendSessionCards(cardsByArea, sessionCards, EmployeeRoleArea.AntiPlagiarism);
-        AppendSessionCards(cardsByArea, sessionCards, EmployeeRoleArea.FormattingReview);
-
-        if (sessionCards.Count > 0)
-        {
-            sections.Add(CreateSection(EmployeePageTitles.SessionRolesSection, sessionCards));
-        }
+        AddSectionIfPresent(sections, cardsByArea, EmployeeRoleArea.Supervisor, EmployeePageTitles.SupervisorRole);
+        AddSectionIfPresent(sections, cardsByArea, EmployeeRoleArea.Reviewer, EmployeePageTitles.ReviewerRole);
+        AddSectionIfPresent(sections, cardsByArea, EmployeeRoleArea.DepartmentHead, EmployeePageTitles.DepartmentHeadRole);
+        AddSectionIfPresent(sections, cardsByArea, EmployeeRoleArea.AntiPlagiarism, EmployeePageTitles.AntiPlagiarismRole);
+        AddSectionIfPresent(sections, cardsByArea, EmployeeRoleArea.FormattingReview, EmployeePageTitles.FormattingReviewRole);
 
         return sections;
+    }
+
+    private static void AddSectionIfPresent(
+        List<EmployeeHomeSectionViewModel> sections,
+        Dictionary<EmployeeRoleArea, List<EmployeeRoleCardDto>> cardsByArea,
+        EmployeeRoleArea area,
+        string title)
+    {
+        if (cardsByArea.TryGetValue(area, out List<EmployeeRoleCardDto>? cards))
+        {
+            sections.Add(CreateSection(title, cards));
+        }
     }
 
     public static EmployeeRoleArea ResolveArea(string roleKey) => roleKey switch
@@ -58,7 +56,7 @@ internal static class EmployeeRoleNavigationBuilder
         "SupervisorStudents" or "SupervisorPendingStudents" or "SupervisorTopicReviews" or "SupervisorFeedback"
             or "SupervisorProgress" => EmployeeRoleArea.Supervisor,
         "ReviewerStudents" or "Reviewer" => EmployeeRoleArea.Reviewer,
-        "DepartmentHead" => EmployeeRoleArea.DepartmentHead,
+        "DepartmentHead" or "DepartmentHeadStudents" => EmployeeRoleArea.DepartmentHead,
         "AntiPlagiarism" => EmployeeRoleArea.AntiPlagiarism,
         "FormattingReview" => EmployeeRoleArea.FormattingReview,
         _ => throw new ArgumentOutOfRangeException(nameof(roleKey), roleKey, "Unknown employee role key."),
@@ -82,6 +80,7 @@ internal static class EmployeeRoleNavigationBuilder
         "SupervisorFeedback" => EmployeePageTitles.SubmitSupervisorFeedbackNav,
         "SupervisorProgress" => EmployeePageTitles.SupervisorProgress,
         "Reviewer" => EmployeePageTitles.SubmitExternalReviewNav,
+        "DepartmentHeadStudents" => EmployeePageTitles.DepartmentHeadStudents,
         "DepartmentHead" => EmployeePageTitles.ApproveTopicNav,
         "AntiPlagiarism" => EmployeePageTitles.AntiPlagiarismRole,
         "FormattingReview" => EmployeePageTitles.FormattingReviewRole,
@@ -140,17 +139,6 @@ internal static class EmployeeRoleNavigationBuilder
                 })
                 .ToList(),
         };
-    }
-
-    private static void AppendSessionCards(
-        Dictionary<EmployeeRoleArea, List<EmployeeRoleCardDto>> cardsByArea,
-        List<EmployeeRoleCardDto> sessionCards,
-        EmployeeRoleArea area)
-    {
-        if (cardsByArea.TryGetValue(area, out List<EmployeeRoleCardDto>? cards))
-        {
-            sessionCards.AddRange(cards);
-        }
     }
 
     private static EmployeeRoleSwitcherItemViewModel CreateSwitcherItem(

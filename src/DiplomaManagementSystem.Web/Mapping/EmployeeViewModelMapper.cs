@@ -11,6 +11,8 @@ internal static class EmployeeViewModelMapper
         StudentFullName = item.StudentFullName,
         StudyGroupName = item.StudyGroupName,
         RequestedAt = item.RequestedAt,
+        ConfirmedInGroup = item.ConfirmedInGroup,
+        MaxStudentsInGroup = item.MaxStudentsInGroup,
     };
 
     public static TopicReviewItemViewModel MapTopicReviewItem(TopicReviewItemDto item) => new()

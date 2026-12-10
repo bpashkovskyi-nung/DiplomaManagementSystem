@@ -38,6 +38,12 @@ public interface IDiplomaQueries
         Guid supervisorId,
         CancellationToken cancellationToken = default);
 
+    Task<List<Diploma>> ListPendingSupervisorStudentsForStudyGroupWritableAsync(
+        Guid supervisorId,
+        Guid studyGroupId,
+        Guid excludeDiplomaId,
+        CancellationToken cancellationToken = default);
+
     Task<List<Diploma>> ListForSupervisorReadAsync(
         Guid supervisorId,
         CancellationToken cancellationToken = default);

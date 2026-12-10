@@ -56,6 +56,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("GenitiveDisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean");
 
@@ -78,6 +82,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
 
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("ScientificDegree")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
@@ -157,6 +165,15 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)");
 
+                    b.Property<string>("ActorNameSnapshot")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<string>("Confidence")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
                     b.Property<Guid?>("DefenceSessionId")
                         .HasColumnType("uuid");
 
@@ -177,8 +194,17 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("PerformedAt")
                         .HasColumnType("timestamp with time zone");
 
-                    b.Property<Guid>("PerformedById")
+                    b.Property<Guid?>("PerformedById")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("Provenance")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
+
+                    b.Property<string>("SourceKey")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.HasKey("Id");
 
@@ -187,6 +213,9 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.HasIndex("PerformedAt");
 
                     b.HasIndex("PerformedById");
+
+                    b.HasIndex("SourceKey")
+                        .IsUnique();
 
                     b.HasIndex("EntityType", "EntityId");
 
@@ -326,6 +355,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.Property<Guid>("FacultyId")
                         .HasColumnType("uuid");
 
+                    b.Property<string>("GenitiveName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -333,6 +366,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                         .IsRequired()
                         .HasMaxLength(256)
                         .HasColumnType("character varying(256)");
+
+                    b.Property<string>("ShortName")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.HasKey("Id");
 
@@ -387,8 +424,16 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("character varying(200)");
 
+                    b.Property<string>("GenitiveDisplayName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("ScientificDegree")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)");
 
                     b.Property<string>("ShortDisplayName")
                         .HasMaxLength(64)
@@ -415,6 +460,11 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
 
                     b.Property<short>("AdmissionStatus")
                         .HasColumnType("smallint");
+
+                    b.Property<bool>("AwaitingAdmissionCorrection")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false);
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
@@ -694,13 +744,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.ToTable("diploma_topic_versions", (string)null);
                 });
 
-            modelBuilder.Entity("DiplomaManagementSystem.Domain.Entities.EmployeeSessionWorkloadLimit", b =>
+            modelBuilder.Entity("DiplomaManagementSystem.Domain.Entities.EmployeeGroupWorkloadLimit", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid");
-
-                    b.Property<Guid>("DefenceSessionId")
                         .HasColumnType("uuid");
 
                     b.Property<Guid>("EmployeeId")
@@ -712,6 +759,9 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.Property<int?>("MaxSupervisorStudents")
                         .HasColumnType("integer");
 
+                    b.Property<Guid>("StudyGroupId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -719,10 +769,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("EmployeeId");
 
-                    b.HasIndex("DefenceSessionId", "EmployeeId")
+                    b.HasIndex("StudyGroupId", "EmployeeId")
                         .IsUnique();
 
-                    b.ToTable("employee_session_workload_limits", (string)null);
+                    b.ToTable("employee_group_workload_limits", (string)null);
                 });
 
             modelBuilder.Entity("DiplomaManagementSystem.Domain.Entities.ExaminationCommissionParticipant", b =>
@@ -782,6 +832,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("GenitiveName")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -814,6 +868,10 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
 
                     b.Property<Guid>("DepartmentId")
                         .HasColumnType("uuid");
+
+                    b.Property<string>("EducationalProgram")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
@@ -1045,8 +1103,7 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.HasOne("DiplomaManagementSystem.Application.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("PerformedById")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("DefenceSession");
                 });
@@ -1285,21 +1342,21 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.Navigation("Diploma");
                 });
 
-            modelBuilder.Entity("DiplomaManagementSystem.Domain.Entities.EmployeeSessionWorkloadLimit", b =>
+            modelBuilder.Entity("DiplomaManagementSystem.Domain.Entities.EmployeeGroupWorkloadLimit", b =>
                 {
-                    b.HasOne("DiplomaManagementSystem.Domain.Entities.DefenceSession", "DefenceSession")
-                        .WithMany()
-                        .HasForeignKey("DefenceSessionId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
                     b.HasOne("DiplomaManagementSystem.Application.Identity.ApplicationUser", null)
                         .WithMany()
                         .HasForeignKey("EmployeeId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
-                    b.Navigation("DefenceSession");
+                    b.HasOne("DiplomaManagementSystem.Domain.Entities.StudyGroup", "StudyGroup")
+                        .WithMany()
+                        .HasForeignKey("StudyGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("StudyGroup");
                 });
 
             modelBuilder.Entity("DiplomaManagementSystem.Domain.Entities.ExaminationCommissionParticipant", b =>

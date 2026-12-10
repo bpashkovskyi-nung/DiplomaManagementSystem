@@ -9,38 +9,42 @@
 
 <p class="text-muted mb-4">@Model.SessionLabel</p>
 
-<div class="row g-3 mb-2">
-    <div class="col-sm-6 col-lg-4 col-xl-3">
-        <a class="text-decoration-none"
+<div class="secretary-dashboard-queues">
+    <div class="list-group employee-home-queue mb-3">
+        <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-3"
            asp-area="Secretary"
            asp-controller="Diplomas"
            asp-action="Index">
-            <div class="card h-100 border-secondary dashboard-status-card">
-                <div class="card-body">
-                    <h6 class="card-subtitle text-muted mb-2">Усього @DefenceWorkLabel.GenitivePlural(Model.SessionType)</h6>
-                    <p class="display-6 mb-0 text-body">@Model.TotalDiplomas</p>
-                </div>
-            </div>
+            <span>Усі @DefenceWorkLabel.Plural(Model.SessionType)</span>
+            <span class="badge text-bg-light text-muted border">@Model.TotalDiplomas</span>
         </a>
     </div>
-    @foreach (SecretaryDashboardBucketViewModel item in Model.Buckets)
-    {
-        <div class="col-sm-6 col-lg-4 col-xl-3">
-            <a class="text-decoration-none"
+
+    <h2 class="h6 text-muted mb-2">Черги за статусом</h2>
+    <div class="list-group employee-home-queue">
+        @foreach (SecretaryDashboardBucketViewModel item in Model.Buckets)
+        {
+            <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-3@(item.Count == 0 ? " text-muted" : string.Empty)"
                asp-area="Secretary"
                asp-controller="Diplomas"
                asp-action="Index"
                asp-route-lifecycleStatus="@item.LifecycleStatus"
-               asp-route-currentAdmissionStep="@item.AdmissionStep">
-                <div class="card h-100 dashboard-status-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
-                            <span class="badge @item.BadgeClass">@item.Label</span>
-                        </div>
-                        <p class="display-6 mb-0 text-body">@item.Count</p>
-                    </div>
-                </div>
+               asp-route-currentAdmissionStep="@item.AdmissionStep"
+               asp-route-supervisorAssignmentStatus="@item.SupervisorAssignmentStatus"
+               asp-route-hasSupervisorId="@item.HasSupervisorId"
+               asp-route-topicVersionStatus="@item.TopicVersionStatus"
+               asp-route-reviewAssignmentStatus="@item.ReviewAssignmentStatus"
+               asp-route-hasReviewerAssigned="@item.HasReviewerAssigned">
+                <span>@item.Label</span>
+                @if (item.Count > 0)
+                {
+                    <span class="badge @item.BadgeClass">@item.Count</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-light text-muted border">0</span>
+                }
             </a>
-        </div>
-    }
+        }
+    </div>
 </div>

@@ -8,7 +8,7 @@
 |---------------|-----------------|-------------|
 | `DefenceSession` | Сесія захисту / Захист | Defense |
 | `Diploma` | Бакалаврська / магістерська робота (залежно від `DefenceSessionType`) | Work |
-| `DiplomaTopicVersion` | Тема | TopicVersion |
+| `DiplomaTopicVersion` | Тема (кожна зміна — нова версія; `Superseded` = замінено) | TopicVersion |
 | `DiplomaComment` | Коментар | Comment |
 | `DiplomaAdmissionCheckpoint` | Вимога на допуск | Document |
 | `StudyGroup` | Група | Group |
@@ -49,6 +49,15 @@
 | `Approved` | Допущено |
 | `NotApproved` | Не допущено |
 
+Після `NotApproved` диплом отримує `AwaitingAdmissionCorrection`. У черзі перевіряючого його немає, доки студент не завантажить нову версію роботи.
+
+| Крок | UI, поки студент виправляє |
+|------|----------------------------|
+| `SupervisorFeedback` | Очікує виправлення після відгуку керівника |
+| `FormattingReview` | Очікує виправлення після нормоконтролю |
+| `AntiPlagiarismClearance` | Очікує виправлення після антиплагіату |
+| `ExternalReview` | Очікує виправлення після рецензії |
+
 ## Принцип
 
 - **Код:** зрозумілі англійські доменні терміни (`ExamCommission`, `FormattingReview`).
@@ -66,6 +75,8 @@
 | `SubmitExternalReview` | Рецензент — надіслати рецензію |
 | `AntiPlagiarism` | Антиплагіат — перевірка |
 | `FormattingReview` | Нормоконтроль — перевірка |
+| `DepartmentProgressReport` | Звіт прогресу |
+| `SessionDiplomaStatuses` | Статуси робіт |
 
 ## Заголовки сторінок секретаря (`SecretaryPageTitles`)
 

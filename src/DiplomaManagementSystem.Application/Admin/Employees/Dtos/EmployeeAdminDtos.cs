@@ -7,6 +7,8 @@ public sealed record EmployeeListItemDto(
     string FullName,
     string Email,
     EmployeeAcademicRank? AcademicRank,
+    string? ScientificDegree,
+    string? GenitiveDisplayName,
     DateTimeOffset CreatedAt);
 
 public sealed record EmployeeFormDto(
@@ -14,12 +16,16 @@ public sealed record EmployeeFormDto(
     string FullName,
     string Email,
     EmployeeAcademicRank? AcademicRank = null,
-    string? ShortDisplayName = null);
+    string? ShortDisplayName = null,
+    string? ScientificDegree = null,
+    string? GenitiveDisplayName = null);
 
 public sealed record EmployeeDetailsDto(
     Guid Id,
     string FullName,
     string Email,
     EmployeeAcademicRank? AcademicRank,
+    string? ScientificDegree,
+    string? GenitiveDisplayName,
     bool HasAssignments,
     DateTimeOffset CreatedAt);

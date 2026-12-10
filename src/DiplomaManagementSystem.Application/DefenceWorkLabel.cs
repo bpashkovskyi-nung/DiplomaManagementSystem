@@ -67,6 +67,9 @@ public static class DefenceWorkLabel
     public static string StudentLinkedToWork(DefenceSessionType type) =>
         $"Студента не можна видалити: він пов'язаний із {SingularInstrumental(type)}.";
 
+    public static string DeleteAlsoRemovesWork(DefenceSessionType type) =>
+        $"Разом зі студентом буде видалено {SingularAccusative(type)} і пов’язані дані.";
+
     public const string GraduationWorksInstrumental = "випусковими роботами";
 
     private static string GenitiveSingular(DefenceSessionType type) => type switch

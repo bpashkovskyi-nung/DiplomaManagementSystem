@@ -1,12 +1,12 @@
 namespace DiplomaManagementSystem.Domain.Entities;
 
-public sealed class EmployeeSessionWorkloadLimit
+public sealed class EmployeeGroupWorkloadLimit
 {
     public Guid Id { get; set; }
 
-    public Guid DefenceSessionId { get; set; }
+    public Guid StudyGroupId { get; set; }
 
-    public DefenceSession DefenceSession { get; set; } = null!;
+    public StudyGroup StudyGroup { get; set; } = null!;
 
     public Guid EmployeeId { get; set; }
 

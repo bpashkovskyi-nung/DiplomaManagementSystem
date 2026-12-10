@@ -6,20 +6,20 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DiplomaManagementSystem.Infrastructure.Persistence.Configurations;
 
-internal sealed class EmployeeSessionWorkloadLimitConfiguration : IEntityTypeConfiguration<EmployeeSessionWorkloadLimit>
+internal sealed class EmployeeGroupWorkloadLimitConfiguration : IEntityTypeConfiguration<EmployeeGroupWorkloadLimit>
 {
-    public void Configure(EntityTypeBuilder<EmployeeSessionWorkloadLimit> builder)
+    public void Configure(EntityTypeBuilder<EmployeeGroupWorkloadLimit> builder)
     {
-        builder.ToTable("employee_session_workload_limits");
+        builder.ToTable("employee_group_workload_limits");
 
         builder.HasKey(limit => limit.Id);
 
-        builder.HasIndex(limit => new { limit.DefenceSessionId, limit.EmployeeId })
+        builder.HasIndex(limit => new { limit.StudyGroupId, limit.EmployeeId })
             .IsUnique();
 
-        builder.HasOne(limit => limit.DefenceSession)
+        builder.HasOne(limit => limit.StudyGroup)
             .WithMany()
-            .HasForeignKey(limit => limit.DefenceSessionId)
+            .HasForeignKey(limit => limit.StudyGroupId)
             .OnDelete(DeleteBehavior.Cascade);
 
         builder.HasOne<ApplicationUser>()

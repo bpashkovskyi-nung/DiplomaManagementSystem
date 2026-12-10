@@ -136,5 +136,15 @@ public sealed class DefenceSessionDepartmentScopeTests : IDisposable
     {
         public Task WriteAsync(AuditLogEntry entry, CancellationToken cancellationToken = default) =>
             Task.CompletedTask;
+
+        public Task WriteCurrentAsync(
+            string entityType,
+            Guid entityId,
+            string action,
+            string? oldValue,
+            string? newValue,
+            Guid? defenceSessionId,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
     }
 }

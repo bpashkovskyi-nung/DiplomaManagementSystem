@@ -2,11 +2,6 @@ using DiplomaManagementSystem.Domain.Enums;
 
 namespace DiplomaManagementSystem.Web.Areas.Admin.Models;
 
-public sealed class DefenceSessionListViewModel
-{
-    public IReadOnlyList<DefenceSessionListItemViewModel> Items { get; set; } = [];
-}
-
 public sealed class DefenceSessionListItemViewModel
 {
     public Guid Id { get; set; }

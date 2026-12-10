@@ -14,6 +14,18 @@ public sealed class WorkflowUkrainianLabelsTests
         Assert.Equal(expected, WorkflowUkrainianLabels.FormatAdmissionStep(step));
     }
 
+    [Theory]
+    [InlineData(AdmissionStep.SupervisorFeedback, "Очікує виправлення після відгуку керівника")]
+    [InlineData(AdmissionStep.FormattingReview, "Очікує виправлення після нормоконтролю")]
+    [InlineData(AdmissionStep.AntiPlagiarismClearance, "Очікує виправлення після антиплагіату")]
+    [InlineData(AdmissionStep.ExternalReview, "Очікує виправлення після рецензії")]
+    public void FormatAdmissionWaitLabel_WhenAwaitingCorrection_ReturnsCorrectionStatus(
+        AdmissionStep step,
+        string expected)
+    {
+        Assert.Equal(expected, WorkflowUkrainianLabels.FormatAdmissionWaitLabel(step, awaitingCorrection: true));
+    }
+
     // TC-APP-HLP-009
     [Theory]
     [InlineData(CheckpointOutcome.Approved, "Допущено")]

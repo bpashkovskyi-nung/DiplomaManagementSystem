@@ -29,13 +29,15 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         await using AsyncServiceScope scope = fixture.CreateProvider().CreateAsyncScope();
         IServiceProvider services = scope.ServiceProvider;
 
-        await SetSupervisorLimitAsync(services, scenario, maxSupervisorStudents: 0);
+        await SetSupervisorLimitAsync(services, scenario, maxSupervisorStudents: 1);
 
         IStudentDiplomaService studentDiplomaService = services.GetRequiredService<IStudentDiplomaService>();
         await studentDiplomaService.SelectSupervisorAsync(
             scenario.StudentId,
             new SelectSupervisorDto(scenario.DiplomaId, scenario.SupervisorId),
             CancellationToken.None);
+
+        await SetSupervisorLimitAsync(services, scenario, maxSupervisorStudents: 0);
 
         ISupervisorWorkflowService supervisorWorkflow =
             services.GetRequiredService<ISupervisorWorkflowService>();
@@ -73,7 +75,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
     }
 
     [SkippableFact]
-    public async Task SelectSupervisor_WhenLimitReached_StillAllowsRequest()
+    public async Task SelectSupervisor_WhenLimitReached_Throws()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
@@ -85,14 +87,13 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         await SetSupervisorLimitAsync(services, scenario, maxSupervisorStudents: 0);
 
         IStudentDiplomaService studentDiplomaService = services.GetRequiredService<IStudentDiplomaService>();
-        await studentDiplomaService.SelectSupervisorAsync(
-            scenario.StudentId,
-            new SelectSupervisorDto(scenario.DiplomaId, scenario.SupervisorId),
-            CancellationToken.None);
+        DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
+            studentDiplomaService.SelectSupervisorAsync(
+                scenario.StudentId,
+                new SelectSupervisorDto(scenario.DiplomaId, scenario.SupervisorId),
+                CancellationToken.None));
 
-        MyDiplomaDto diploma = await studentDiplomaService.GetMyDiplomaAsync(scenario.StudentId, CancellationToken.None);
-        Assert.Equal(SupervisorAssignmentStatus.Pending, diploma.Assignments.SupervisorAssignmentStatus);
-        Assert.Equal(scenario.SupervisorId, diploma.Assignments.SupervisorId);
+        Assert.Equal(EmployeeWorkloadLimitMessages.SupervisorNotAvailableForStudent, exception.Message);
     }
 
     [SkippableFact]
@@ -209,25 +210,27 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
             scope.ServiceProvider.GetRequiredService<IEmployeeWorkloadLimitAdminService>();
 
         await limitAdmin.SetLimitAsync(
-            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.SupervisorId, 7, 4),
+            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.GroupId, scenario.SupervisorId, 7, 4),
             CancellationToken.None);
 
         EmployeeWorkloadLimitsPageDto page = await limitAdmin.GetPageAsync(scenario.SessionId, CancellationToken.None)
             ?? throw new InvalidOperationException("Page not found.");
 
         EmployeeWorkloadLimitRowDto row = Assert.Single(page.Rows, item => item.EmployeeId == scenario.SupervisorId);
-        Assert.Equal(7, row.MaxSupervisorStudents);
-        Assert.Equal(4, row.MaxReviewerStudents);
+        EmployeeWorkloadLimitCellDto cell = Assert.Single(row.Cells, item => item.StudyGroupId == scenario.GroupId);
+        Assert.Equal(7, cell.MaxSupervisorStudents);
+        Assert.Equal(4, cell.MaxReviewerStudents);
 
         await limitAdmin.SetLimitAsync(
-            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.SupervisorId, null, null),
+            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.GroupId, scenario.SupervisorId, null, null),
             CancellationToken.None);
 
         page = await limitAdmin.GetPageAsync(scenario.SessionId, CancellationToken.None)
             ?? throw new InvalidOperationException("Page not found.");
         row = Assert.Single(page.Rows, item => item.EmployeeId == scenario.SupervisorId);
-        Assert.Null(row.MaxSupervisorStudents);
-        Assert.Null(row.MaxReviewerStudents);
+        cell = Assert.Single(row.Cells, item => item.StudyGroupId == scenario.GroupId);
+        Assert.Null(cell.MaxSupervisorStudents);
+        Assert.Null(cell.MaxReviewerStudents);
     }
 
     private static async Task SetSupervisorLimitAsync(
@@ -240,6 +243,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         await limitAdmin.SetLimitAsync(
             new SetEmployeeWorkloadLimitDto(
                 scenario.SessionId,
+                scenario.GroupId,
                 employeeId ?? scenario.SupervisorId,
                 maxSupervisorStudents,
                 null),
@@ -253,7 +257,12 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
     {
         IEmployeeWorkloadLimitAdminService limitAdmin = services.GetRequiredService<IEmployeeWorkloadLimitAdminService>();
         await limitAdmin.SetLimitAsync(
-            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.ReviewerId, null, maxReviewerStudents),
+            new SetEmployeeWorkloadLimitDto(
+                scenario.SessionId,
+                scenario.GroupId,
+                scenario.ReviewerId,
+                null,
+                maxReviewerStudents),
             CancellationToken.None);
     }
 

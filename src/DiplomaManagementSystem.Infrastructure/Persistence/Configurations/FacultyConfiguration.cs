@@ -17,6 +17,9 @@ internal sealed class FacultyConfiguration : IEntityTypeConfiguration<Faculty>
             .HasMaxLength(256)
             .IsRequired();
 
+        builder.Property(e => e.GenitiveName)
+            .HasMaxLength(256);
+
         builder.HasIndex(e => e.Name)
             .IsUnique();
     }

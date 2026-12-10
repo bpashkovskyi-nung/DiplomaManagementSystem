@@ -9,4 +9,5 @@ public sealed record FacultyListItemDto(
 
 public sealed record FacultyFormDto(
     Guid? Id,
-    string Name);
+    string Name,
+    string? GenitiveName = null);

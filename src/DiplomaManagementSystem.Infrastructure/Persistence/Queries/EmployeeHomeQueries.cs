@@ -63,7 +63,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 diploma => diploma.SupervisorId == supervisorId
-                           && diploma.CurrentAdmissionStep == AdmissionStep.SupervisorFeedback,
+                           && diploma.CurrentAdmissionStep == AdmissionStep.SupervisorFeedback
+                           && !diploma.AwaitingAdmissionCorrection,
                 cancellationToken);
     }
 
@@ -74,7 +75,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .CountAsync(
                 diploma => diploma.ReviewerId == reviewerId
                            && diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned
-                           && diploma.CurrentAdmissionStep == AdmissionStep.ExternalReview,
+                           && diploma.CurrentAdmissionStep == AdmissionStep.ExternalReview
+                           && !diploma.AwaitingAdmissionCorrection,
                 cancellationToken);
     }
 
@@ -104,7 +106,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 diploma => sessionIds.Contains(diploma.DefenceSessionId)
-                           && diploma.CurrentAdmissionStep == AdmissionStep.AntiPlagiarismClearance,
+                           && diploma.CurrentAdmissionStep == AdmissionStep.AntiPlagiarismClearance
+                           && !diploma.AwaitingAdmissionCorrection,
                 cancellationToken);
     }
 
@@ -121,7 +124,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 diploma => sessionIds.Contains(diploma.DefenceSessionId)
-                           && diploma.CurrentAdmissionStep == AdmissionStep.FormattingReview,
+                           && diploma.CurrentAdmissionStep == AdmissionStep.FormattingReview
+                           && !diploma.AwaitingAdmissionCorrection,
                 cancellationToken);
     }
 }

@@ -1,5 +1,6 @@
 using DiplomaManagementSystem.Application.Authorization;
 using DiplomaManagementSystem.Application.Authorization.Contracts;
+using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Common;
 using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Employee.Contracts;
@@ -21,7 +22,8 @@ internal sealed class SupervisorProgressService(
     IArchiveGuard archiveGuard,
     IDiplomaAuthorizationService diplomaAuthorizationService,
     IUserDisplayQueries userDisplayQueries,
-    DefenceSessionMilestoneService milestoneService) : ISupervisorProgressService
+    DefenceSessionMilestoneService milestoneService,
+    IAuditLogWriter auditLogWriter) : ISupervisorProgressService
 {
     private const string MissingLabel = "—";
 
@@ -142,11 +144,13 @@ internal sealed class SupervisorProgressService(
                 cancellationToken);
 
         DateTimeOffset now = DateTimeOffset.UtcNow;
+        int? oldPercent = existing?.ActualPercent;
+        Guid progressId = existing?.Id ?? Guid.NewGuid();
         if (existing is null)
         {
             dbContext.DiplomaMilestoneProgressEntries.Add(new DiplomaMilestoneProgress
             {
-                Id = Guid.NewGuid(),
+                Id = progressId,
                 DiplomaId = request.DiplomaId,
                 MilestoneId = request.MilestoneId,
                 ActualPercent = request.ActualPercent,
@@ -160,6 +164,17 @@ internal sealed class SupervisorProgressService(
             existing.RecordedByUserId = supervisorId;
             existing.RecordedAt = now;
         }
+
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                supervisorId,
+                nameof(DiplomaMilestoneProgress),
+                progressId,
+                "RecordMilestoneProgress",
+                oldPercent?.ToString(),
+                request.ActualPercent.ToString(),
+                diploma.DefenceSessionId),
+            cancellationToken);
 
         await dbContext.SaveChangesAsync(cancellationToken);
     }

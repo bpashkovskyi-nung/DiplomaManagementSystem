@@ -6,7 +6,16 @@ public sealed class EmployeeWorkloadLimitsViewModel
 
     public string SessionLabel { get; set; } = string.Empty;
 
-    public IReadOnlyList<EmployeeWorkloadLimitRowViewModel> Rows { get; set; } = [];
+    public List<EmployeeWorkloadLimitGroupViewModel> Groups { get; set; } = [];
+
+    public List<EmployeeWorkloadLimitRowViewModel> Rows { get; set; } = [];
+}
+
+public sealed class EmployeeWorkloadLimitGroupViewModel
+{
+    public Guid StudyGroupId { get; set; }
+
+    public string Name { get; set; } = string.Empty;
 }
 
 public sealed class EmployeeWorkloadLimitRowViewModel
@@ -17,22 +26,18 @@ public sealed class EmployeeWorkloadLimitRowViewModel
 
     public string Email { get; set; } = string.Empty;
 
-    public int? MaxSupervisorStudents { get; set; }
+    public List<EmployeeWorkloadLimitCellViewModel> Cells { get; set; } = [];
+}
 
-    public int? MaxReviewerStudents { get; set; }
+public sealed class EmployeeWorkloadLimitCellViewModel
+{
+    public Guid StudyGroupId { get; set; }
+
+    public int MaxSupervisorStudents { get; set; }
+
+    public int MaxReviewerStudents { get; set; }
 
     public int ConfirmedSupervisorCount { get; set; }
 
     public int ReviewerAssignmentCount { get; set; }
-}
-
-public sealed class SetEmployeeWorkloadLimitFormViewModel
-{
-    public Guid DefenceSessionId { get; set; }
-
-    public Guid EmployeeId { get; set; }
-
-    public int? MaxSupervisorStudents { get; set; }
-
-    public int? MaxReviewerStudents { get; set; }
 }

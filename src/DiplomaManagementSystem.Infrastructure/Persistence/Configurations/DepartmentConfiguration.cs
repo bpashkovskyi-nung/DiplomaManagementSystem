@@ -17,6 +17,12 @@ internal sealed class DepartmentConfiguration : IEntityTypeConfiguration<Departm
             .HasMaxLength(256)
             .IsRequired();
 
+        builder.Property(e => e.GenitiveName)
+            .HasMaxLength(256);
+
+        builder.Property(e => e.ShortName)
+            .HasMaxLength(32);
+
         builder.HasIndex(e => new { e.FacultyId, e.Name })
             .IsUnique();
 

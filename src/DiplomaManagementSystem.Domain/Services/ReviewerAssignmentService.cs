@@ -10,8 +10,7 @@ public sealed class ReviewerAssignmentService
         Diploma diploma,
         DefenceSession defenceSession,
         Guid reviewerId,
-        IEnumerable<DiplomaAdmissionStepAttempt> attempts,
-        bool hasApprovedTopic)
+        IEnumerable<DiplomaAdmissionStepAttempt> attempts)
     {
         ArgumentNullException.ThrowIfNull(diploma);
         ArgumentNullException.ThrowIfNull(defenceSession);
@@ -24,9 +23,10 @@ public sealed class ReviewerAssignmentService
             throw new DomainException("Cannot assign a reviewer to an admitted diploma.");
         }
 
-        if (!hasApprovedTopic)
+        if (diploma.SupervisorAssignmentStatus != SupervisorAssignmentStatus.Confirmed
+            || diploma.SupervisorId is null)
         {
-            throw new DomainException("Reviewer can be assigned only after the topic is approved.");
+            throw new DomainException("Рецензента можна призначити після підтвердження керівника.");
         }
 
         if (diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Completed)

@@ -1,3 +1,4 @@
+@model AdminHomeViewModel
 @{
     ViewData["Title"] = AdminPageTitles.Home;
 }
@@ -6,23 +7,42 @@
 
 <partial name="_TempDataAlerts"/>
 
-<div class="row g-3 justify-content-center">
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body d-flex flex-column h-100">
-                <h5 class="card-title">@AdminPageTitles.DefenceSessions</h5>
-                <p class="card-text text-muted small flex-grow-1">Групи та студенти керуються в межах кожної сесії.</p>
-                <a class="btn btn-primary align-self-start" asp-controller="DefenceSessions" asp-action="Index">Відкрити</a>
-            </div>
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body d-flex flex-column h-100">
-                <h5 class="card-title">@AdminPageTitles.Employees</h5>
-                <p class="card-text text-muted small flex-grow-1">Облікові записи викладачів для призначення керівником та рецензентом.</p>
-                <a class="btn btn-primary align-self-start" asp-controller="Employees" asp-action="Index">Відкрити</a>
-            </div>
-        </div>
-    </div>
+<div class="admin-page-actions">
+    <a class="btn btn-primary" asp-controller="DefenceSessions" asp-action="Create">Нова сесія</a>
+    <a class="btn btn-outline-secondary" asp-controller="Employees" asp-action="Index">@AdminPageTitles.Employees</a>
+    <a class="btn btn-outline-secondary" asp-controller="Specialties" asp-action="Index">@AdminPageTitles.Specialties</a>
 </div>
+
+@if (Model.Sessions.Count == 0)
+{
+    <p class="text-muted">Немає сесій. Створіть першу.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+        <tr>
+            <th>Сесія</th>
+            <th>Статус</th>
+            <th>Груп</th>
+            <th>Студентів</th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (DefenceSessionListItemViewModel item in Model.Sessions)
+        {
+            <tr>
+                <td>
+                    <a asp-controller="DefenceSessions" asp-action="Details" asp-route-id="@item.Id"
+                       class="fw-semibold text-decoration-none">
+                        @item.SessionLabel
+                    </a>
+                </td>
+                <td>@item.StatusDisplay</td>
+                <td>@item.GroupCount</td>
+                <td>@item.DiplomaCount</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

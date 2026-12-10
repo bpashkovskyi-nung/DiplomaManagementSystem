@@ -20,12 +20,15 @@ public sealed class StudentsController(
     IValidator<StudentFormDto> validator) : AdminControllerBase(defenceSessionService)
 {
     [HttpGet]
-    public async Task<IActionResult> Index(Guid? defenceSessionId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(
+        Guid? defenceSessionId,
+        Guid? studyGroupId = null,
+        CancellationToken cancellationToken = default)
     {
         if (defenceSessionId is null || defenceSessionId == Guid.Empty)
         {
             AdminFlashMessages.SetInfo(this, "Оберіть сесію захисту, щоб керувати студентами.");
-            return RedirectToAction("Index", "DefenceSessions");
+            return RedirectToAction("Index", "Home");
         }
 
         string? sessionLabel = await GetSessionLabelAsync(defenceSessionId.Value, cancellationToken);
@@ -35,11 +38,22 @@ public sealed class StudentsController(
         }
 
         IReadOnlyList<StudentListItemDto> items = await studentAdminService.GetAllAsync(defenceSessionId.Value, cancellationToken);
+        IReadOnlyList<StudentGroupOptionDto> groupOptions =
+            await studentAdminService.GetGroupOptionsAsync(defenceSessionId.Value, cancellationToken);
+
+        if (studyGroupId is Guid groupId)
+        {
+            items = items.Where(item => item.StudyGroupId == groupId).ToList();
+        }
 
         StudentListViewModel model = new()
         {
             DefenceSessionId = defenceSessionId.Value,
             SessionLabel = sessionLabel,
+            StudyGroupId = studyGroupId,
+            StudyGroupOptions = groupOptions
+                .Select(option => new SelectListItem(option.Name, option.Id.ToString(), option.Id == studyGroupId))
+                .ToList(),
             Items = items.Select(MapListItem).ToList(),
         };
 
@@ -259,6 +273,7 @@ public sealed class StudentsController(
             Id = item.Id,
             FullName = item.FullName,
             Email = item.Email,
+            StudyGroupId = item.StudyGroupId,
             StudyGroupName = item.StudyGroupName,
             CreatedAt = item.CreatedAt,
         };

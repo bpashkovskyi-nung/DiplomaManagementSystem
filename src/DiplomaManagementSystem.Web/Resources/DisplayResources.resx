@@ -72,7 +72,7 @@
   <data name="DiplomaLifecycleStatus_AwaitingSupervisor" xml:space="preserve"><value>Очікує керівника</value></data>
   <data name="DiplomaLifecycleStatus_SupervisorConfirmed" xml:space="preserve"><value>Керівник підтверджено</value></data>
   <data name="DiplomaLifecycleStatus_TopicInReview" xml:space="preserve"><value>Тема на розгляді</value></data>
-  <data name="DiplomaLifecycleStatus_TopicApproved" xml:space="preserve"><value>Тема затверджена</value></data>
+  <data name="DiplomaLifecycleStatus_TopicApproved" xml:space="preserve"><value>Очікує призначення рецензента</value></data>
   <data name="DiplomaLifecycleStatus_WorkInProgressByStudent" xml:space="preserve"><value>Робота в процесі</value></data>
   <data name="DiplomaLifecycleStatus_DocumentsInProgress" xml:space="preserve"><value>Документи в роботі</value></data>
   <data name="DiplomaLifecycleStatus_ReadyForAdmission" xml:space="preserve"><value>Готово до допуску</value></data>
@@ -87,6 +87,7 @@
   <data name="TopicVersionStatus_PendingHead" xml:space="preserve"><value>Очікує завідувача</value></data>
   <data name="TopicVersionStatus_Approved" xml:space="preserve"><value>Затверджено</value></data>
   <data name="TopicVersionStatus_Rejected" xml:space="preserve"><value>Відхилено</value></data>
+  <data name="TopicVersionStatus_Superseded" xml:space="preserve"><value>Замінено новою версією</value></data>
   <data name="AdmissionStep_SupervisorFeedback" xml:space="preserve"><value>Відгук керівника</value></data>
   <data name="AdmissionStep_FormattingReview" xml:space="preserve"><value>Нормоконтроль</value></data>
   <data name="AdmissionStep_AntiPlagiarismClearance" xml:space="preserve"><value>Антиплагіат</value></data>

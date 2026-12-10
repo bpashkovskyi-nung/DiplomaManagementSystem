@@ -1,15 +1,20 @@
 using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.Constants;
+using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Web.AdminPreview;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Tests;
 
 public sealed class AdminPreviewServiceTests
 {
-    private readonly AdminPreviewService _service = new();
+    private readonly AdminPreviewService _service = CreateService(multiTenant: true);
+
+    private static AdminPreviewService CreateService(bool multiTenant) =>
+        new(Options.Create(new FeatureFlagsOptions { MultiTenant = multiTenant }));
 
     [Fact]
     public void SetMode_StoresSelectedModeForSuperAdmin()
@@ -41,6 +46,19 @@ public sealed class AdminPreviewServiceTests
 
         Assert.Equal(AdminPreviewMode.SuperAdmin, _service.GetMode(httpContext));
         Assert.False(_service.IsActivePreview(httpContext));
+    }
+
+    [Fact]
+    public void GetMode_WhenMultiTenantDisabled_DefaultsToAdminAndMapsSuperAdmin()
+    {
+        AdminPreviewService service = CreateService(multiTenant: false);
+        DefaultHttpContext httpContext = CreateSuperAdminContext();
+
+        Assert.Equal(AdminPreviewMode.Admin, service.GetMode(httpContext));
+
+        service.SetMode(httpContext, AdminPreviewMode.SuperAdmin);
+
+        Assert.Equal(AdminPreviewMode.Admin, service.GetMode(httpContext));
     }
 
     [Fact]

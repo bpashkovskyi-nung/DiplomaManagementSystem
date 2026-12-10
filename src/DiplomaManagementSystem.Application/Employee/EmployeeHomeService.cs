@@ -100,7 +100,18 @@ internal sealed class EmployeeHomeService(
 
         if (departmentHeadSessionIds.Count > 0)
         {
+            int departmentStudents = (await departmentHeadWorkflowService.GetStudentsOverviewAsync(
+                employeeId,
+                cancellationToken: cancellationToken)).Count;
             int pendingHeadTopics = (await departmentHeadWorkflowService.GetPendingTopicsAsync(employeeId, cancellationToken)).Count;
+
+            roles.Add(new EmployeeRoleCardDto(
+                "DepartmentHeadStudents",
+                EmployeePageTitles.DepartmentHeadStudents,
+                departmentStudents,
+                "DepartmentHead",
+                "Students",
+                CountsStudents: true));
 
             roles.Add(new EmployeeRoleCardDto(
                 "DepartmentHead",

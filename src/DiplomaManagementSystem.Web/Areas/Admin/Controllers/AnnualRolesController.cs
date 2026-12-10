@@ -28,7 +28,7 @@ public sealed class AnnualRolesController(
     {
         AnnualRolesViewModel? model = await BuildIndexViewModelAsync(
             defenceSessionId,
-            assignForm: null,
+            rolesForm: null,
             commissionForm: null,
             cancellationToken);
         return model is null ? NotFound() : View(model);
@@ -36,22 +36,33 @@ public sealed class AnnualRolesController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Assign(AssignAnnualRoleFormViewModel model, CancellationToken cancellationToken)
+    public async Task<IActionResult> SaveRoles(AssignAnnualRolesFormViewModel model, CancellationToken cancellationToken)
     {
-        AssignAnnualRoleDto dto = new(model.DefenceSessionId, model.RoleType, model.EmployeeId);
-        if (!await this.TryValidateFormAsync(assignValidator, dto, cancellationToken))
+        List<AssignAnnualRoleDto> assignments = model.Roles
+            .Where(role => role.EmployeeId is Guid employeeId && employeeId != Guid.Empty)
+            .Select(role => new AssignAnnualRoleDto(model.DefenceSessionId, role.RoleType, role.EmployeeId!.Value))
+            .ToList();
+
+        foreach (AssignAnnualRoleDto dto in assignments)
         {
-            AnnualRolesViewModel? viewModel = await BuildIndexViewModelAsync(
-                model.DefenceSessionId,
-                model,
-                commissionForm: null,
-                cancellationToken);
-            return viewModel is null ? NotFound() : View("Index", viewModel);
+            if (!await this.TryValidateFormAsync(assignValidator, dto, cancellationToken))
+            {
+                AnnualRolesViewModel? invalidView = await BuildIndexViewModelAsync(
+                    model.DefenceSessionId,
+                    model,
+                    commissionForm: null,
+                    cancellationToken);
+                return invalidView is null ? NotFound() : View("Index", invalidView);
+            }
         }
 
         try
         {
-            await annualRoleService.AssignAsync(dto, cancellationToken);
+            foreach (AssignAnnualRoleDto dto in assignments)
+            {
+                await annualRoleService.AssignAsync(dto, cancellationToken);
+            }
+
             AnnualRolesViewModel? viewModel = await BuildIndexViewModelAsync(
                 model.DefenceSessionId,
                 null,
@@ -62,7 +73,7 @@ public sealed class AnnualRolesController(
                 return NotFound();
             }
 
-            ViewData["Success"] = "Роль призначено.";
+            ViewData["Success"] = "Ролі збережено.";
             return View("Index", viewModel);
         }
         catch (DomainException ex)
@@ -88,7 +99,7 @@ public sealed class AnnualRolesController(
         {
             AnnualRolesViewModel? invalidView = await BuildIndexViewModelAsync(
                 model.DefenceSessionId,
-                assignForm: null,
+                rolesForm: null,
                 commissionForm: model,
                 cancellationToken);
             return invalidView is null ? NotFound() : View("Index", invalidView);
@@ -124,7 +135,7 @@ public sealed class AnnualRolesController(
 
     private async Task<AnnualRolesViewModel?> BuildIndexViewModelAsync(
         Guid defenceSessionId,
-        AssignAnnualRoleFormViewModel? assignForm,
+        AssignAnnualRolesFormViewModel? rolesForm,
         ExaminationCommissionFormViewModel? commissionForm,
         CancellationToken cancellationToken)
     {
@@ -137,20 +148,31 @@ public sealed class AnnualRolesController(
         ExaminationCommissionEditorDto? commissionEditor =
             await examinationCommissionService.GetEditorAsync(defenceSessionId, cancellationToken);
 
+        Dictionary<Domain.Enums.AnnualRoleType, Guid?> selectedByRole = rolesForm?.Roles
+            .ToDictionary(role => role.RoleType, role => role.EmployeeId)
+            ?? [];
+
         AnnualRolesViewModel model = new()
         {
             DefenceSessionId = page.DefenceSessionId,
             SessionLabel = page.SessionLabel,
             Employees = page.Employees
-                .Select(employee => new SelectListItem($"{employee.FullName} ({employee.Email})", employee.Id.ToString()))
+                .Select(employee => new SelectListItem(employee.FullName, employee.Id.ToString()))
                 .ToList(),
-            Roles = page.Roles.Select(role => new AnnualRoleSlotViewModel
+            Roles = page.Roles.Select(role =>
             {
-                RoleType = role.RoleType,
-                RoleDisplay = UkrainianDisplay.FormatAnnualRoleType(role.RoleType),
-                AssignedEmployeeId = role.AssignedEmployeeId,
-                AssignedEmployeeName = role.AssignedEmployeeName,
-                SelectedEmployeeId = role.AssignedEmployeeId ?? Guid.Empty,
+                Guid? selected = selectedByRole.TryGetValue(role.RoleType, out Guid? formValue)
+                    ? formValue
+                    : role.AssignedEmployeeId;
+
+                return new AnnualRoleSlotViewModel
+                {
+                    RoleType = role.RoleType,
+                    RoleDisplay = UkrainianDisplay.FormatAnnualRoleType(role.RoleType),
+                    AssignedEmployeeId = selected,
+                    AssignedEmployeeName = role.AssignedEmployeeName,
+                    SelectedEmployeeId = selected ?? Guid.Empty,
+                };
             }).ToList(),
             CommissionEmployees = (commissionEditor?.Employees ?? [])
                 .Select(employee => new CommissionEmployeeOptionViewModel
@@ -163,15 +185,6 @@ public sealed class AnnualRolesController(
                 .ToList(),
             Commission = commissionForm ?? BuildCommissionForm(defenceSessionId, commissionEditor?.Commission),
         };
-
-        if (assignForm is not null)
-        {
-            AnnualRoleSlotViewModel? slot = model.Roles.FirstOrDefault(role => role.RoleType == assignForm.RoleType);
-            if (slot is not null)
-            {
-                slot.SelectedEmployeeId = assignForm.EmployeeId;
-            }
-        }
 
         return model;
     }

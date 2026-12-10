@@ -136,12 +136,13 @@ public sealed class DepartmentsController(
         Guid facultyId,
         string code,
         string name,
+        string? educationalProgram,
         CancellationToken cancellationToken)
     {
         try
         {
             await specialtyAdminService.CreateAsync(
-                new SpecialtyFormDto(null, departmentId, code, name),
+                new SpecialtyFormDto(null, departmentId, code, name, educationalProgram),
                 cancellationToken);
             TempData["Success"] = "Спеціальність додано.";
         }
@@ -285,6 +286,8 @@ public sealed class DepartmentsController(
                 FacultyId = dto.FacultyId,
                 FacultyName = facultyName,
                 Name = dto.Name,
+                GenitiveName = dto.GenitiveName,
+                ShortName = dto.ShortName,
                 FacultyOptions = facultyOptions,
             };
 
@@ -350,5 +353,7 @@ public sealed class DepartmentsController(
         new(
             model.Id,
             model.FacultyId,
-            model.Name.Trim());
+            model.Name.Trim(),
+            model.GenitiveName,
+            model.ShortName);
 }

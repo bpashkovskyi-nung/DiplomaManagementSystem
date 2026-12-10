@@ -10,6 +10,10 @@ public sealed class StudentListViewModel
 
     public string SessionLabel { get; set; } = string.Empty;
 
+    public Guid? StudyGroupId { get; set; }
+
+    public IReadOnlyList<SelectListItem> StudyGroupOptions { get; set; } = [];
+
     public IReadOnlyList<StudentListItemViewModel> Items { get; set; } = [];
 }
 
@@ -20,6 +24,8 @@ public sealed class StudentListItemViewModel
     public string FullName { get; set; } = string.Empty;
 
     public string Email { get; set; } = string.Empty;
+
+    public Guid? StudyGroupId { get; set; }
 
     public string StudyGroupName { get; set; } = string.Empty;
 
@@ -64,8 +70,6 @@ public sealed class StudentDetailsViewModel
     public bool HasDiploma { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
-
-    public bool CanDelete => !HasDiploma;
 }
 
 public sealed class StudentDeleteViewModel
@@ -81,6 +85,4 @@ public sealed class StudentDeleteViewModel
     public DefenceSessionType SessionType { get; set; }
 
     public bool HasDiploma { get; set; }
-
-    public bool CanDelete => !HasDiploma;
 }

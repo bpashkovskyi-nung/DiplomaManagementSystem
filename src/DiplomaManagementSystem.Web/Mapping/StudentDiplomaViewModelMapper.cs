@@ -30,7 +30,10 @@ internal static class StudentDiplomaViewModelMapper
                 : null,
             LifecycleStatus = dto.State?.LifecycleStatus,
             LifecycleDisplay = dto.State?.LifecycleStatus is { } lifecycleStatus
-                ? UkrainianDisplay.FormatDiplomaLifecycleStatus(lifecycleStatus)
+                ? UkrainianDisplay.FormatSecretaryWorkflowStatus(
+                    lifecycleStatus,
+                    dto.State.CurrentAdmissionStep,
+                    dto.State.AwaitingAdmissionCorrection)
                 : null,
             CurrentTopicTitle = dto.Assignments.CurrentTopicTitle,
             TopicStatus = dto.Assignments.TopicStatus,

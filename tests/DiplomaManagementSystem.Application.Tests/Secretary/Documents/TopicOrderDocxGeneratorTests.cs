@@ -29,7 +29,7 @@ public sealed class TopicOrderDocxGeneratorTests
             "КІ-22-1",
             "четвертого курсу",
             new TopicOrderDepartmentInfoDto("123", "Комп'ютерна інженерія", "ФІТ", "очної форми навчання", "кафедри КСМ"),
-            [new TopicOrderStudentRowDto("Студент Тест Тестович", "Тема роботи", "доц. Керівник К.К.")],
+            [new TopicOrderStudentRowDto("Студент Тест Тестович", "Тема роботи", "доц. Керівник К.К.", "асист. Рецензент Р.Р.")],
             [new TopicOrderReviewerRowDto("доц. Рецензент Р.Р.", 1)],
             "асист. Нормоконтроль Н.Н.",
             "проф. Завідувач З.З.",
@@ -44,7 +44,15 @@ public sealed class TopicOrderDocxGeneratorTests
         string documentText = ExtractDocumentText(content);
         Assert.Contains("Студент Тест Тестович", documentText);
         Assert.Contains("Тема роботи", documentText);
-        Assert.Contains("доц. Рецензент Р.Р.", documentText);
+        Assert.Contains("асист. Рецензент Р.Р.", documentText);
+        Assert.Contains("1 Затвердити теми, керівників та рецензентів бакалаврських робіт", documentText);
+        Assert.Contains("2 Контроль за виконанням наказу", documentText);
+        Assert.Contains("Положення про підготовку бакалаврів", documentText);
+        Assert.Contains("Проєкт вносить", documentText);
+        Assert.Contains("Готує виконавець", documentText);
+        Assert.Contains("2026р", documentText);
+        Assert.DoesNotContain("Призначити рецензентів", documentText);
+        Assert.DoesNotContain("нормоконтроль", documentText, StringComparison.OrdinalIgnoreCase);
     }
 
     private static string ExtractDocumentText(byte[] content)

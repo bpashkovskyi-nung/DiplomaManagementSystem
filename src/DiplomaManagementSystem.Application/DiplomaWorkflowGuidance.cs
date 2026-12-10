@@ -9,9 +9,8 @@ public static class DiplomaWorkflowGuidance
 {
     public static string? BuildAssignReviewerBlockedReason(
         bool showSection,
-        bool hasApprovedTopic,
+        bool supervisorConfirmed,
         bool hasEmployees,
-        IEnumerable<DiplomaTopicVersion> topicVersions,
         ReviewAssignmentStatus reviewAssignmentStatus)
     {
         if (!showSection)
@@ -24,9 +23,9 @@ public static class DiplomaWorkflowGuidance
             return WorkflowGuidanceMessages.NoEmployeesAdmin;
         }
 
-        if (!hasApprovedTopic)
+        if (!supervisorConfirmed)
         {
-            return BuildTopicApprovalBlockedReason(topicVersions);
+            return WorkflowGuidanceMessages.ReviewerAwaitConfirmedSupervisor;
         }
 
         if (reviewAssignmentStatus == ReviewAssignmentStatus.Assigned)
@@ -56,6 +55,11 @@ public static class DiplomaWorkflowGuidance
         if (!sessionActive)
         {
             return WorkflowGuidanceMessages.SessionArchivedActions;
+        }
+
+        if (lifecycleStatus == DiplomaLifecycleStatus.TopicApproved)
+        {
+            return WorkflowGuidanceMessages.DeclareWorkAwaitingReviewer;
         }
 
         if (lifecycleStatus != DiplomaLifecycleStatus.WorkInProgressByStudent)
@@ -97,11 +101,15 @@ public static class DiplomaWorkflowGuidance
             return WorkflowGuidanceMessages.UploadAfterAdmitted;
         }
 
+        if (lifecycleStatus == DiplomaLifecycleStatus.TopicApproved)
+        {
+            return WorkflowGuidanceMessages.UploadAwaitingReviewer;
+        }
+
         if (lifecycleStatus is not (
             DiplomaLifecycleStatus.WorkInProgressByStudent
             or DiplomaLifecycleStatus.DocumentsInProgress
-            or DiplomaLifecycleStatus.ReadyForAdmission
-            or DiplomaLifecycleStatus.TopicApproved))
+            or DiplomaLifecycleStatus.ReadyForAdmission))
         {
             return WorkflowGuidanceMessages.UploadWrongLifecycle;
         }

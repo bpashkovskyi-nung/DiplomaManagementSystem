@@ -4,6 +4,8 @@ using DiplomaManagementSystem.Application.Authorization.Contracts;
 using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Employee;
 using DiplomaManagementSystem.Application.Employee.Contracts;
+using DiplomaManagementSystem.Application.Notifications;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
@@ -32,7 +34,8 @@ internal sealed class SecretaryDiplomaActionService(
     DiplomaAdmissionService diplomaAdmissionService,
     SecretarySupervisorOverrideService supervisorOverrideService,
     AdmissionWorkflowService admissionWorkflowService,
-    DiplomaLifecycleService diplomaLifecycleService) : ISecretaryDiplomaActionService
+    DiplomaLifecycleService diplomaLifecycleService,
+    IDiplomaStatusNotificationPublisher notificationPublisher) : ISecretaryDiplomaActionService
 {
     public async Task AssignReviewerAsync(
         Guid actorId,
@@ -60,12 +63,9 @@ internal sealed class SecretaryDiplomaActionService(
 
         Guid? oldReviewerId = diploma.ReviewerId;
 
-        bool hasApprovedTopic = await diplomaQueries.HasApprovedTopicAsync(diploma.Id, cancellationToken);
-
         if (diploma.ReviewerId != request.ReviewerId)
         {
             await employeeWorkloadLimitService.EnsureCanAssignReviewerAsync(
-                sessionId,
                 request.ReviewerId,
                 diploma.Id,
                 cancellationToken);
@@ -75,8 +75,7 @@ internal sealed class SecretaryDiplomaActionService(
             diploma,
             diploma.DefenceSession,
             request.ReviewerId,
-            diploma.AdmissionStepAttempts,
-            hasApprovedTopic);
+            diploma.AdmissionStepAttempts);
 
         AuditLogEntry auditEntry = new(
             actorId,
@@ -91,6 +90,16 @@ internal sealed class SecretaryDiplomaActionService(
 
         await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.ReviewerAssigned,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId,
+                ReviewerId: diploma.ReviewerId),
+            cancellationToken);
     }
 
     public async Task AdmitAsync(
@@ -127,6 +136,15 @@ internal sealed class SecretaryDiplomaActionService(
 
         await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.DiplomaAdmitted,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId),
+            cancellationToken);
     }
 
     public async Task ConfirmDefenceDateAsync(
@@ -202,7 +220,6 @@ internal sealed class SecretaryDiplomaActionService(
         if (supervisorChanges)
         {
             await employeeWorkloadLimitService.EnsureCanAssignSupervisorAsync(
-                sessionId,
                 request.SupervisorId,
                 diploma.Id,
                 cancellationToken);
@@ -232,6 +249,17 @@ internal sealed class SecretaryDiplomaActionService(
 
         await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.SupervisorOverridden,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId,
+                PreviousSupervisorId: oldSupervisorId,
+                Detail: request.Reason),
+            cancellationToken);
     }
 
     public async Task AddCommentAsync(
@@ -336,6 +364,22 @@ internal sealed class SecretaryDiplomaActionService(
 
         await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        bool passed = request.Outcome == CheckpointOutcome.Approved;
+        bool reviewerAssigned = diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned;
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.AdmissionCheckpointCompleted,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId,
+                ReviewerId: reviewerAssigned ? diploma.ReviewerId : null,
+                Detail: request.Comment,
+                AdmissionStep: request.Step,
+                CheckpointPassed: passed,
+                ReviewerAssigned: reviewerAssigned),
+            cancellationToken);
     }
 
     private async Task<Diploma> GetWritableDiplomaAsync(

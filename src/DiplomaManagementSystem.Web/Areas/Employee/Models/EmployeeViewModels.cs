@@ -95,6 +95,15 @@ public sealed class DepartmentProgressReportPageViewModel
     public DepartmentProgressReportDto? Report { get; set; }
 }
 
+public sealed class EmployeeSessionDiplomasPageViewModel
+{
+    public Guid? SelectedSessionId { get; set; }
+
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Sessions { get; set; } = [];
+
+    public DiplomaManagementSystem.Web.Areas.Secretary.Models.DiplomaListViewModel? List { get; set; }
+}
+
 public sealed class PendingStudentsViewModel
 {
     public IReadOnlyList<SupervisorStudentItemViewModel> Items { get; set; } = [];
@@ -109,6 +118,18 @@ public sealed class SupervisorStudentItemViewModel
     public string StudyGroupName { get; set; } = string.Empty;
 
     public DateTimeOffset RequestedAt { get; set; }
+
+    public int ConfirmedInGroup { get; set; }
+
+    public int? MaxStudentsInGroup { get; set; }
+
+    public bool IsGroupLimitFull =>
+        MaxStudentsInGroup.HasValue && ConfirmedInGroup >= MaxStudentsInGroup.Value;
+
+    public string GroupLimitLabel =>
+        MaxStudentsInGroup.HasValue
+            ? $"{ConfirmedInGroup} / {MaxStudentsInGroup.Value}"
+            : "не задано";
 }
 
 public sealed class SupervisorActionViewModel
@@ -183,6 +204,30 @@ public sealed class TopicReviewTableViewModel
 public sealed class PendingTopicsViewModel
 {
     public IReadOnlyList<TopicReviewItemViewModel> Items { get; set; } = [];
+}
+
+public sealed class DepartmentHeadStudentsViewModel
+{
+    public Guid? SelectedSessionId { get; set; }
+
+    public IReadOnlyList<Microsoft.AspNetCore.Mvc.Rendering.SelectListItem> Sessions { get; set; } = [];
+
+    public IReadOnlyList<DepartmentHeadStudentItemViewModel> Items { get; set; } = [];
+}
+
+public sealed class DepartmentHeadStudentItemViewModel
+{
+    public Guid DiplomaId { get; set; }
+
+    public string StudentFullName { get; set; } = string.Empty;
+
+    public string StudyGroupName { get; set; } = string.Empty;
+
+    public string? SupervisorFullName { get; set; }
+
+    public string? TopicTitle { get; set; }
+
+    public string StatusDisplay { get; set; } = string.Empty;
 }
 
 public sealed class PendingCheckpointsViewModel

@@ -121,6 +121,13 @@ public sealed class ReviewerDiplomaListServiceTests
             CancellationToken cancellationToken = default) =>
             throw new NotImplementedException();
 
+        public Task<List<Diploma>> ListPendingSupervisorStudentsForStudyGroupWritableAsync(
+            Guid supervisorId,
+            Guid studyGroupId,
+            Guid excludeDiplomaId,
+            CancellationToken cancellationToken = default) =>
+            throw new NotImplementedException();
+
         public Task<List<Diploma>> ListForSupervisorReadAsync(
             Guid supervisorId,
             CancellationToken cancellationToken = default) =>

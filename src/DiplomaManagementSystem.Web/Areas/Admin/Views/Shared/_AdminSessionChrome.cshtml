@@ -1,0 +1,52 @@
+@model AdminSessionChromeViewModel
+@{
+    string TabClass(string tab) => Model.ActiveTab == tab ? "nav-link active" : "nav-link";
+}
+
+<div class="admin-session-chrome mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+        <div>
+            <div class="text-muted small">@AdminPageTitles.DefenceSession</div>
+            <h1 class="h3 mb-0">@Model.SessionLabel</h1>
+        </div>
+        <a class="small" asp-area="Admin" asp-controller="Home" asp-action="Index">@AdminPageTitles.Home</a>
+    </div>
+    <ul class="nav nav-tabs">
+        <li class="nav-item">
+            <a class="@TabClass(AdminSessionTabs.Overview)"
+               asp-area="Admin" asp-controller="DefenceSessions" asp-action="Details" asp-route-id="@Model.DefenceSessionId">
+                @AdminPageTitles.SessionOverview
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="@TabClass(AdminSessionTabs.Students)"
+               asp-area="Admin" asp-controller="Students" asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">
+                @AdminPageTitles.Students
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="@TabClass(AdminSessionTabs.Statuses)"
+               asp-area="Admin" asp-controller="SessionProgress" asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">
+                @AdminPageTitles.SessionStatuses
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="@TabClass(AdminSessionTabs.Groups)"
+               asp-area="Admin" asp-controller="StudyGroups" asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">
+                @AdminPageTitles.StudyGroups
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="@TabClass(AdminSessionTabs.Roles)"
+               asp-area="Admin" asp-controller="AnnualRoles" asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">
+                @AdminPageTitles.AnnualRoles
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="@TabClass(AdminSessionTabs.Limits)"
+               asp-area="Admin" asp-controller="EmployeeWorkloadLimits" asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">
+                @AdminPageTitles.EmployeeWorkloadLimits
+            </a>
+        </li>
+    </ul>
+</div>

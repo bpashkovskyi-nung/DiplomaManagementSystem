@@ -7,7 +7,7 @@
     @if (User.Identity?.IsAuthenticated != true)
     {
         <p class="lead mt-3">Увійдіть через Google, щоб продовжити.</p>
-        <a class="btn btn-primary btn-lg" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
+        <a class="btn btn-primary btn-lg" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
     }
     else
     {

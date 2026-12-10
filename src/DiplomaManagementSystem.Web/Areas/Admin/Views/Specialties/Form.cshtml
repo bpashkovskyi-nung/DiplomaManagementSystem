@@ -1,0 +1,46 @@
+@model SpecialtyFormViewModel
+@{
+    ViewData["Title"] = Model.Id is null ? "Нова спеціальність" : "Редагування спеціальності";
+}
+
+<h1 class="mb-4">@ViewData["Title"]</h1>
+
+<partial name="_AdminNavLinks" model="AdminNavigation.SpecialtiesBack()"/>
+
+<form asp-action="@(Model.Id is null ? "Create" : "Edit")" method="post">
+    @Html.AntiForgeryToken()
+    @if (Model.Id is not null)
+    {
+        <input type="hidden" asp-for="Id"/>
+    }
+    <input type="hidden" asp-for="DepartmentId"/>
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <div class="mb-3">
+        <label asp-for="Code" class="form-label">Код</label>
+        <input asp-for="Code" class="form-control" maxlength="64"/>
+        <span asp-validation-for="Code" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="Name" class="form-label">Назва</label>
+        <input asp-for="Name" class="form-control" maxlength="256"/>
+        <span asp-validation-for="Name" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="EducationalProgram" class="form-label">Освітньо-професійна програма</label>
+        <input asp-for="EducationalProgram" class="form-control" maxlength="256"/>
+        <span asp-validation-for="EducationalProgram" class="text-danger"></span>
+    </div>
+    <button type="submit" class="btn btn-primary">Зберегти</button>
+    @if (Model.Id is Guid id)
+    {
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@id">Скасувати</a>
+    }
+    else
+    {
+        <a class="btn btn-outline-secondary" asp-action="Index">Скасувати</a>
+    }
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial"/>
+}

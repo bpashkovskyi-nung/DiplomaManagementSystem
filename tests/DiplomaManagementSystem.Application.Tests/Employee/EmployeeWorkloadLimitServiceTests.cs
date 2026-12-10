@@ -10,12 +10,13 @@ public sealed class EmployeeWorkloadLimitServiceTests
     [Fact]
     public async Task EnsureCanAssignSupervisorAsync_WhenLimitReached_Throws()
     {
-        var sessionId = Guid.NewGuid();
+        var studyGroupId = Guid.NewGuid();
         var supervisorId = Guid.NewGuid();
         var diplomaId = Guid.NewGuid();
 
         FakeWorkloadLimitQueries queries = new()
         {
+            StudyGroupId = studyGroupId,
             SupervisorLimit = 1,
             ConfirmedSupervisorCount = 1,
         };
@@ -23,7 +24,7 @@ public sealed class EmployeeWorkloadLimitServiceTests
         EmployeeWorkloadLimitService service = new(queries);
 
         DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
-            service.EnsureCanAssignSupervisorAsync(sessionId, supervisorId, diplomaId, CancellationToken.None));
+            service.EnsureCanAssignSupervisorAsync(supervisorId, diplomaId, CancellationToken.None));
 
         Assert.Equal(EmployeeWorkloadLimitMessages.SupervisorLimitReached, exception.Message);
         Assert.Equal(diplomaId, queries.LastExcludedSupervisorDiplomaId);
@@ -34,22 +35,35 @@ public sealed class EmployeeWorkloadLimitServiceTests
     {
         FakeWorkloadLimitQueries queries = new()
         {
+            StudyGroupId = Guid.NewGuid(),
             SupervisorLimit = 2,
             ConfirmedSupervisorCount = 1,
         };
 
         EmployeeWorkloadLimitService service = new(queries);
 
-        await service.EnsureCanAssignSupervisorAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+        await service.EnsureCanAssignSupervisorAsync(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
     }
 
     [Fact]
     public async Task EnsureCanAssignSupervisorAsync_WhenNoLimit_DoesNotThrow()
     {
+        FakeWorkloadLimitQueries queries = new() { StudyGroupId = Guid.NewGuid() };
+        EmployeeWorkloadLimitService service = new(queries);
+
+        await service.EnsureCanAssignSupervisorAsync(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task EnsureCanAssignSupervisorAsync_WhenStudentHasNoGroup_Throws()
+    {
         FakeWorkloadLimitQueries queries = new();
         EmployeeWorkloadLimitService service = new(queries);
 
-        await service.EnsureCanAssignSupervisorAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+        DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
+            service.EnsureCanAssignSupervisorAsync(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Equal(EmployeeWorkloadLimitMessages.StudentStudyGroupRequired, exception.Message);
     }
 
     [Fact]
@@ -57,6 +71,7 @@ public sealed class EmployeeWorkloadLimitServiceTests
     {
         FakeWorkloadLimitQueries queries = new()
         {
+            StudyGroupId = Guid.NewGuid(),
             ReviewerLimit = 1,
             ReviewerAssignmentCount = 1,
         };
@@ -64,22 +79,122 @@ public sealed class EmployeeWorkloadLimitServiceTests
         EmployeeWorkloadLimitService service = new(queries);
 
         DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
-            service.EnsureCanAssignReviewerAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+            service.EnsureCanAssignReviewerAsync(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
 
         Assert.Equal(EmployeeWorkloadLimitMessages.ReviewerLimitReached, exception.Message);
     }
 
     [Fact]
-    public async Task EnsureCanAssignReviewerAsync_WhenNoLimit_DoesNotThrow()
+    public async Task EnsureCanAssignReviewerAsync_WhenNoLimit_Throws()
     {
-        FakeWorkloadLimitQueries queries = new();
+        FakeWorkloadLimitQueries queries = new() { StudyGroupId = Guid.NewGuid() };
         EmployeeWorkloadLimitService service = new(queries);
 
-        await service.EnsureCanAssignReviewerAsync(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None);
+        DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
+            service.EnsureCanAssignReviewerAsync(Guid.NewGuid(), Guid.NewGuid(), CancellationToken.None));
+
+        Assert.Equal(EmployeeWorkloadLimitMessages.ReviewerLimitNotSet, exception.Message);
+    }
+
+    [Fact]
+    public async Task CanStudentRequestSupervisorAsync_WhenNoLimit_ReturnsFalse()
+    {
+        EmployeeWorkloadLimitService service = new(new FakeWorkloadLimitQueries());
+
+        bool canRequest = await service.CanStudentRequestSupervisorAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            cancellationToken: CancellationToken.None);
+
+        Assert.False(canRequest);
+    }
+
+    [Fact]
+    public async Task CanStudentRequestSupervisorAsync_WhenLimitHasCapacity_ReturnsTrue()
+    {
+        EmployeeWorkloadLimitService service = new(new FakeWorkloadLimitQueries
+        {
+            SupervisorLimit = 2,
+            ConfirmedSupervisorCount = 1,
+        });
+
+        bool canRequest = await service.CanStudentRequestSupervisorAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            cancellationToken: CancellationToken.None);
+
+        Assert.True(canRequest);
+    }
+
+    [Fact]
+    public async Task IsSupervisorLimitFullAsync_WhenNoLimitConfigured_ReturnsFalse()
+    {
+        EmployeeWorkloadLimitService service = new(new FakeWorkloadLimitQueries());
+
+        bool isFull = await service.IsSupervisorLimitFullAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            CancellationToken.None);
+
+        Assert.False(isFull);
+    }
+
+    [Fact]
+    public async Task IsSupervisorLimitFullAsync_WhenConfirmedReachedLimit_ReturnsTrue()
+    {
+        EmployeeWorkloadLimitService service = new(new FakeWorkloadLimitQueries
+        {
+            SupervisorLimit = 2,
+            ConfirmedSupervisorCount = 2,
+        });
+
+        bool isFull = await service.IsSupervisorLimitFullAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            CancellationToken.None);
+
+        Assert.True(isFull);
+    }
+
+    [Fact]
+    public async Task IsSupervisorLimitFullAsync_WhenBelowLimit_ReturnsFalse()
+    {
+        EmployeeWorkloadLimitService service = new(new FakeWorkloadLimitQueries
+        {
+            SupervisorLimit = 2,
+            ConfirmedSupervisorCount = 1,
+        });
+
+        bool isFull = await service.IsSupervisorLimitFullAsync(
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            CancellationToken.None);
+
+        Assert.False(isFull);
+    }
+
+    [Fact]
+    public async Task EnsureStudentCanRequestSupervisorAsync_WhenLimitZero_Throws()
+    {
+        EmployeeWorkloadLimitService service = new(new FakeWorkloadLimitQueries
+        {
+            StudyGroupId = Guid.NewGuid(),
+            SupervisorLimit = 0,
+        });
+
+        DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
+            service.EnsureStudentCanRequestSupervisorAsync(
+                Guid.NewGuid(),
+                Guid.NewGuid(),
+                CancellationToken.None));
+
+        Assert.Equal(EmployeeWorkloadLimitMessages.SupervisorNotAvailableForStudent, exception.Message);
     }
 
     private sealed class FakeWorkloadLimitQueries : IEmployeeWorkloadLimitQueries
     {
+        public Guid? StudyGroupId { get; init; }
+
         public int? SupervisorLimit { get; init; }
 
         public int? ReviewerLimit { get; init; }
@@ -92,20 +207,25 @@ public sealed class EmployeeWorkloadLimitServiceTests
 
         public Guid? LastExcludedReviewerDiplomaId { get; private set; }
 
+        public Task<Guid?> GetStudyGroupIdForDiplomaAsync(
+            Guid diplomaId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(StudyGroupId);
+
         public Task<int?> GetSupervisorLimitAsync(
-            Guid defenceSessionId,
+            Guid studyGroupId,
             Guid employeeId,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(SupervisorLimit);
 
         public Task<int?> GetReviewerLimitAsync(
-            Guid defenceSessionId,
+            Guid studyGroupId,
             Guid employeeId,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(ReviewerLimit);
 
         public Task<int> CountConfirmedSupervisorStudentsAsync(
-            Guid defenceSessionId,
+            Guid studyGroupId,
             Guid employeeId,
             Guid? excludeDiplomaId = null,
             CancellationToken cancellationToken = default)
@@ -114,8 +234,14 @@ public sealed class EmployeeWorkloadLimitServiceTests
             return Task.FromResult(ConfirmedSupervisorCount);
         }
 
+        public Task<IReadOnlyDictionary<Guid, ReviewerGroupLoad>> GetReviewerLoadsForGroupAsync(
+            Guid studyGroupId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, ReviewerGroupLoad>>(
+                new Dictionary<Guid, ReviewerGroupLoad>());
+
         public Task<int> CountReviewerAssignmentsAsync(
-            Guid defenceSessionId,
+            Guid studyGroupId,
             Guid employeeId,
             Guid? excludeDiplomaId = null,
             CancellationToken cancellationToken = default)

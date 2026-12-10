@@ -18,6 +18,10 @@ public sealed class DepartmentEmployee
 
     public string? ShortDisplayName { get; set; }
 
+    public string? ScientificDegree { get; set; }
+
+    public string? GenitiveDisplayName { get; set; }
+
     public bool IsActive { get; set; } = true;
 
     public DateTimeOffset CreatedAt { get; set; }

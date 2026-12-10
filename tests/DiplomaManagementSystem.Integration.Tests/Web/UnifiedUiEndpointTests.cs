@@ -225,7 +225,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
     }
 
     [SkippableFact]
-    public async Task GetAdminDefenceSessions_ShowsGlobalNavigation()
+    public async Task GetAdminHome_ShowsSessionsAndCabinetLinks()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         Guid adminId = await IntegrationAdminHelper.CreateAdminUserAsync(fixture.CreateProvider());
@@ -233,16 +233,15 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
         HttpClient client = IntegrationTestWebClient.CreateClient(factory, adminId);
 
-        HttpResponseMessage response = await client.GetAsync("/Admin/DefenceSessions");
+        HttpResponseMessage response = await client.GetAsync("/Admin/Home");
         response.EnsureSuccessStatusCode();
         string html = await response.Content.ReadAsStringAsync();
 
-        IntegrationTestHtmlAssertions.AssertContainsText(html, AdminPageTitles.DefenceSessions);
-        UnifiedUiHtmlAssertions.AssertContainsNavTitles(
-            html,
-            AdminPageTitles.Home,
-            AdminPageTitles.Employees);
-        Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, AdminPageTitles.Home);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, AdminPageTitles.Employees);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, AdminPageTitles.Specialties);
+        UnifiedUiHtmlAssertions.AssertContainsNavTitles(html, AdminPageTitles.Home);
+        Assert.Contains("Нова сесія", html, StringComparison.Ordinal);
     }
 
     [SkippableFact]
@@ -259,10 +258,10 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         string html = await response.Content.ReadAsStringAsync();
 
         IntegrationTestHtmlAssertions.AssertContainsText(html, AdminPageTitles.Employees);
-        UnifiedUiHtmlAssertions.AssertContainsNavTitles(
+        UnifiedUiHtmlAssertions.AssertContainsNavTitles(html, AdminPageTitles.Home);
+        UnifiedUiHtmlAssertions.AssertDoesNotContainNavTitles(
             html,
-            AdminPageTitles.Home,
-            AdminPageTitles.DefenceSessions);
+            AdminPageTitles.Specialties);
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
     }
 
@@ -283,7 +282,6 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, AdminPageTitles.EmployeeWorkloadLimits);
         UnifiedUiHtmlAssertions.AssertContainsNavTitles(
             html,
-            AdminPageTitles.DefenceSessions,
             AdminPageTitles.DefenceSession,
             AdminPageTitles.Students,
             AdminPageTitles.Home);

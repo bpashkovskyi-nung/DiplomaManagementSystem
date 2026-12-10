@@ -29,7 +29,7 @@ public sealed class SupervisorDetailsEndpointTests(PostgreSqlFixture fixture)
         string html = await response.Content.ReadAsStringAsync();
         Assert.Contains("Student One", html, StringComparison.Ordinal);
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.MyStudentsNav);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, "Робота виконується");
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Призначення рецензента");
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
         Assert.DoesNotContain("Допустити до захисту", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
         Assert.DoesNotContain("Призначити рецензента", WebUtility.HtmlDecode(html), StringComparison.Ordinal);

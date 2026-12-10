@@ -10,7 +10,8 @@ internal static class DiplomaListFilterApplicator
     public static IEnumerable<Diploma> Apply(
         IEnumerable<Diploma> diplomas,
         DiplomaListFilterDto filter,
-        IReadOnlyDictionary<Guid, ApplicationUser> users)
+        IReadOnlyDictionary<Guid, ApplicationUser> users,
+        IReadOnlyDictionary<Guid, TopicVersionStatus>? latestTopicStatuses = null)
     {
         IEnumerable<Diploma> filtered = diplomas;
 
@@ -30,6 +31,35 @@ internal static class DiplomaListFilterApplicator
         {
             filtered = filtered.Where(diploma =>
                 diploma.SupervisorAssignmentStatus == filter.SupervisorAssignmentStatus.Value);
+        }
+
+        if (filter.HasSupervisorId.HasValue)
+        {
+            filtered = filter.HasSupervisorId.Value
+                ? filtered.Where(diploma => diploma.SupervisorId.HasValue)
+                : filtered.Where(diploma => diploma.SupervisorId is null);
+        }
+
+        if (filter.TopicVersionStatus.HasValue)
+        {
+            TopicVersionStatus expected = filter.TopicVersionStatus.Value;
+            filtered = filtered.Where(diploma =>
+                latestTopicStatuses is not null
+                && latestTopicStatuses.TryGetValue(diploma.Id, out TopicVersionStatus status)
+                && status == expected);
+        }
+
+        if (filter.ReviewAssignmentStatus.HasValue)
+        {
+            filtered = filtered.Where(diploma =>
+                diploma.ReviewAssignmentStatus == filter.ReviewAssignmentStatus.Value);
+        }
+
+        if (filter.HasReviewerAssigned.HasValue)
+        {
+            filtered = filter.HasReviewerAssigned.Value
+                ? filtered.Where(diploma => diploma.ReviewAssignmentStatus != ReviewAssignmentStatus.NotAssigned)
+                : filtered.Where(diploma => diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.NotAssigned);
         }
 
         if (filter.AdmissionStatus.HasValue)

@@ -57,9 +57,10 @@ public static class UkrainianDisplay
 
     public static string FormatSecretaryWorkflowStatus(
         DiplomaLifecycleStatus lifecycleStatus,
-        AdmissionStep? currentAdmissionStep) =>
+        AdmissionStep? currentAdmissionStep,
+        bool awaitingAdmissionCorrection = false) =>
         lifecycleStatus == DiplomaLifecycleStatus.DocumentsInProgress && currentAdmissionStep is AdmissionStep step
-            ? FormatAdmissionStep(step)
+            ? WorkflowUkrainianLabels.FormatAdmissionWaitLabel(step, awaitingAdmissionCorrection)
             : FormatDiplomaLifecycleStatus(lifecycleStatus);
 
     public static string SecretaryWorkflowBadgeClass(

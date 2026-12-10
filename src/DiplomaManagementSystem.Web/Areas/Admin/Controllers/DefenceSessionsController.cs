@@ -19,16 +19,7 @@ public sealed class DefenceSessionsController(
     IValidator<DefenceSessionFormDto> validator) : AdminControllerBase(defenceSessionService)
 {
     [HttpGet]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
-    {
-        IReadOnlyList<DefenceSessionListItemDto> items = await DefenceSessionService.GetAllAsync(cancellationToken);
-        DefenceSessionListViewModel model = new()
-        {
-            Items = items.Select(AdminDefenceSessionViewModelMapper.MapListItem).ToList(),
-        };
-
-        return View(model);
-    }
+    public IActionResult Index() => RedirectToAction("Index", "Home");
 
     [HttpGet]
     public IActionResult Create()
@@ -49,7 +40,7 @@ public sealed class DefenceSessionsController(
         try
         {
             await DefenceSessionService.CreateAsync(dto, cancellationToken);
-            return RedirectToAction(nameof(Index));
+            return RedirectToAction("Index", "Home");
         }
         catch (DomainException ex)
         {
@@ -107,7 +98,7 @@ public sealed class DefenceSessionsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> Archive(Guid id, bool returnToList = false, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> Archive(Guid id, CancellationToken cancellationToken = default)
     {
         string? userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (userIdValue is null || !Guid.TryParse(userIdValue, out Guid userId))
@@ -125,9 +116,7 @@ public sealed class DefenceSessionsController(
             AdminFlashMessages.SetError(this, ex.Message);
         }
 
-        return returnToList
-            ? RedirectToAction(nameof(Index))
-            : RedirectToAction(nameof(Details), new { id });
+        return RedirectToAction(nameof(Details), new { id });
     }
 
     private static DefenceSessionFormViewModel BuildFormViewModel(DefenceSessionFormDto? dto)

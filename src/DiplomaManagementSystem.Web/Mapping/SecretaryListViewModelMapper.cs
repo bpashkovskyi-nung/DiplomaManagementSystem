@@ -87,9 +87,12 @@ internal static class SecretaryListViewModelMapper
         SupervisorName = item.SupervisorName,
         TopicTitle = item.TopicTitle,
         LifecycleStatus = item.LifecycleStatus,
+        DetailedStatusDisplay = item.DetailedStatusDisplay,
+        DetailedStatusKey = item.DetailedStatusKey,
         LifecycleDisplay = UkrainianDisplay.FormatSecretaryWorkflowStatus(
             item.LifecycleStatus,
-            item.CurrentAdmissionStep),
+            item.CurrentAdmissionStep,
+            item.AwaitingAdmissionCorrection),
         AdmissionStatus = item.AdmissionStatus,
         CurrentAdmissionStep = item.CurrentAdmissionStep,
         CurrentAdmissionStepDisplay = item.CurrentAdmissionStep.HasValue

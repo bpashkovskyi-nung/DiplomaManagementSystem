@@ -21,6 +21,7 @@
         <span asp-validation-for="File" class="text-danger"></span>
     </div>
     <button type="submit" class="btn btn-primary">Імпортувати</button>
+    <a class="btn btn-outline-secondary" asp-controller="Students" asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">Скасувати</a>
 </form>
 
 @section Scripts {

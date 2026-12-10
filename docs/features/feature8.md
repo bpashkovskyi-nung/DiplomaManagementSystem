@@ -5,7 +5,7 @@
 1. Секретар ДЕК бачить лише сесії, де він призначений секретарем (вже є).
 2. На сесію — **три майлстоуни** (дата + очікуваний % виконання).
 3. Керівник заповнює **фактичний %** по кожному майлстоуну для своїх студентів.
-4. Усі викладачі кафедри бачать **звіт прогресу** по сесії (групи за керівником).
+4. Усі викладачі кафедри в меню бачать **звіт прогресу** по сесії (групи за керівником) і **статуси робіт** (`/Employee/Reports/Diplomas`): студент, група, керівник, тема, статус.
 5. Секретар задає **доступні дати захисту**.
 6. Студент або керівник після допуску подає **одне незмінне побажання** дати.
 7. Секретар **окремо** підтверджує фінальну дату (може відрізнятися від побажання).
@@ -20,8 +20,9 @@ Secretary → Session config
 Supervisor → Progress table (own students × 3 milestones)
 Student/Supervisor → (after Admitted) one immutable date preference
 
-Employee (any dept teacher) → Progress report for selected session
-  → grouped by supervisor
+Employee (any dept teacher) → menu: progress report and diploma statuses for selected session
+  → progress grouped by supervisor
+  → statuses: same read-only list as admin session diplomas, department sessions only
 
 Secretary → Preferences queue + Confirm final DefenceDate
 Secretary → Admit (no date) → later ConfirmDefenceDate

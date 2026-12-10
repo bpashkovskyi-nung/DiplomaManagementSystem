@@ -1,4 +1,5 @@
 using DiplomaManagementSystem.Application.Admin.DefenceSessions.Contracts;
+using DiplomaManagementSystem.Application.Admin.DefenceSessions.Dtos;
 using DiplomaManagementSystem.Application.Admin.StudyGroups.Contracts;
 using DiplomaManagementSystem.Application.Admin.StudyGroups.Dtos;
 using DiplomaManagementSystem.Application.SuperAdmin.Specialties.Contracts;
@@ -19,6 +20,38 @@ public sealed class StudyGroupsController(
     IDefenceSessionService defenceSessionService,
     IValidator<StudyGroupFormDto> validator) : AdminControllerBase(defenceSessionService)
 {
+    [HttpGet]
+    public async Task<IActionResult> Index(Guid defenceSessionId, CancellationToken cancellationToken)
+    {
+        string? sessionLabel = await GetSessionLabelAsync(defenceSessionId, cancellationToken);
+        if (sessionLabel is null)
+        {
+            return NotFound();
+        }
+
+        DefenceSessionDetailsDto? details = await DefenceSessionService.GetDetailsAsync(defenceSessionId, cancellationToken);
+        if (details is null)
+        {
+            return NotFound();
+        }
+
+        return View(new StudyGroupIndexViewModel
+        {
+            DefenceSessionId = defenceSessionId,
+            SessionLabel = sessionLabel,
+            CanManage = details.Status == Domain.Enums.DefenceSessionStatus.Active,
+            Items = details.Groups
+                .Select(group => new StudyGroupListItemViewModel
+                {
+                    Id = group.Id,
+                    Name = group.Name,
+                    Course = group.Course,
+                    StudentCount = group.StudentCount,
+                })
+                .ToList(),
+        });
+    }
+
     [HttpGet]
     public async Task<IActionResult> Create(Guid defenceSessionId, CancellationToken cancellationToken)
     {
@@ -120,7 +153,7 @@ public sealed class StudyGroupsController(
         try
         {
             await studyGroupAdminService.DeleteAsync(id, cancellationToken);
-            return RedirectToSessionDetails(existing.DefenceSessionId);
+            return RedirectToGroups(existing.DefenceSessionId);
         }
         catch (DomainException ex)
         {
@@ -195,8 +228,11 @@ public sealed class StudyGroupsController(
             };
     }
 
+    private RedirectToActionResult RedirectToGroups(Guid defenceSessionId) =>
+        RedirectToAction(nameof(Index), new { defenceSessionId });
+
     private RedirectToActionResult RedirectToSessionDetails(Guid defenceSessionId) =>
-        RedirectToAction("Details", "DefenceSessions", new { id = defenceSessionId });
+        RedirectToGroups(defenceSessionId);
 
     private static StudyGroupFormDto ToDto(StudyGroupFormViewModel model) =>
         new(model.Id, model.DefenceSessionId, model.Name, model.SpecialtyId, model.StudyForm, model.Course);

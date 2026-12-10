@@ -32,7 +32,6 @@ public sealed class TopicOrderDocumentServiceTests : IDisposable
             new StubDefenceSessionQueries(_dbContext),
             new StubStudyGroupQueries(_dbContext),
             new StubUserDisplayQueries(_dbContext),
-            new StubTopicVersionQueries(_dbContext),
             new StubAnnualRoleQueries(_dbContext),
             new TopicOrderDocxGenerator(Microsoft.Extensions.Options.Options.Create(new OrganizationOptions())));
     }
@@ -69,10 +68,10 @@ public sealed class TopicOrderDocumentServiceTests : IDisposable
         TopicOrderPreviewDto? preview = await _service.BuildPreviewAsync(request);
 
         Assert.NotNull(preview);
-        Assert.False(preview.CanGenerate);
+        Assert.True(preview.CanGenerate);
         Assert.Contains(
             preview.Document.Warnings,
-            warning => warning.Contains("затвердженою темою", StringComparison.OrdinalIgnoreCase));
+            warning => warning.Contains("немає студентів", StringComparison.OrdinalIgnoreCase));
         Assert.Equal("1", preview.Document.OrderNumber);
         Assert.NotEmpty(preview.Document.DepartmentInfo.SpecialtyCode);
     }
@@ -106,6 +105,33 @@ public sealed class TopicOrderDocumentServiceTests : IDisposable
         byte[]? docx = await _service.ExportDocxAsync(request);
         Assert.NotNull(docx);
         Assert.True(docx.Length > 0);
+    }
+
+    [Fact]
+    public async Task BuildPreviewAsync_WhenReviewerAndTopicMissing_GeneratesEmptyLines()
+    {
+        TopicOrderSeed seed = await SeedSessionWithTwoGroupsAsync(
+            specialtyCodeB: "123",
+            studyFormA: "очної форми навчання",
+            studyFormB: "очної форми навчання");
+        await SeedEligibleDiplomaAsync(seed, assignReviewer: false, includeTopic: false);
+
+        TopicOrderGenerateRequestDto request = new(
+            seed.SessionId,
+            null,
+            null,
+            [seed.GroupAId]);
+
+        TopicOrderPreviewDto? preview = await _service.BuildPreviewAsync(request);
+
+        Assert.NotNull(preview);
+        Assert.True(preview.CanGenerate);
+        Assert.Equal(string.Empty, preview.Document.OrderNumber);
+        Assert.Null(preview.Document.Year);
+        TopicOrderStudentRowDto student = Assert.Single(preview.Document.Students);
+        Assert.Equal(string.Empty, student.TopicTitle);
+        Assert.Equal(string.Empty, student.ReviewerLine);
+        Assert.False(string.IsNullOrWhiteSpace(student.SupervisorLine));
     }
 
     [Fact]
@@ -209,7 +235,10 @@ public sealed class TopicOrderDocumentServiceTests : IDisposable
         return new TopicOrderSeed(sessionId, groupAId, groupBId);
     }
 
-    private async Task SeedEligibleDiplomaAsync(TopicOrderSeed seed)
+    private async Task SeedEligibleDiplomaAsync(
+        TopicOrderSeed seed,
+        bool assignReviewer = true,
+        bool includeTopic = true)
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
         ApplicationUser student = CreateUser("Студент Тестовий", "student.topic@test.local", UserKind.Student, seed.GroupAId, seed.SessionId);
@@ -226,28 +255,32 @@ public sealed class TopicOrderDocumentServiceTests : IDisposable
             DefenceSessionId = seed.SessionId,
             StudentId = student.Id,
             SupervisorId = supervisor.Id,
-            ReviewerId = reviewer.Id,
+            ReviewerId = assignReviewer ? reviewer.Id : null,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
-            ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned,
+            ReviewAssignmentStatus = assignReviewer
+                ? ReviewAssignmentStatus.Assigned
+                : ReviewAssignmentStatus.NotAssigned,
             LifecycleStatus = DiplomaLifecycleStatus.TopicApproved,
             AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             CreatedAt = now,
             UpdatedAt = now,
-            TopicVersions =
-            [
-                new DiplomaTopicVersion
-                {
-                    Id = Guid.NewGuid(),
-                    DiplomaId = diplomaId,
-                    VersionNumber = 1,
-                    Title = "Тестова тема диплома",
-                    Status = TopicVersionStatus.Approved,
-                    SubmittedAt = now,
-                    ReviewedAt = now,
-                    SupervisorReviewedAt = now,
-                    SupervisorReviewedById = supervisor.Id,
-                },
-            ],
+            TopicVersions = includeTopic
+                ?
+                [
+                    new DiplomaTopicVersion
+                    {
+                        Id = Guid.NewGuid(),
+                        DiplomaId = diplomaId,
+                        VersionNumber = 1,
+                        Title = "Тестова тема диплома",
+                        Status = TopicVersionStatus.Approved,
+                        SubmittedAt = now,
+                        ReviewedAt = now,
+                        SupervisorReviewedAt = now,
+                        SupervisorReviewedById = supervisor.Id,
+                    },
+                ]
+                : [],
         });
         _dbContext.AnnualRoleAssignments.AddRange(
             new AnnualRoleAssignment
@@ -396,6 +429,11 @@ public sealed class TopicOrderDocumentServiceTests : IDisposable
     {
         public Task<DiplomaTopicVersion?> GetLatestAsync(Guid diplomaId, CancellationToken cancellationToken = default) =>
             Task.FromResult<DiplomaTopicVersion?>(null);
+
+        public Task<Dictionary<Guid, TopicVersionStatus>> GetLatestStatusesAsync(
+            IReadOnlyCollection<Guid> diplomaIds,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new Dictionary<Guid, TopicVersionStatus>());
 
         public async Task<Dictionary<Guid, string>> GetApprovedTitlesAsync(
             IReadOnlyCollection<Guid> diplomaIds,

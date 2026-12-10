@@ -1,4 +1,5 @@
 using DiplomaManagementSystem.Application.Documents.Contracts;
+using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Persistence;
@@ -16,7 +17,8 @@ internal sealed class DiplomaDetailsAssembler(
     IUserDisplayQueries userDisplayQueries,
     IStudyGroupQueries studyGroupQueries,
     IDiplomaCommentQueries diplomaCommentQueries,
-    IDiplomaDocumentService diplomaDocumentService)
+    IDiplomaDocumentService diplomaDocumentService,
+    IEmployeeWorkloadLimitService employeeWorkloadLimitService)
 {
     public async Task<DiplomaDetailsContext> LoadContextAsync(
         Diploma diploma,
@@ -57,6 +59,11 @@ internal sealed class DiplomaDetailsAssembler(
             cancellationToken);
 
         List<PersonOptionDto> employeePool = await LoadEmployeePoolAsync(diploma.DefenceSession.DepartmentId, cancellationToken);
+        IReadOnlyList<ReviewerAssignmentOptionDto> reviewerOptions = await employeeWorkloadLimitService.ListReviewerOptionsAsync(
+            diploma.Id,
+            diploma.ReviewerId,
+            employeePool,
+            cancellationToken);
         DiplomaDocumentsBundleDto documents = await diplomaDocumentService.GetDocumentsAsync(
             diploma.Id,
             cancellationToken);
@@ -73,6 +80,7 @@ internal sealed class DiplomaDetailsAssembler(
             comments,
             commentAuthorNames,
             employeePool,
+            reviewerOptions,
             documents,
             sessionActive);
     }
@@ -200,7 +208,8 @@ internal sealed class DiplomaDetailsAssembler(
             diploma.LifecycleStatus,
             diploma.AdmissionStatus,
             diploma.CurrentAdmissionStep,
-            diploma.DefenceDate);
+            diploma.DefenceDate,
+            diploma.AwaitingAdmissionCorrection);
 
         DiplomaDetailsHistoryDto historyDto = new(
             history.AdmissionSteps,
@@ -216,7 +225,8 @@ internal sealed class DiplomaDetailsAssembler(
             screenParts.Actions,
             screenParts.WorkflowProgress,
             context.Documents,
-            context.EmployeePool);
+            context.EmployeePool,
+            context.ReviewerOptions);
     }
 
     private static HashSet<Guid> CollectReferencedUserIds(Diploma diploma)
@@ -335,6 +345,7 @@ internal sealed record DiplomaDetailsContext(
     IReadOnlyList<DiplomaComment> Comments,
     Dictionary<Guid, string> CommentAuthorNames,
     IReadOnlyList<PersonOptionDto> EmployeePool,
+    IReadOnlyList<ReviewerAssignmentOptionDto> ReviewerOptions,
     DiplomaDocumentsBundleDto Documents,
     bool SessionActive);
 

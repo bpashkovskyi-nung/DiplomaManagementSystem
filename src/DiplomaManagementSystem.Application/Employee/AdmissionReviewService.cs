@@ -1,11 +1,14 @@
 using DiplomaManagementSystem.Application.Authorization;
 using DiplomaManagementSystem.Application.Authorization.Contracts;
+using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Documents;
 using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
+using DiplomaManagementSystem.Application.Notifications;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Storage;
@@ -30,7 +33,9 @@ internal sealed class AdmissionReviewService(
     IAdmissionStepQueries admissionStepQueries,
     AdmissionWorkflowService admissionWorkflowService,
     DiplomaLifecycleService diplomaLifecycleService,
-    IDiplomaDocumentService diplomaDocumentService) : IAdmissionReviewService
+    IDiplomaDocumentService diplomaDocumentService,
+    IAuditLogWriter auditLogWriter,
+    IDiplomaStatusNotificationPublisher notificationPublisher) : IAdmissionReviewService
 {
     public Task<IReadOnlyList<PendingCheckpointItemDto>> GetSupervisorFeedbackPendingAsync(
         Guid supervisorId,
@@ -175,7 +180,24 @@ internal sealed class AdmissionReviewService(
             diplomaLifecycleService,
             diploma,
             cancellationToken);
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                reviewerId,
+                nameof(DiplomaAdmissionStepAttempt),
+                attempt.Id,
+                "CompleteAdmissionStep",
+                null,
+                $"DiplomaId={diploma.Id};Step={AdmissionStep.FormattingReview};Outcome={request.Outcome}",
+                diploma.DefenceSessionId),
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await PublishCheckpointCompletedAsync(
+            diploma,
+            AdmissionStep.FormattingReview,
+            request.Outcome,
+            request.Comment,
+            cancellationToken);
     }
 
     private async Task CompleteCheckpointWithDocumentAsync(
@@ -217,18 +239,81 @@ internal sealed class AdmissionReviewService(
             diplomaLifecycleService,
             diploma,
             cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
 
-        if (document is not null)
+        DbContext context = (DbContext)dbContext;
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+            await context.Database.BeginTransactionAsync(cancellationToken);
+        try
         {
-            await diplomaDocumentService.UploadCheckpointDocumentAsync(
-                actorId,
-                request.DiplomaId,
-                step,
-                attempt.Id,
-                document,
-                cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+            bool mustUploadFile = CheckpointOutcomeRules.RequiresDocument(request.Outcome)
+                                  && DiplomaDocumentNaming.RequiresFile(step);
+            if (mustUploadFile || document is not null)
+            {
+                if (document is null)
+                {
+                    throw new DomainException("Обов'язково додайте файл (PDF, DOCX або ODT).");
+                }
+
+                await diplomaDocumentService.UploadCheckpointDocumentAsync(
+                    actorId,
+                    request.DiplomaId,
+                    step,
+                    attempt.Id,
+                    document,
+                    cancellationToken);
+            }
+
+            await transaction.CommitAsync(cancellationToken);
         }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                actorId,
+                nameof(DiplomaAdmissionStepAttempt),
+                attempt.Id,
+                "CompleteAdmissionStep",
+                null,
+                $"DiplomaId={diploma.Id};Step={step};Outcome={request.Outcome}",
+                diploma.DefenceSessionId),
+            cancellationToken);
+
+        await PublishCheckpointCompletedAsync(
+            diploma,
+            step,
+            request.Outcome,
+            request.Comment,
+            cancellationToken);
+    }
+
+    private Task PublishCheckpointCompletedAsync(
+        Diploma diploma,
+        AdmissionStep step,
+        CheckpointOutcome outcome,
+        string? comment,
+        CancellationToken cancellationToken)
+    {
+        bool passed = outcome == CheckpointOutcome.Approved;
+        bool reviewerAssigned = diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned;
+        return notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.AdmissionCheckpointCompleted,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId,
+                ReviewerId: reviewerAssigned ? diploma.ReviewerId : null,
+                Detail: comment,
+                AdmissionStep: step,
+                CheckpointPassed: passed,
+                ReviewerAssigned: reviewerAssigned),
+            cancellationToken);
     }
 
     private async Task<IReadOnlyList<PendingCheckpointItemDto>> GetPendingByStepAsync(

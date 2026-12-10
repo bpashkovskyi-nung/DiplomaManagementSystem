@@ -1,3 +1,6 @@
+using DiplomaManagementSystem.Application.Notifications.Contracts;
+using DiplomaManagementSystem.Infrastructure.Mail;
+
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -11,6 +14,7 @@ public static class DependencyInjection
     {
         services.AddFileStorage(configuration);
         services.AddPersistence(configuration);
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
         return services;
     }
 }

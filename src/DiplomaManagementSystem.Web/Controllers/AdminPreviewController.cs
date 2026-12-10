@@ -1,6 +1,7 @@
 using DiplomaManagementSystem.Application.AdminPreview.Contracts;
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
+using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
 using DiplomaManagementSystem.Domain.Enums;
@@ -10,6 +11,7 @@ using DiplomaManagementSystem.Web.Models;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Controllers;
 
@@ -21,7 +23,8 @@ public sealed class AdminPreviewController(
     ISecretaryAccessService secretaryAccessService,
     IUserDisplayQueries userDisplayQueries,
     IDepartmentContext departmentContext,
-    IApplicationDbContext dbContext) : Controller
+    IApplicationDbContext dbContext,
+    IOptions<FeatureFlagsOptions> featureFlags) : Controller
 {
     [HttpPost]
     [ValidateAntiForgeryToken]
@@ -195,7 +198,8 @@ public sealed class AdminPreviewController(
 
         return AdminPreviewModeRules.Normalize(effectiveMode) switch
         {
-            AdminPreviewMode.SuperAdmin => RedirectToAction("Index", "Home", new { area = "SuperAdmin" }),
+            AdminPreviewMode.SuperAdmin when featureFlags.Value.MultiTenant =>
+                RedirectToAction("Index", "Home", new { area = "SuperAdmin" }),
             AdminPreviewMode.Student => RedirectToAction("Index", "Diploma", new { area = "Student" }),
             AdminPreviewMode.Secretary => RedirectToAction("Index", "Dashboard", new { area = "Secretary" }),
             AdminPreviewMode.Employee => RedirectToAction("Index", "Home", new { area = "Employee" }),

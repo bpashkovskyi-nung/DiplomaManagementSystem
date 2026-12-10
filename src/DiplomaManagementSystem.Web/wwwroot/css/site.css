@@ -30,8 +30,9 @@ body {
   text-align: start;
 }
 
-/* Семантика дій сесії: outline — менше шуму в таблиці, колір = тип дії */
-.session-row-actions {
+/* Admin action rows: compact outline buttons, semantic colors only */
+.session-row-actions,
+.admin-row-actions {
   display: inline-flex;
   flex-wrap: wrap;
   gap: 0.35rem;
@@ -39,20 +40,49 @@ body {
   align-items: center;
 }
 
-.session-row-actions .btn {
+.session-row-actions .btn,
+.admin-row-actions .btn {
   --bs-btn-padding-y: 0.2rem;
   --bs-btn-padding-x: 0.55rem;
 }
 
-.session-row-actions form {
+.session-row-actions form,
+.admin-row-actions form {
   display: inline-flex;
   align-items: center;
   margin: 0;
   flex: 0 0 auto;
 }
 
-.session-row-actions form input[type="hidden"] {
+.session-row-actions form input[type="hidden"],
+.admin-row-actions form input[type="hidden"] {
   display: none;
+}
+
+.admin-session-chrome .nav-tabs {
+  border-bottom-color: var(--bs-border-color);
+}
+
+.admin-session-chrome .nav-tabs .nav-link {
+  color: var(--bs-secondary-color);
+}
+
+.admin-session-chrome .nav-tabs .nav-link.active {
+  color: var(--bs-body-color);
+  font-weight: 600;
+}
+
+/* Button semantics across Admin:
+   primary = create/save/open
+   outline-secondary = edit/import/cancel/nav
+   outline-primary = details/view
+   outline-danger = delete
+   outline-warning = archive */
+.admin-page-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
 }
 
 .workflow-progress-layout {
@@ -212,33 +242,51 @@ body {
   color: var(--bs-primary);
 }
 
-.employee-home-section-title {
-  color: var(--bs-secondary);
+.employee-home-tabs .nav-link {
+  font-weight: 500;
+}
+
+.employee-home-queue {
+  max-width: 36rem;
+}
+
+.employee-home-queue .list-group-item {
+  border-radius: 0.5rem;
+  margin-bottom: 0.35rem;
+  border: 1px solid var(--bs-border-color);
+}
+
+.employee-home-queue .list-group-item:hover {
+  background: var(--bs-primary-bg-subtle);
+  border-color: var(--bs-primary-border-subtle);
+}
+
+.department-progress-report {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.department-progress-col-student {
+  width: 40%;
+}
+
+.department-progress-col-group {
+  width: 20%;
+}
+
+.department-progress-col-milestone {
+  width: auto;
+}
+
+.employee-role-chrome .nav-tabs {
+  border-bottom-color: var(--bs-border-color);
+}
+
+.employee-role-chrome .nav-tabs .nav-link {
+  color: var(--bs-secondary-color);
+}
+
+.employee-role-chrome .nav-tabs .nav-link.active {
+  color: var(--bs-body-color);
   font-weight: 600;
-}
-
-.employee-home-section-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0.5rem 1rem;
-}
-
-.employee-home-students-link {
-  font-size: 1rem;
-  font-weight: 500;
-  text-decoration: none;
-}
-
-.employee-home-students-link:hover {
-  text-decoration: underline;
-}
-
-.employee-role-switcher .nav-link {
-  font-weight: 500;
-}
-
-.employee-role-submenu .nav-link {
-  padding-left: 0;
-  padding-right: 0;
 }

@@ -9,6 +9,7 @@ public sealed class SetEmployeeWorkloadLimitValidator : AbstractValidator<SetEmp
     public SetEmployeeWorkloadLimitValidator()
     {
         RuleFor(dto => dto.DefenceSessionId).NotEmpty();
+        RuleFor(dto => dto.StudyGroupId).NotEmpty();
         RuleFor(dto => dto.EmployeeId).NotEmpty();
         RuleFor(dto => dto.MaxSupervisorStudents)
             .GreaterThanOrEqualTo(0)

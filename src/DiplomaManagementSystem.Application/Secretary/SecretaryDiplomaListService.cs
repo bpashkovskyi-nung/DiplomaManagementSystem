@@ -12,6 +12,7 @@ internal sealed class SecretaryDiplomaListService(
     IDefenceSessionQueries defenceSessionQueries,
     IStudyGroupQueries studyGroupQueries,
     IDiplomaQueries diplomaQueries,
+    ITopicVersionQueries topicVersionQueries,
     IUserDisplayQueries userDisplayQueries) : ISecretaryDiplomaListService
 {
     public async Task<DiplomaListPageDto?> GetListAsync(
@@ -54,7 +55,19 @@ internal sealed class SecretaryDiplomaListService(
             studyGroupIds,
             cancellationToken);
 
-        IEnumerable<Diploma> filtered = DiplomaListFilterApplicator.Apply(diplomas, filter, users);
+        Dictionary<Guid, TopicVersionStatus>? latestTopicStatuses = null;
+        if (filter.TopicVersionStatus.HasValue)
+        {
+            latestTopicStatuses = await topicVersionQueries.GetLatestStatusesAsync(
+                diplomas.Select(diploma => diploma.Id).ToHashSet(),
+                cancellationToken);
+        }
+
+        IEnumerable<Diploma> filtered = DiplomaListFilterApplicator.Apply(
+            diplomas,
+            filter,
+            users,
+            latestTopicStatuses);
 
         List<DiplomaListItemDto> items = SecretaryDiplomaListProjection.MapListItems(
             filtered,

@@ -30,6 +30,18 @@ public static class WorkflowUkrainianLabels
         _ => outcome.ToString(),
     };
 
+    public static string FormatAdmissionWaitLabel(AdmissionStep step, bool awaitingCorrection) =>
+        awaitingCorrection
+            ? step switch
+            {
+                AdmissionStep.SupervisorFeedback => "Очікує виправлення після відгуку керівника",
+                AdmissionStep.FormattingReview => "Очікує виправлення після нормоконтролю",
+                AdmissionStep.AntiPlagiarismClearance => "Очікує виправлення після антиплагіату",
+                AdmissionStep.ExternalReview => "Очікує виправлення після рецензії",
+                _ => FormatAdmissionStep(step),
+            }
+            : FormatAdmissionStep(step);
+
     public static string FormatAdmissionStep(AdmissionStep step) => step switch
     {
         AdmissionStep.SupervisorFeedback => "Відгук керівника",

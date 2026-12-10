@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Web.Areas.Secretary.Models;
 
@@ -18,12 +19,36 @@ internal static class SecretaryDashboardViewModelMapper
     {
         LifecycleStatus = item.LifecycleStatus,
         AdmissionStep = item.AdmissionStep,
-        Label = item.AdmissionStep is { } step
-            ? UkrainianDisplay.FormatAdmissionStep(step)
-            : UkrainianDisplay.FormatDiplomaLifecycleStatus(item.LifecycleStatus!.Value),
-        BadgeClass = item.AdmissionStep is { } admissionStep
-            ? UkrainianDisplay.AdmissionStepBadgeClass(admissionStep)
-            : UkrainianDisplay.LifecycleBadgeClass(item.LifecycleStatus!.Value),
+        SupervisorAssignmentStatus = item.SupervisorAssignmentStatus,
+        HasSupervisorId = item.HasSupervisorId,
+        TopicVersionStatus = item.TopicVersionStatus,
+        ReviewAssignmentStatus = item.ReviewAssignmentStatus,
+        HasReviewerAssigned = item.HasReviewerAssigned,
+        Label = ResolveLabel(item),
+        BadgeClass = ResolveBadgeClass(item),
         Count = item.Count,
     };
+
+    private static string ResolveLabel(SecretaryDashboardBucketDto item) =>
+        item.UiStatusKey switch
+        {
+            SecretaryDashboardUiStatus.SupervisorNotSelected => "Керівника не обрано",
+            SecretaryDashboardUiStatus.SupervisorPendingConfirmation => "Керівника обрано — очікує підтвердження",
+            SecretaryDashboardUiStatus.SupervisorRejected => "Керівник відхилив заявку",
+            SecretaryDashboardUiStatus.AwaitingTopicSubmission => "Очікує подання теми",
+            SecretaryDashboardUiStatus.TopicPendingSupervisor => "Тема на розгляді в керівника",
+            SecretaryDashboardUiStatus.TopicPendingHead => "Тема на затвердженні в завідувача",
+            SecretaryDashboardUiStatus.TopicRejected => "Тема відхилена — очікує нову подачу",
+            SecretaryDashboardUiStatus.AwaitingReviewerAssignment => "Очікує призначення рецензента",
+            SecretaryDashboardUiStatus.WorkInProgress => "Робота в процесі",
+            _ => item.AdmissionStep is { } step
+                ? UkrainianDisplay.FormatAdmissionStep(step)
+                : UkrainianDisplay.FormatDiplomaLifecycleStatus(item.LifecycleStatus!.Value),
+        };
+
+    private static string ResolveBadgeClass(SecretaryDashboardBucketDto item) =>
+        SecretaryWorkflowStatusDisplay.ResolveBadgeClass(
+            item.UiStatusKey,
+            item.LifecycleStatus,
+            item.AdmissionStep);
 }

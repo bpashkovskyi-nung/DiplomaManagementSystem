@@ -135,7 +135,7 @@ enum DiplomaLifecycleStatus {
     ReadyForAdmission, Admitted
 }
 enum DiplomaAdmissionStatus { NotAdmitted, Admitted }
-enum TopicVersionStatus { PendingSupervisor, PendingHead, Approved, Rejected }
+enum TopicVersionStatus { PendingSupervisor, PendingHead, Approved, Rejected, Superseded }
 enum AdmissionStep {
     SupervisorFeedback, ExternalReview, AntiPlagiarismClearance, FormattingReview
 }
@@ -237,7 +237,7 @@ enum CheckpointOutcome { Approved, NotApproved }
 |---------|------|
 | My diploma | Одна картка + workflow progress |
 | Select supervisor | Зі списку викладачів |
-| Submit topic | Після підтвердження керівником |
+| Submit topic | Після підтвердження керівником; можна змінювати, доки керівник не погодив. Кожна зміна — нова версія |
 | Upload work | PDF/DOCX/ODT → Google Drive |
 | View status | Checklist, тема, коментарі, документи |
 
@@ -245,7 +245,7 @@ enum CheckpointOutcome { Approved, NotApproved }
 
 | Роль | Feature |
 |------|---------|
-| Supervisor | Confirm/reject student; approve/reject topic; `SupervisorFeedback` step + файл |
+| Supervisor | Confirm/reject student; approve/reject topic; подати або змінити тему до затвердження завідувачем (нова версія, одразу `PendingHead`); `SupervisorFeedback` step + файл |
 | DepartmentHead | Approve/reject topic `PendingHead` |
 | Reviewer | Complete `ExternalReview` step + файл |
 | AntiPlagiarismOfficer | Complete `AntiPlagiarismClearance` |

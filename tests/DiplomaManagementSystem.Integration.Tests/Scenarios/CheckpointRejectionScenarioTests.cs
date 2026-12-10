@@ -43,6 +43,9 @@ public sealed class CheckpointRejectionScenarioTests(PostgreSqlFixture fixture)
             rejectedDetails.History.AttemptHistory,
             attempt => attempt.Step == AdmissionStep.SupervisorFeedback
                        && attempt.Outcome == CheckpointOutcome.NotApproved);
+        Assert.True(rejectedDetails.State.AwaitingAdmissionCorrection);
+
+        await WorkflowScenarioRunner.UploadStudentWorkAsync(services, scenario);
 
         await admissionReviewService.CompleteSupervisorFeedbackAsync(
             scenario.SupervisorId,

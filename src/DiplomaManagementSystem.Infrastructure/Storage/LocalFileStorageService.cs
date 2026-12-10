@@ -61,6 +61,12 @@ internal sealed class LocalFileStorageService(
         return Task.FromResult($"/local-files/{Uri.EscapeDataString(LocalFilePathCodec.EncodePath(path))}");
     }
 
+    public Task<bool> FolderExistsAsync(string folderId, CancellationToken cancellationToken = default)
+    {
+        string path = DecodePath(folderId);
+        return Task.FromResult(Directory.Exists(path));
+    }
+
     internal static string EncodePath(string fullPath) => LocalFilePathCodec.EncodePath(fullPath);
 
     internal static string DecodePath(string encodedPath) => LocalFilePathCodec.DecodePath(encodedPath);

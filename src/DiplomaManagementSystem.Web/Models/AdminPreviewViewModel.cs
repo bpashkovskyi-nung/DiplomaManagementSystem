@@ -18,6 +18,8 @@ public sealed class AdminPreviewViewModel
 
     public bool NeedsDepartmentSelection { get; init; }
 
+    public bool MultiTenantEnabled { get; init; }
+
     public AdminPreviewMode? SelectUserMode { get; init; }
 
     public IReadOnlyList<AdminPreviewOptionViewModel> Options { get; init; } = [];

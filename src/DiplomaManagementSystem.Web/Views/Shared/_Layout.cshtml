@@ -21,11 +21,11 @@
             </button>
             <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
                 <ul class="navbar-nav flex-grow-1">
+                    @await Component.InvokeAsync("SuperAdminNav")
+                    @await Component.InvokeAsync("AdminNav")
                     @await Component.InvokeAsync("StudentNav")
                     @await Component.InvokeAsync("EmployeeNav")
                     @await Component.InvokeAsync("SecretaryNav")
-                    @await Component.InvokeAsync("SuperAdminNav")
-                    @await Component.InvokeAsync("AdminNav")
                 </ul>
                 <ul class="navbar-nav align-items-center">
                     @if (User.Identity?.IsAuthenticated == true)
@@ -36,7 +36,7 @@
                             <span class="nav-link text-dark mb-0 py-2">@User.Identity.Name</span>
                         </li>
                         <li class="nav-item">
-                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
+                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
                                 @Html.AntiForgeryToken()
                                 <button type="submit" class="btn btn-link nav-link py-2">Вийти</button>
                             </form>
@@ -45,7 +45,7 @@
                     else
                     {
                         <li class="nav-item">
-                            <a class="nav-link text-dark" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
+                            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
                         </li>
                     }
                 </ul>

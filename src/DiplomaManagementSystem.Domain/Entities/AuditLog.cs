@@ -14,11 +14,19 @@ public sealed class AuditLog
 
     public string? NewValue { get; set; }
 
-    public Guid PerformedById { get; set; }
+    public Guid? PerformedById { get; set; }
+
+    public string? ActorNameSnapshot { get; set; }
 
     public DateTimeOffset PerformedAt { get; set; }
 
     public Guid? DefenceSessionId { get; set; }
+
+    public string Provenance { get; set; } = "Live";
+
+    public string Confidence { get; set; } = "Exact";
+
+    public string? SourceKey { get; set; }
 
     public DefenceSession? DefenceSession { get; set; }
 }

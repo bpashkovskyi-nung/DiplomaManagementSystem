@@ -22,8 +22,24 @@ internal sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
             .HasMaxLength(100)
             .IsRequired();
 
+        builder.Property(e => e.ActorNameSnapshot)
+            .HasMaxLength(200);
+
+        builder.Property(e => e.Provenance)
+            .HasMaxLength(32)
+            .IsRequired();
+
+        builder.Property(e => e.Confidence)
+            .HasMaxLength(16)
+            .IsRequired();
+
+        builder.Property(e => e.SourceKey)
+            .HasMaxLength(256);
+
         builder.HasIndex(e => new { e.EntityType, e.EntityId });
         builder.HasIndex(e => e.PerformedAt);
+        builder.HasIndex(e => e.SourceKey)
+            .IsUnique();
 
         builder.HasOne<ApplicationUser>()
             .WithMany()

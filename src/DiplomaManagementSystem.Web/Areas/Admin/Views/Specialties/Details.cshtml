@@ -1,0 +1,33 @@
+@model SpecialtyDetailsViewModel
+@{
+    ViewData["Title"] = AdminPageTitles.Specialties;
+}
+
+<h1 class="mb-1">@Model.Code — @Model.Name</h1>
+<p class="text-muted mb-4">@(Model.IsActive ? "Активна" : "Неактивна")</p>
+
+<partial name="_TempDataAlerts"/>
+<partial name="_AdminNavLinks" model="AdminNavigation.SpecialtiesBack()"/>
+
+<dl class="row">
+    <dt class="col-sm-3">Код</dt>
+    <dd class="col-sm-9">@Model.Code</dd>
+    <dt class="col-sm-3">Назва</dt>
+    <dd class="col-sm-9">@Model.Name</dd>
+    <dt class="col-sm-3">Освітня програма</dt>
+    <dd class="col-sm-9">@(string.IsNullOrWhiteSpace(Model.EducationalProgram) ? "—" : Model.EducationalProgram)</dd>
+    <dt class="col-sm-3">Статус</dt>
+    <dd class="col-sm-9">@(Model.IsActive ? "Активна" : "Неактивна")</dd>
+    <dt class="col-sm-3">Груп</dt>
+    <dd class="col-sm-9">@Model.StudyGroupCount</dd>
+    <dt class="col-sm-3">Створено</dt>
+    <dd class="col-sm-9">@Model.CreatedAt.ToLocalTime().ToString("g")</dd>
+</dl>
+
+<div class="admin-page-actions">
+    <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id">Редагувати</a>
+    @if (Model.CanDelete)
+    {
+        <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Видалити</a>
+    }
+</div>

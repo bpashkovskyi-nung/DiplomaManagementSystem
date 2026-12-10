@@ -27,14 +27,14 @@ public sealed class AuthorizationScenarioTests(PostgreSqlFixture fixture)
         await WorkflowScenarioRunner.RunUpToTopicSubmittedAsync(services, scenario);
 
         ISecretaryDiplomaActionService secretaryActions = services.GetRequiredService<ISecretaryDiplomaActionService>();
-        DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
-            secretaryActions.AssignReviewerAsync(
-                scenario.SecretaryId,
-                scenario.SessionId,
-                new AssignReviewerDto(scenario.DiplomaId, scenario.ReviewerId),
-                CancellationToken.None));
+        await secretaryActions.AssignReviewerAsync(
+            scenario.SecretaryId,
+            scenario.SessionId,
+            new AssignReviewerDto(scenario.DiplomaId, scenario.ReviewerId),
+            CancellationToken.None);
 
-        Assert.Contains("topic is approved", exception.Message, StringComparison.OrdinalIgnoreCase);
+        DiplomaDetailsDto details = await IntegrationScenarioAssertions.GetDiplomaDetailsAsync(services, scenario);
+        Assert.Equal(scenario.ReviewerId, details.Assignments.ReviewerId);
     }
 
     [SkippableFact]

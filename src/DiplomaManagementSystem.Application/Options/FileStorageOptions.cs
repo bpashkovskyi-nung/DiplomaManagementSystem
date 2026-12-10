@@ -26,5 +26,15 @@ public sealed class GoogleDriveOptions
 
     public string? RootFolderId { get; set; }
 
+    /// <summary>
+    /// Shared drive id when diploma files are stored on a team drive (required for service accounts).
+    /// </summary>
+    public string? SharedDriveId { get; set; }
+
+    /// <summary>
+    /// Shared drive display name (used when <see cref="SharedDriveId"/> is not set).
+    /// </summary>
+    public string? SharedDriveName { get; set; }
+
     public string? ImpersonateUserEmail { get; set; }
 }

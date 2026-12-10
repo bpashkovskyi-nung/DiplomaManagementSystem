@@ -1,5 +1,6 @@
 
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Domain.Enums;
 
 namespace DiplomaManagementSystem.Application.Employee.Dtos;
 
@@ -17,7 +18,9 @@ public sealed record PendingStudentDto(
     Guid DiplomaId,
     string StudentFullName,
     string StudyGroupName,
-    DateTimeOffset RequestedAt);
+    DateTimeOffset RequestedAt,
+    int ConfirmedInGroup = 0,
+    int? MaxStudentsInGroup = null);
 
 public sealed record TopicReviewItemDto(
     Guid VersionId,
@@ -27,6 +30,16 @@ public sealed record TopicReviewItemDto(
     string Title,
     int VersionNumber,
     DateTimeOffset SubmittedAt);
+
+public sealed record DepartmentHeadStudentOverviewDto(
+    Guid DiplomaId,
+    string StudentFullName,
+    string StudyGroupName,
+    string? SupervisorFullName,
+    string? TopicTitle,
+    DiplomaLifecycleStatus LifecycleStatus,
+    AdmissionStep? CurrentAdmissionStep,
+    bool AwaitingAdmissionCorrection = false);
 
 public sealed record SupervisorActionDto(Guid DiplomaId, string? Comment);
 
@@ -41,5 +54,7 @@ public sealed record ReviewerDiplomaListPageDto(
     IReadOnlyList<StudyGroupFilterOptionDto> StudyGroups);
 
 public sealed record ApproveTopicDto(Guid VersionId, string? Comment);
+
+public sealed record SubmitTopicForStudentDto(Guid DiplomaId, string Title);
 
 public sealed record ReviewTopicDto(Guid VersionId, string? RejectionReason);

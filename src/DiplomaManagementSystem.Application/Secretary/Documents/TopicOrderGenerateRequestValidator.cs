@@ -9,11 +9,11 @@ public sealed class TopicOrderGenerateRequestValidator : AbstractValidator<Topic
     public TopicOrderGenerateRequestValidator()
     {
         RuleFor(request => request.OrderNumber)
-            .NotEmpty()
             .MaximumLength(32);
 
         RuleFor(request => request.Year)
-            .InclusiveBetween(2000, 2100);
+            .InclusiveBetween(2000, 2100)
+            .When(request => request.Year.HasValue);
 
         RuleFor(request => request.StudyGroupIds)
             .NotEmpty()

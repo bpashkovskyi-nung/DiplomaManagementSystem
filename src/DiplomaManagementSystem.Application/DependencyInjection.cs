@@ -1,5 +1,7 @@
 using DiplomaManagementSystem.Application.Admin.AnnualRoles;
 using DiplomaManagementSystem.Application.Admin.AnnualRoles.Contracts;
+using DiplomaManagementSystem.Application.Admin.ActivityLog;
+using DiplomaManagementSystem.Application.Admin.ActivityLog.Contracts;
 using DiplomaManagementSystem.Application.Admin.DefenceSessions;
 using DiplomaManagementSystem.Application.Admin.DefenceSessions.Contracts;
 using DiplomaManagementSystem.Application.Admin.Employees;
@@ -32,6 +34,8 @@ using DiplomaManagementSystem.Application.Identity.Contracts;
 using DiplomaManagementSystem.Application.Import;
 using DiplomaManagementSystem.Application.Import.Contracts;
 using DiplomaManagementSystem.Application.Import.Validation;
+using DiplomaManagementSystem.Application.Notifications;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
@@ -67,6 +71,7 @@ public static class DependencyInjection
         services.AddScoped<DefaultDepartmentResolver>();
         services.AddScoped<CurrentDepartmentResolver>();
         services.AddScoped<IDepartmentAuthorizationService, DepartmentAuthorizationService>();
+        services.AddScoped<IActivityLogService, ActivityLogService>();
         services.AddScoped<IFacultyAdminService, FacultyAdminService>();
         services.AddScoped<IDepartmentAdminService, DepartmentAdminService>();
         services.AddScoped<ISpecialtyAdminService, SpecialtyAdminService>();
@@ -117,10 +122,19 @@ public static class DependencyInjection
             .BindConfiguration(DepartmentOptions.SectionName);
         services.AddOptions<OrganizationOptions>()
             .BindConfiguration(OrganizationOptions.SectionName);
+        services.AddOptions<FeatureFlagsOptions>()
+            .BindConfiguration(FeatureFlagsOptions.SectionName);
+        services.AddOptions<MailOptions>()
+            .BindConfiguration(MailOptions.SectionName);
 
+        services.AddSingleton<IDiplomaStatusNotificationQueue, DiplomaStatusNotificationQueue>();
+        services.AddScoped<DiplomaStatusNotificationPublisher>();
+        services.AddSingleton<IDiplomaStatusNotificationPublisher, QueuedDiplomaStatusNotificationPublisher>();
+        services.AddHostedService<DiplomaStatusNotificationWorker>();
         services.AddScoped<IUserProvisioningService, UserProvisioningService>();
         services.AddScoped<IImportFileParser, ImportFileParser>();
         services.AddScoped<IArchiveGuard, ArchiveGuard>();
+        services.AddScoped<IAuditActorAccessor, NullAuditActorAccessor>();
         services.AddScoped<IAuditLogWriter, AuditLogWriter>();
         services.AddScoped<IDiplomaAuthorizationService, DiplomaAuthorizationService>();
         services.AddScoped<ImportRowProcessor>();

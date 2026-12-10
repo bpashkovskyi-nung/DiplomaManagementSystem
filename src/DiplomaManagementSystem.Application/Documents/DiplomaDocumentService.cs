@@ -1,4 +1,7 @@
 using DiplomaManagementSystem.Application.Common.Contracts;
+using DiplomaManagementSystem.Application.Notifications;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
+using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Identity;
@@ -7,6 +10,7 @@ using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Application.Storage.Contracts;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -25,7 +29,9 @@ internal sealed class DiplomaDocumentService(
     IArchiveGuard archiveGuard,
     DiplomaLifecycleService diplomaLifecycleService,
     IFileStorageService fileStorageService,
-    IOptions<FileStorageOptions> storageOptions) : IDiplomaDocumentService
+    IOptions<FileStorageOptions> storageOptions,
+    IAuditLogWriter auditLogWriter,
+    IDiplomaStatusNotificationPublisher notificationPublisher) : IDiplomaDocumentService
 {
     public async Task<DiplomaDocumentsBundleDto> GetDocumentsAsync(
         Guid diplomaId,
@@ -74,6 +80,7 @@ internal sealed class DiplomaDocumentService(
         CancellationToken cancellationToken = default)
     {
         ValidateUploadFile(file);
+        file = WithResolvedMimeType(file);
 
         Diploma diploma = await GetWritableDiplomaForStudentAsync(studentId, diplomaId, cancellationToken);
         EnsureStudentCanUploadWork(diploma);
@@ -112,6 +119,15 @@ internal sealed class DiplomaDocumentService(
         };
 
         dbContext.DiplomaDocuments.Add(document);
+        bool returnedToReview = diploma.AwaitingAdmissionCorrection
+                                && diploma.CurrentAdmissionStep is AdmissionStep currentStep
+                                && AdmissionStepSequence.AcceptsOutcome(currentStep);
+        AdmissionStep? returnedStep = returnedToReview ? diploma.CurrentAdmissionStep : null;
+        if (returnedToReview)
+        {
+            diploma.AwaitingAdmissionCorrection = false;
+        }
+
         List<DiplomaAdmissionStepAttempt> attempts = await admissionStepQueries.ListForDiplomaAsync(
             diploma.Id,
             cancellationToken);
@@ -121,7 +137,31 @@ internal sealed class DiplomaDocumentService(
 
         diploma.LifecycleStatus = diplomaLifecycleService.Recalculate(diploma, latestTopic, attempts);
         diploma.UpdatedAt = DateTimeOffset.UtcNow;
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                studentId,
+                nameof(DiplomaDocument),
+                document.Id,
+                "UploadStudentWork",
+                null,
+                $"DiplomaId={diploma.Id};Kind={document.Kind};Version={document.VersionNumber}",
+                diploma.DefenceSessionId),
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        if (returnedStep is AdmissionStep step)
+        {
+            await notificationPublisher.PublishAsync(
+                new DiplomaStatusNotification(
+                    DiplomaStatusNotificationKind.AdmissionCorrectionSubmitted,
+                    diploma.Id,
+                    diploma.DefenceSessionId,
+                    diploma.StudentId,
+                    SupervisorId: diploma.SupervisorId,
+                    ReviewerId: diploma.ReviewerId,
+                    AdmissionStep: step),
+                cancellationToken);
+        }
 
         return await MapDocumentAsync(document, cancellationToken);
     }
@@ -140,6 +180,7 @@ internal sealed class DiplomaDocumentService(
         }
 
         ValidateUploadFile(file);
+        file = WithResolvedMimeType(file);
 
         Diploma diploma = await diplomaQueries.FindWritableAsync(
             new DiplomaWritableCriteria(diplomaId),
@@ -200,6 +241,16 @@ internal sealed class DiplomaDocumentService(
 
         dbContext.DiplomaDocuments.Add(document);
         diploma.UpdatedAt = DateTimeOffset.UtcNow;
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                uploadedById,
+                nameof(DiplomaDocument),
+                document.Id,
+                "UploadCheckpointDocument",
+                null,
+                $"DiplomaId={diploma.Id};Kind={document.Kind};Step={step};AttemptId={attempt.Id}",
+                diploma.DefenceSessionId),
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return await MapDocumentAsync(document, cancellationToken);
@@ -257,6 +308,18 @@ internal sealed class DiplomaDocumentService(
         }
     }
 
+    private static UploadFileContent WithResolvedMimeType(UploadFileContent file)
+    {
+        if (!DiplomaDocumentFormats.TryResolve(file.FileName, file.ContentType, out _, out string mimeType))
+        {
+            return file;
+        }
+
+        return string.Equals(file.ContentType, mimeType, StringComparison.OrdinalIgnoreCase)
+            ? file
+            : file with { ContentType = mimeType };
+    }
+
     private async Task<Diploma> GetWritableDiplomaForStudentAsync(
         Guid studentId,
         Guid diplomaId,
@@ -291,11 +354,17 @@ internal sealed class DiplomaDocumentService(
             throw new DomainException("Work cannot be uploaded after admission.");
         }
 
+        if (diploma.LifecycleStatus is DiplomaLifecycleStatus.TopicApproved or DiplomaLifecycleStatus.WorkInProgressByStudent
+            && !ReviewerAssignmentRules.IsAssigned(diploma))
+        {
+            throw new DomainException(
+                "Рецензента ще не призначено. Завантаження роботи доступне після призначення рецензента секретарем ДЕК.");
+        }
+
         if (diploma.LifecycleStatus is not (
             DiplomaLifecycleStatus.WorkInProgressByStudent
             or DiplomaLifecycleStatus.DocumentsInProgress
-            or DiplomaLifecycleStatus.ReadyForAdmission
-            or DiplomaLifecycleStatus.TopicApproved))
+            or DiplomaLifecycleStatus.ReadyForAdmission))
         {
             throw new DomainException("Work upload is not available at the current lifecycle stage.");
         }
@@ -303,10 +372,13 @@ internal sealed class DiplomaDocumentService(
 
     private async Task<string> EnsureDiplomaFolderAsync(Diploma diploma, CancellationToken cancellationToken)
     {
-        if (!string.IsNullOrWhiteSpace(diploma.StorageFolderId))
+        if (!string.IsNullOrWhiteSpace(diploma.StorageFolderId)
+            && await fileStorageService.FolderExistsAsync(diploma.StorageFolderId, cancellationToken))
         {
             return diploma.StorageFolderId;
         }
+
+        diploma.StorageFolderId = null;
 
         StudentStorageContext? storageContext = await userDisplayQueries.GetStudentStorageContextAsync(
             diploma.StudentId,

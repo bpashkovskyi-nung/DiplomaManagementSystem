@@ -39,7 +39,9 @@ public sealed class FacultiesController(IFacultyAdminService facultyAdminService
 
         try
         {
-            await facultyAdminService.CreateAsync(new FacultyFormDto(null, model.Name.Trim()), cancellationToken);
+            await facultyAdminService.CreateAsync(
+                new FacultyFormDto(null, model.Name.Trim(), model.GenitiveName),
+                cancellationToken);
             return RedirectToAction(nameof(Index));
         }
         catch (DomainException ex)
@@ -62,6 +64,7 @@ public sealed class FacultiesController(IFacultyAdminService facultyAdminService
         {
             Id = dto.Id,
             Name = dto.Name,
+            GenitiveName = dto.GenitiveName,
         });
     }
 
@@ -77,7 +80,10 @@ public sealed class FacultiesController(IFacultyAdminService facultyAdminService
 
         try
         {
-            await facultyAdminService.UpdateAsync(id, new FacultyFormDto(id, model.Name.Trim()), cancellationToken);
+            await facultyAdminService.UpdateAsync(
+                id,
+                new FacultyFormDto(id, model.Name.Trim(), model.GenitiveName),
+                cancellationToken);
             return RedirectToAction(nameof(Index));
         }
         catch (DomainException ex)

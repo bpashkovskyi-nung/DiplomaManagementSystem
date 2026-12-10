@@ -28,4 +28,9 @@ public interface ISupervisorWorkflowService
         Guid supervisorId,
         ReviewTopicDto request,
         CancellationToken cancellationToken = default);
+
+    Task SubmitTopicForStudentAsync(
+        Guid supervisorId,
+        SubmitTopicForStudentDto request,
+        CancellationToken cancellationToken = default);
 }

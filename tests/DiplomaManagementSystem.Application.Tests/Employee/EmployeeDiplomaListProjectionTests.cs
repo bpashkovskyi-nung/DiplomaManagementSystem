@@ -1,9 +1,11 @@
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Employee;
+using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Application.ReadModels;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -18,6 +20,8 @@ public sealed class EmployeeDiplomaListProjectionTests
 
         IReadOnlyList<PendingStudentDto> items = await EmployeeDiplomaListProjection.MapPendingStudentsAsync(
             queries,
+            new FakeWorkloadLimitService(),
+            Guid.NewGuid(),
             [],
             CancellationToken.None);
 
@@ -29,14 +33,20 @@ public sealed class EmployeeDiplomaListProjectionTests
     {
         var firstStudentId = Guid.NewGuid();
         var secondStudentId = Guid.NewGuid();
+        var studyGroupId = Guid.NewGuid();
         DateTimeOffset updatedAt = DateTimeOffset.UtcNow;
 
         FakeUserDisplayQueries queries = new()
         {
             StudentDisplays =
             {
-                [secondStudentId] = new StudentDisplayInfo("Євген Куцук", "КН-41"),
+                [secondStudentId] = new StudentDisplayInfo("Євген Куцук", "КН-41", studyGroupId),
             },
+        };
+
+        FakeWorkloadLimitService workload = new()
+        {
+            Capacities = { [studyGroupId] = (1, 3) },
         };
 
         List<Diploma> diplomas =
@@ -57,6 +67,8 @@ public sealed class EmployeeDiplomaListProjectionTests
 
         IReadOnlyList<PendingStudentDto> items = await EmployeeDiplomaListProjection.MapPendingStudentsAsync(
             queries,
+            workload,
+            Guid.NewGuid(),
             diplomas,
             CancellationToken.None);
 
@@ -65,6 +77,8 @@ public sealed class EmployeeDiplomaListProjectionTests
         Assert.Equal("—", items[0].StudyGroupName);
         Assert.Equal("Євген Куцук", items[1].StudentFullName);
         Assert.Equal("КН-41", items[1].StudyGroupName);
+        Assert.Equal(1, items[1].ConfirmedInGroup);
+        Assert.Equal(3, items[1].MaxStudentsInGroup);
     }
 
     [Fact]
@@ -174,9 +188,9 @@ public sealed class EmployeeDiplomaListProjectionTests
         {
             FullNames =
             {
-                [firstStudentId] = "Євген Куцук",
-                [secondStudentId] = "Анастасія Мокрецька",
-                [supervisorId] = "Олена Керівник",
+                [firstStudentId] = "Куцук Євген",
+                [secondStudentId] = "Мокрецька Анастасія",
+                [supervisorId] = "Керівник Олена",
             },
         };
 
@@ -205,10 +219,10 @@ public sealed class EmployeeDiplomaListProjectionTests
             CancellationToken.None);
 
         Assert.Equal(2, items.Count);
-        Assert.Equal("Євген Куцук", items[0].StudentFullName);
-        Assert.Equal("Олена Керівник", items[0].SupervisorFullName);
+        Assert.Equal("Куцук Євген", items[0].StudentFullName);
+        Assert.Equal("Керівник Олена", items[0].SupervisorFullName);
         Assert.Equal("Тема Б", items[0].Title);
-        Assert.Equal("Анастасія Мокрецька", items[1].StudentFullName);
+        Assert.Equal("Мокрецька Анастасія", items[1].StudentFullName);
         Assert.Null(items[1].SupervisorFullName);
         Assert.Equal("Тема А", items[1].Title);
         Assert.Equal(2, items[1].VersionNumber);
@@ -331,6 +345,11 @@ public sealed class EmployeeDiplomaListProjectionTests
         public Task<DiplomaTopicVersion?> GetLatestAsync(Guid diplomaId, CancellationToken cancellationToken = default) =>
             Task.FromResult<DiplomaTopicVersion?>(null);
 
+        public Task<Dictionary<Guid, TopicVersionStatus>> GetLatestStatusesAsync(
+            IReadOnlyCollection<Guid> diplomaIds,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(new Dictionary<Guid, TopicVersionStatus>());
+
         public Task<Dictionary<Guid, string>> GetApprovedTitlesAsync(
             IReadOnlyCollection<Guid> diplomaIds,
             CancellationToken cancellationToken = default)
@@ -361,5 +380,66 @@ public sealed class EmployeeDiplomaListProjectionTests
             Guid diplomaId,
             CancellationToken cancellationToken = default) =>
             Task.FromResult(new List<DiplomaTopicVersion>());
+    }
+
+    private sealed class FakeWorkloadLimitService : IEmployeeWorkloadLimitService
+    {
+        public Dictionary<Guid, (int ConfirmedCount, int? MaxStudents)> Capacities { get; } = [];
+
+        public Task EnsureCanAssignSupervisorAsync(
+            Guid supervisorId,
+            Guid diplomaId,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task EnsureStudentCanRequestSupervisorAsync(
+            Guid supervisorId,
+            Guid diplomaId,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<bool> CanStudentRequestSupervisorAsync(
+            Guid studyGroupId,
+            Guid supervisorId,
+            Guid? excludeDiplomaId = null,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(true);
+
+        public Task EnsureCanAssignReviewerAsync(
+            Guid reviewerId,
+            Guid diplomaId,
+            CancellationToken cancellationToken = default) =>
+            Task.CompletedTask;
+
+        public Task<IReadOnlyList<ReviewerAssignmentOptionDto>> ListReviewerOptionsAsync(
+            Guid diplomaId,
+            Guid? currentReviewerId,
+            IReadOnlyList<PersonOptionDto> employees,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ReviewerAssignmentOptionDto>>([]);
+
+        public Task<bool> IsSupervisorLimitFullAsync(
+            Guid studyGroupId,
+            Guid supervisorId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult(false);
+
+        public Task<Guid?> GetStudyGroupIdForDiplomaAsync(
+            Guid diplomaId,
+            CancellationToken cancellationToken = default) =>
+            Task.FromResult<Guid?>(null);
+
+        public Task<(int ConfirmedCount, int? MaxStudents)> GetSupervisorCapacityAsync(
+            Guid studyGroupId,
+            Guid supervisorId,
+            CancellationToken cancellationToken = default)
+        {
+            (int ConfirmedCount, int? MaxStudents) capacity = Capacities.TryGetValue(
+                studyGroupId,
+                out (int ConfirmedCount, int? MaxStudents) value)
+                ? value
+                : (0, null);
+            return Task.FromResult(capacity);
+        }
     }
 }

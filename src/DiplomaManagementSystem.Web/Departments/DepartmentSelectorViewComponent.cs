@@ -2,19 +2,23 @@ using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
+using DiplomaManagementSystem.Application.Options;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Departments;
 
 public sealed class DepartmentSelectorViewComponent(
     IDepartmentContextService departmentContextService,
-    IDepartmentContext departmentContext) : ViewComponent
+    IDepartmentContext departmentContext,
+    IOptions<FeatureFlagsOptions> featureFlags) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(string areaName)
     {
-        if (User.Identity?.IsAuthenticated != true)
+        if (!featureFlags.Value.MultiTenant
+            || User.Identity?.IsAuthenticated != true)
         {
             return Content(string.Empty);
         }

@@ -1,9 +1,12 @@
 using DiplomaManagementSystem.Application.Authorization;
 using DiplomaManagementSystem.Application.Authorization.Contracts;
+using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Application.Identity;
+using DiplomaManagementSystem.Application.Notifications;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
@@ -19,7 +22,9 @@ internal sealed class DefenceDateRequestService(
     IArchiveGuard archiveGuard,
     IDiplomaAuthorizationService diplomaAuthorizationService,
     IUserDisplayQueries userDisplayQueries,
-    DefenceDatePreferenceService preferenceService) : IDefenceDateRequestService
+    DefenceDatePreferenceService preferenceService,
+    IAuditLogWriter auditLogWriter,
+    IDiplomaStatusNotificationPublisher notificationPublisher) : IDefenceDateRequestService
 {
     private const string MissingLabel = "—";
 
@@ -131,7 +136,7 @@ internal sealed class DefenceDateRequestService(
 
         preferenceService.EnsureCanRequest(diploma, diploma.DefenceSession, option, exists);
 
-        dbContext.DefenceDatePreferences.Add(new DefenceDatePreference
+        DefenceDatePreference preference = new()
         {
             Id = Guid.NewGuid(),
             DiplomaId = diploma.Id,
@@ -139,7 +144,19 @@ internal sealed class DefenceDateRequestService(
             RequesterType = requesterType,
             RequesterUserId = requesterUserId,
             RequestedAt = DateTimeOffset.UtcNow,
-        });
+        };
+        dbContext.DefenceDatePreferences.Add(preference);
+
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                requesterUserId,
+                nameof(DefenceDatePreference),
+                preference.Id,
+                "RequestDefenceDate",
+                null,
+                $"DiplomaId={diploma.Id};OptionId={option.Id};RequesterType={requesterType}",
+                diploma.DefenceSessionId),
+            cancellationToken);
 
         try
         {
@@ -149,6 +166,16 @@ internal sealed class DefenceDateRequestService(
         {
             throw new DomainException("A defence date preference already exists for this diploma.");
         }
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.DefenceDateRequested,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId,
+                Detail: option.Date.ToString("dd.MM.yyyy")),
+            cancellationToken);
     }
 
     private async Task<DefenceDateRequestFormDto> BuildFormAsync(

@@ -36,6 +36,8 @@ internal sealed class EmployeeAdminService(
                 pair.employee.FullName,
                 pair.user.Email ?? string.Empty,
                 pair.employee.AcademicRank,
+                pair.employee.ScientificDegree,
+                pair.employee.GenitiveDisplayName,
                 pair.employee.CreatedAt))
             .ToListAsync(cancellationToken);
     }
@@ -52,7 +54,9 @@ internal sealed class EmployeeAdminService(
                 pair.Value.Employee.FullName,
                 pair.Value.User.Email ?? string.Empty,
                 pair.Value.Employee.AcademicRank,
-                pair.Value.Employee.ShortDisplayName);
+                pair.Value.Employee.ShortDisplayName,
+                pair.Value.Employee.ScientificDegree,
+                pair.Value.Employee.GenitiveDisplayName);
     }
 
     public async Task<EmployeeDetailsDto?> GetDetailsAsync(Guid id, CancellationToken cancellationToken = default)
@@ -72,6 +76,8 @@ internal sealed class EmployeeAdminService(
             pair.Value.Employee.FullName,
             pair.Value.User.Email ?? string.Empty,
             pair.Value.Employee.AcademicRank,
+            pair.Value.Employee.ScientificDegree,
+            pair.Value.Employee.GenitiveDisplayName,
             hasAssignments,
             pair.Value.Employee.CreatedAt);
     }
@@ -103,12 +109,16 @@ internal sealed class EmployeeAdminService(
             FullName = dto.FullName.Trim(),
             AcademicRank = dto.AcademicRank,
             ShortDisplayName = NormalizeShortDisplayName(dto.ShortDisplayName),
+            ScientificDegree = NormalizeOptional(dto.ScientificDegree),
+            GenitiveDisplayName = NormalizeOptional(dto.GenitiveDisplayName),
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow,
         };
 
         user.AcademicRank = dto.AcademicRank;
         user.ShortDisplayName = departmentEmployee.ShortDisplayName;
+        user.ScientificDegree = departmentEmployee.ScientificDegree;
+        user.GenitiveDisplayName = departmentEmployee.GenitiveDisplayName;
         user.FullName = departmentEmployee.FullName;
 
         dbContext.DepartmentEmployees.Add(departmentEmployee);
@@ -145,10 +155,14 @@ internal sealed class EmployeeAdminService(
         employee.FullName = dto.FullName.Trim();
         employee.AcademicRank = dto.AcademicRank;
         employee.ShortDisplayName = NormalizeShortDisplayName(dto.ShortDisplayName);
+        employee.ScientificDegree = NormalizeOptional(dto.ScientificDegree);
+        employee.GenitiveDisplayName = NormalizeOptional(dto.GenitiveDisplayName);
 
         applicationUser.FullName = employee.FullName;
         applicationUser.AcademicRank = employee.AcademicRank;
         applicationUser.ShortDisplayName = employee.ShortDisplayName;
+        applicationUser.ScientificDegree = employee.ScientificDegree;
+        applicationUser.GenitiveDisplayName = employee.GenitiveDisplayName;
 
         IdentityResult result = await userManager.UpdateAsync(applicationUser);
         if (!result.Succeeded)
@@ -282,6 +296,9 @@ internal sealed class EmployeeAdminService(
             version => version.ReviewedById == employeeId,
             cancellationToken);
     }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private static string? NormalizeShortDisplayName(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim();

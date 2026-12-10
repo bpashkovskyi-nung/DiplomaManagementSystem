@@ -20,6 +20,7 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
     private readonly TestDepartmentContext _departmentContext;
     private readonly EmployeeWorkloadLimitAdminService _service;
     private readonly Guid _departmentId;
+    private readonly Guid _specialtyId;
 
     public EmployeeWorkloadLimitAdminServiceTests()
     {
@@ -29,7 +30,9 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
 
         _dbContext = new ApplicationDbContext(options);
         _departmentContext = new TestDepartmentContext();
-        _departmentId = OrganizationTestData.SeedDepartmentAsync(_dbContext).GetAwaiter().GetResult();
+        (_departmentId, _specialtyId) = OrganizationTestData.SeedDepartmentWithSpecialtyAsync(_dbContext)
+            .GetAwaiter()
+            .GetResult();
         _departmentContext.CurrentDepartmentId = _departmentId;
 
         UserDisplayQueries userDisplayQueries = new(_dbContext);
@@ -37,7 +40,6 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
         CurrentDepartmentResolver resolver = new(_departmentContext, departmentAuthorization, _dbContext);
         _service = new EmployeeWorkloadLimitAdminService(
             _dbContext,
-            new EmployeeWorkloadLimitQueries(_dbContext),
             userDisplayQueries,
             resolver,
             departmentAuthorization);
@@ -52,28 +54,30 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task GetPageAsync_ReturnsEmployeesWithCountsAndLimits()
+    public async Task GetPageAsync_ReturnsEmployeesWithCountsAndLimitsPerGroup()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
         Guid employeeId = await SeedEmployeeAsync("Петро Петренко");
-        await SeedDiplomaAsync(sessionId, employeeId, supervisorConfirmed: true, reviewerId: employeeId);
+        await SeedDiplomaAsync(sessionId, groupId, employeeId, supervisorConfirmed: true, reviewerId: employeeId);
 
-        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, employeeId, 5, 3));
+        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, employeeId, 5, 3));
 
         EmployeeWorkloadLimitsPageDto? page = await _service.GetPageAsync(sessionId);
 
         Assert.NotNull(page);
+        Assert.Contains(page.Groups, group => group.StudyGroupId == groupId);
         EmployeeWorkloadLimitRowDto row = Assert.Single(page.Rows, item => item.EmployeeId == employeeId);
-        Assert.Equal(5, row.MaxSupervisorStudents);
-        Assert.Equal(3, row.MaxReviewerStudents);
-        Assert.Equal(1, row.ConfirmedSupervisorCount);
-        Assert.Equal(1, row.ReviewerAssignmentCount);
+        EmployeeWorkloadLimitCellDto cell = Assert.Single(row.Cells, item => item.StudyGroupId == groupId);
+        Assert.Equal(5, cell.MaxSupervisorStudents);
+        Assert.Equal(3, cell.MaxReviewerStudents);
+        Assert.Equal(1, cell.ConfirmedSupervisorCount);
+        Assert.Equal(1, cell.ReviewerAssignmentCount);
     }
 
     [Fact]
     public async Task GetPageAsync_ExcludesEmployeesFromOtherDepartment()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, _) = await SeedSessionWithGroupAsync();
         Guid localEmployeeId = await SeedEmployeeAsync("Локальний");
         Guid otherDepartmentId = await OrganizationTestData.SeedDepartmentAsync(_dbContext, "Ф2", "К2");
         await SeedEmployeeAsync("Чужий", otherDepartmentId);
@@ -88,14 +92,14 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
     [Fact]
     public async Task SetLimitAsync_CreatesAndUpdatesRow()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
         Guid employeeId = await SeedEmployeeAsync("Олена Коваленко");
 
-        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, employeeId, 2, 1));
-        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, employeeId, 4, 2));
+        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, employeeId, 2, 1));
+        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, employeeId, 4, 2));
 
-        EmployeeSessionWorkloadLimit? limit = await _dbContext.EmployeeSessionWorkloadLimits.SingleOrDefaultAsync(
-            row => row.DefenceSessionId == sessionId && row.EmployeeId == employeeId);
+        EmployeeGroupWorkloadLimit? limit = await _dbContext.EmployeeGroupWorkloadLimits.SingleOrDefaultAsync(
+            row => row.StudyGroupId == groupId && row.EmployeeId == employeeId);
 
         Assert.NotNull(limit);
         Assert.Equal(4, limit.MaxSupervisorStudents);
@@ -105,14 +109,14 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
     [Fact]
     public async Task SetLimitAsync_WhenBothNull_RemovesRow()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
         Guid employeeId = await SeedEmployeeAsync("Іван Коваль");
 
-        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, employeeId, 1, 1));
-        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, employeeId, null, null));
+        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, employeeId, 1, 1));
+        await _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, employeeId, null, null));
 
-        Assert.False(await _dbContext.EmployeeSessionWorkloadLimits.AnyAsync(
-            row => row.DefenceSessionId == sessionId && row.EmployeeId == employeeId));
+        Assert.False(await _dbContext.EmployeeGroupWorkloadLimits.AnyAsync(
+            row => row.StudyGroupId == groupId && row.EmployeeId == employeeId));
     }
 
     [Fact]
@@ -121,30 +125,30 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
         Guid employeeId = await SeedEmployeeAsync("Петро Петренко");
 
         await Assert.ThrowsAsync<DomainException>(() =>
-            _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(Guid.NewGuid(), employeeId, 1, null)));
+            _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(Guid.NewGuid(), Guid.NewGuid(), employeeId, 1, null)));
     }
 
     [Fact]
     public async Task SetLimitAsync_WhenEmployeeFromOtherDepartment_Throws()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
         Guid otherDepartmentId = await OrganizationTestData.SeedDepartmentAsync(_dbContext, "Ф2", "К2");
         Guid otherEmployeeId = await SeedEmployeeAsync("Чужий", otherDepartmentId);
 
         await Assert.ThrowsAsync<DomainException>(() =>
-            _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, otherEmployeeId, 1, null)));
+            _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, otherEmployeeId, 1, null)));
     }
 
     [Fact]
     public async Task SetLimitAsync_WhenEmployeeMissing_Throws()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
 
         await Assert.ThrowsAsync<DomainException>(() =>
-            _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, Guid.NewGuid(), 1, null)));
+            _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, Guid.NewGuid(), 1, null)));
     }
 
-    private async Task<Guid> SeedSessionAsync()
+    private async Task<(Guid SessionId, Guid GroupId)> SeedSessionWithGroupAsync()
     {
         var sessionId = Guid.NewGuid();
         _dbContext.DefenceSessions.Add(new DefenceSession
@@ -157,8 +161,20 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
             DepartmentId = _departmentId,
             CreatedAt = DateTimeOffset.UtcNow,
         });
+
+        var groupId = Guid.NewGuid();
+        _dbContext.StudyGroups.Add(new StudyGroup
+        {
+            Id = groupId,
+            Name = "КН-41",
+            DefenceSessionId = sessionId,
+            SpecialtyId = _specialtyId,
+            StudyForm = "очної форми навчання",
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+
         await _dbContext.SaveChangesAsync();
-        return sessionId;
+        return (sessionId, groupId);
     }
 
     private async Task<Guid> SeedEmployeeAsync(string fullName, Guid? departmentId = null)
@@ -190,6 +206,7 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
 
     private async Task<Guid> SeedDiplomaAsync(
         Guid sessionId,
+        Guid groupId,
         Guid employeeId,
         bool supervisorConfirmed,
         Guid? reviewerId)
@@ -204,6 +221,7 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
             FullName = "Student",
             UserKind = UserKind.Student,
             DefenceSessionId = sessionId,
+            StudyGroupId = groupId,
             CreatedAt = DateTimeOffset.UtcNow,
         });
 

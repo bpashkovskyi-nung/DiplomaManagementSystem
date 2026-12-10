@@ -62,9 +62,8 @@ public sealed class GuidanceAlignmentScenarioTests(PostgreSqlFixture fixture)
 
         string? expected = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
             showSection: true,
-            hasApprovedTopic: false,
+            supervisorConfirmed: false,
             hasEmployees: true,
-            topicVersions: [],
             reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
 
         Assert.Equal(expected, details.Actions.AssignReviewerBlockedReason);

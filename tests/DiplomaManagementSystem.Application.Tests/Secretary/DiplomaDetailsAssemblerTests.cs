@@ -1,5 +1,6 @@
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Identity;
+using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.ReadModels;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
@@ -86,6 +87,7 @@ public sealed class DiplomaDetailsAssemblerTests
             Comments: [],
             CommentAuthorNames: [],
             EmployeePool: [],
+            ReviewerOptions: [],
             Documents: new DiplomaDocumentsBundleDto([], null, null, null),
             SessionActive: true);
 
@@ -156,6 +158,7 @@ public sealed class DiplomaDetailsAssemblerTests
             Comments: [],
             CommentAuthorNames: [],
             EmployeePool: [new PersonOptionDto(Guid.NewGuid(), "Employee One", "employee@test.local")],
+            ReviewerOptions: [],
             Documents: new DiplomaDocumentsBundleDto([], null, null, null),
             SessionActive: true);
 
@@ -219,6 +222,7 @@ public sealed class DiplomaDetailsAssemblerTests
             Comments: [],
             CommentAuthorNames: [],
             EmployeePool: [new PersonOptionDto(Guid.NewGuid(), "Employee One", "employee@test.local")],
+            ReviewerOptions: [],
             Documents: new DiplomaDocumentsBundleDto([], null, null, null),
             SessionActive: true);
 

@@ -36,8 +36,18 @@
         <input asp-for="ShortDisplayName" class="form-control" maxlength="64" placeholder="Автоматично з ПІБ, якщо порожнє"/>
         <span asp-validation-for="ShortDisplayName" class="text-danger"></span>
     </div>
+    <div class="mb-3">
+        <label asp-for="ScientificDegree" class="form-label">Науковий ступінь</label>
+        <input asp-for="ScientificDegree" class="form-control" maxlength="32" placeholder="д.т.н."/>
+        <span asp-validation-for="ScientificDegree" class="text-danger"></span>
+    </div>
+    <div class="mb-3">
+        <label asp-for="GenitiveDisplayName" class="form-label">ПІБ у родовому відмінку для наказу</label>
+        <input asp-for="GenitiveDisplayName" class="form-control" maxlength="200" placeholder="Степана МЕЛЬНИЧУКА"/>
+        <span asp-validation-for="GenitiveDisplayName" class="text-danger"></span>
+    </div>
     <button type="submit" class="btn btn-primary">Зберегти</button>
-    <a class="btn btn-link" asp-action="Index">Скасувати</a>
+    <a class="btn btn-outline-secondary" asp-action="Index">Скасувати</a>
 </form>
 
 @section Scripts {

@@ -1,16 +1,13 @@
 @model DiplomaManagementSystem.Web.Areas.Admin.Models.DefenceSessionDetailsViewModel
 @{
-    ViewData["Title"] = AdminPageTitles.DefenceSession;
-    bool canManageGroups = Model.Status == DefenceSessionStatus.Active;
+    ViewData["Title"] = AdminPageTitles.SessionOverview;
+    string sessionLabel = $"{Model.Year} · {Model.TypeDisplay}" + (Model.Semester is int semester ? $" · сем. {semester}" : string.Empty);
 }
 
-<h1 class="mb-1">@ViewData["Title"]</h1>
-<p class="text-muted mb-4">@Model.Year · @Model.TypeDisplay · @Model.StatusDisplay</p>
-
 <partial name="_TempDataAlerts"/>
-<partial name="_AdminNavLinks" model="AdminNavigation.DefenceSessionsBack()"/>
+<partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(Model.Id, sessionLabel, AdminSessionTabs.Overview)"/>
 
-<dl class="row">
+<dl class="row mb-4">
     <dt class="col-sm-3">Рік</dt>
     <dd class="col-sm-9">@Model.Year</dd>
     <dt class="col-sm-3">Тип</dt>
@@ -20,65 +17,24 @@
     <dt class="col-sm-3">Статус</dt>
     <dd class="col-sm-9">@Model.StatusDisplay</dd>
     <dt class="col-sm-3">Студентів</dt>
-    <dd class="col-sm-9">@Model.DiplomaCount</dd>
+    <dd class="col-sm-9">
+        <a asp-controller="Students" asp-action="Index" asp-route-defenceSessionId="@Model.Id">@Model.DiplomaCount</a>
+        ·
+        <a asp-controller="SessionProgress" asp-action="Index" asp-route-defenceSessionId="@Model.Id">@AdminPageTitles.SessionStatuses</a>
+    </dd>
+    <dt class="col-sm-3">Груп</dt>
+    <dd class="col-sm-9">
+        <a asp-controller="StudyGroups" asp-action="Index" asp-route-defenceSessionId="@Model.Id">@Model.Groups.Count</a>
+    </dd>
 </dl>
 
-<div class="session-row-actions justify-content-start mb-3">
-    @if (canManageGroups)
-    {
-        <a class="btn btn-outline-primary" asp-controller="StudyGroups" asp-action="Create" asp-route-defenceSessionId="@Model.Id">Нова група</a>
-    }
-    <a class="btn btn-outline-success" asp-controller="Students" asp-action="Index" asp-route-defenceSessionId="@Model.Id">Студенти</a>
-    @if (canManageGroups)
-    {
-        <a class="btn btn-outline-info" asp-controller="AnnualRoles" asp-action="Index" asp-route-defenceSessionId="@Model.Id">Ролі</a>
-        <a class="btn btn-outline-info" asp-controller="EmployeeWorkloadLimits" asp-action="Index" asp-route-defenceSessionId="@Model.Id">Ліміти викладачів</a>
-    }
+<div class="admin-page-actions">
     <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id">Редагувати</a>
     @if (Model.CanArchive)
     {
-        <form asp-action="Archive" asp-route-id="@Model.Id" method="post" data-confirm="Заархівувати сесію? Усі зміни будуть заблоковані.">
+        <form asp-action="Archive" asp-route-id="@Model.Id" method="post" data-confirm="Заархівувати сесію? Усі зміни будуть заблоковані." class="d-inline">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-outline-warning">Архівувати</button>
         </form>
     }
 </div>
-
-<h2 class="h5 mb-3">Групи</h2>
-@if (Model.Groups.Count == 0)
-{
-    <p class="text-muted">У цій сесії ще немає груп.</p>
-}
-else
-{
-    <table class="table table-striped align-middle">
-        <thead>
-        <tr>
-            <th>Курс</th>
-            <th>Група</th>
-            <th>Студентів</th>
-            <th></th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (StudyGroupListItemViewModel group in Model.Groups)
-        {
-            <tr>
-                <td>@(group.Course?.ToString() ?? "—")</td>
-                <td>@group.Name</td>
-                <td>@group.StudentCount</td>
-                <td class="text-end text-nowrap">
-                    @if (canManageGroups)
-                    {
-                        <a class="btn btn-sm btn-outline-secondary" asp-controller="StudyGroups" asp-action="Edit" asp-route-id="@group.Id">Редагувати</a>
-                        @if (group.CanDelete)
-                        {
-                            <a class="btn btn-sm btn-outline-danger" asp-controller="StudyGroups" asp-action="Delete" asp-route-id="@group.Id">Видалити</a>
-                        }
-                    }
-                </td>
-            </tr>
-        }
-        </tbody>
-    </table>
-}

@@ -1,17 +1,20 @@
 using DiplomaManagementSystem.Application.AdminPreview.Contracts;
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
+using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Web.AdminPreview;
 using DiplomaManagementSystem.Web.Models;
 
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.ViewComponents;
 
 public sealed class AdminPreviewViewComponent(
     IAdminPreviewService adminPreviewService,
     IAdminPreviewUserLookup adminPreviewUserLookup,
-    IDepartmentContext departmentContext) : ViewComponent
+    IDepartmentContext departmentContext,
+    IOptions<FeatureFlagsOptions> featureFlags) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(string part = "switcher")
     {
@@ -20,15 +23,24 @@ public sealed class AdminPreviewViewComponent(
             return Content(string.Empty);
         }
 
+        bool multiTenant = featureFlags.Value.MultiTenant;
         AdminPreviewMode currentMode = adminPreviewService.GetMode(HttpContext);
-        AdminPreviewMode[] modes =
-        [
-            AdminPreviewMode.SuperAdmin,
-            AdminPreviewMode.Admin,
-            AdminPreviewMode.Secretary,
-            AdminPreviewMode.Employee,
-            AdminPreviewMode.Student,
-        ];
+        IEnumerable<AdminPreviewMode> modes = multiTenant
+            ?
+            [
+                AdminPreviewMode.SuperAdmin,
+                AdminPreviewMode.Admin,
+                AdminPreviewMode.Secretary,
+                AdminPreviewMode.Employee,
+                AdminPreviewMode.Student,
+            ]
+            :
+            [
+                AdminPreviewMode.Admin,
+                AdminPreviewMode.Secretary,
+                AdminPreviewMode.Employee,
+                AdminPreviewMode.Student,
+            ];
 
         string? impersonatedDisplay = null;
         string? impersonatedEmail = null;
@@ -39,7 +51,8 @@ public sealed class AdminPreviewViewComponent(
             impersonatedEmail = impersonatedUser?.Email;
         }
 
-        bool needsDepartmentSelection = currentMode == AdminPreviewMode.Admin
+        bool needsDepartmentSelection = multiTenant
+                                        && currentMode == AdminPreviewMode.Admin
                                         && UserClaimsPrincipal.IsInRole(RoleNames.SuperAdmin)
                                         && !departmentContext.IsSuperAdminImpersonating;
 
@@ -52,6 +65,7 @@ public sealed class AdminPreviewViewComponent(
             ImpersonatedUserEmail = impersonatedEmail,
             RequiresUserSelection = adminPreviewService.RequiresImpersonation(currentMode),
             NeedsDepartmentSelection = needsDepartmentSelection,
+            MultiTenantEnabled = multiTenant,
             SelectUserMode = adminPreviewService.RequiresImpersonation(currentMode) ? currentMode : null,
             ReturnUrl = AdminPreviewReturnUrl.Build(HttpContext),
             Options = modes

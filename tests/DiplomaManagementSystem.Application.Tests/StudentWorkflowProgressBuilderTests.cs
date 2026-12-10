@@ -261,6 +261,34 @@ public sealed class StudentWorkflowProgressBuilderTests
         Assert.Equal("Виконано", workStep.Detail);
     }
 
+    [Fact]
+    public void Build_WhenTopicApprovedWithoutReviewer_CurrentStepIsReviewerAssignment()
+    {
+        var diplomaId = Guid.NewGuid();
+        Diploma diploma = CreateDiploma();
+        diploma.Id = diplomaId;
+        diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
+        diploma.ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned;
+        diploma.TopicVersions =
+        [
+            new DiplomaTopicVersion
+            {
+                DiplomaId = diplomaId,
+                VersionNumber = 1,
+                Title = "Тема",
+                Status = TopicVersionStatus.Approved,
+                SubmittedAt = DateTimeOffset.UtcNow,
+            },
+        ];
+
+        StudentWorkflowProgressDto progress = StudentWorkflowProgressBuilder.Build(diploma, sessionActive: true);
+
+        StudentWorkflowStepDto reviewerStep = progress.Steps[2];
+        Assert.Equal(StudentWorkflowStepState.Current, reviewerStep.State);
+        Assert.Equal("Призначення рецензента", reviewerStep.Title);
+        Assert.Contains("рецензента", progress.CurrentStepHint, StringComparison.OrdinalIgnoreCase);
+    }
+
     // TC-APP-SWP-012
     [Fact]
     public void Build_WhenCheckpointRejected_ShowsRejectedBadge()
@@ -271,6 +299,7 @@ public sealed class StudentWorkflowProgressBuilderTests
         diploma.Id = diplomaId;
         diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
         diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
+        diploma.AwaitingAdmissionCorrection = true;
         diploma.TopicVersions =
         [
             new DiplomaTopicVersion
@@ -301,8 +330,8 @@ public sealed class StudentWorkflowProgressBuilderTests
 
         StudentWorkflowStepStatusDto? status = progress.Steps[4].Status;
         Assert.NotNull(status);
-        Assert.Equal("Відхилено", status.BadgeText);
-        Assert.Equal("bg-danger", status.BadgeCssClass);
+        Assert.Equal("Очікує виправлення", status.BadgeText);
+        Assert.Equal("bg-warning text-dark", status.BadgeCssClass);
         Assert.Equal("Потрібні виправлення", status.Comment);
     }
 

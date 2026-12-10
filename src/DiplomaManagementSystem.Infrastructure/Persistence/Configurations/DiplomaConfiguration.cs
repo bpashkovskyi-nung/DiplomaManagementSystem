@@ -29,6 +29,9 @@ internal sealed class DiplomaConfiguration : IEntityTypeConfiguration<Diploma>
         builder.Property(e => e.CurrentAdmissionStep)
             .HasConversion<short>();
 
+        builder.Property(e => e.AwaitingAdmissionCorrection)
+            .HasDefaultValue(false);
+
         builder.Property(e => e.StorageFolderId)
             .HasMaxLength(1024);
 

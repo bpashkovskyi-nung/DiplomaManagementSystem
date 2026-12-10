@@ -26,14 +26,14 @@ public sealed class MultiTenancyEndpointTests(PostgreSqlFixture fixture)
         string otherSessionMarker = second.SessionId.ToString("D");
 
         HttpClient secondAdminClient = IntegrationTestWebClient.CreateClient(factory, second.AdminId);
-        HttpResponseMessage secondResponse = await secondAdminClient.GetAsync("/Admin/DefenceSessions");
+        HttpResponseMessage secondResponse = await secondAdminClient.GetAsync("/Admin/Home");
         secondResponse.EnsureSuccessStatusCode();
         string secondHtml = await secondResponse.Content.ReadAsStringAsync();
         Assert.Contains(otherSessionMarker, secondHtml, StringComparison.Ordinal);
         Assert.Contains(otherYear.ToString(), secondHtml, StringComparison.Ordinal);
 
         HttpClient defaultAdminClient = IntegrationTestWebClient.CreateClient(factory, defaultAdminId);
-        HttpResponseMessage defaultResponse = await defaultAdminClient.GetAsync("/Admin/DefenceSessions");
+        HttpResponseMessage defaultResponse = await defaultAdminClient.GetAsync("/Admin/Home");
         defaultResponse.EnsureSuccessStatusCode();
         string defaultHtml = await defaultResponse.Content.ReadAsStringAsync();
         Assert.DoesNotContain(otherSessionMarker, defaultHtml, StringComparison.Ordinal);

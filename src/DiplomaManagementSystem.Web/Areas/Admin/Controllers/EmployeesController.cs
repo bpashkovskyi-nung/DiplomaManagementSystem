@@ -73,6 +73,8 @@ public sealed class EmployeesController(
             Email = dto.Email,
             AcademicRank = dto.AcademicRank,
             ShortDisplayName = dto.ShortDisplayName,
+            ScientificDegree = dto.ScientificDegree,
+            GenitiveDisplayName = dto.GenitiveDisplayName,
         });
     }
 
@@ -116,6 +118,8 @@ public sealed class EmployeesController(
             AcademicRankDisplay = details.AcademicRank is { } rank
                 ? AcademicRankLabels.GetDisplayName(rank)
                 : "—",
+            ScientificDegree = string.IsNullOrWhiteSpace(details.ScientificDegree) ? "—" : details.ScientificDegree,
+            GenitiveDisplayName = string.IsNullOrWhiteSpace(details.GenitiveDisplayName) ? "—" : details.GenitiveDisplayName,
             HasAssignments = details.HasAssignments,
             CreatedAt = details.CreatedAt,
         });
@@ -180,9 +184,18 @@ public sealed class EmployeesController(
             AcademicRankDisplay = item.AcademicRank is { } rank
                 ? AcademicRankLabels.GetDisplayName(rank)
                 : "—",
+            ScientificDegree = string.IsNullOrWhiteSpace(item.ScientificDegree) ? "—" : item.ScientificDegree,
+            GenitiveDisplayName = string.IsNullOrWhiteSpace(item.GenitiveDisplayName) ? "—" : item.GenitiveDisplayName,
             CreatedAt = item.CreatedAt,
         };
 
     private static EmployeeFormDto ToDto(EmployeeFormViewModel model) =>
-        new(model.Id, model.FullName, model.Email, model.AcademicRank, model.ShortDisplayName);
+        new(
+            model.Id,
+            model.FullName,
+            model.Email,
+            model.AcademicRank,
+            model.ShortDisplayName,
+            model.ScientificDegree,
+            model.GenitiveDisplayName);
 }

@@ -5,11 +5,12 @@ namespace DiplomaManagementSystem.Application.Tests;
 public sealed class PersonNameSortTests
 {
     [Theory]
-    [InlineData("Богдан Пашковський", "Пашковський")]
-    [InlineData("Євген Куцук", "Куцук")]
-    [InlineData("Анастасія Мокрецька", "Мокрецька")]
-    [InlineData("  Ілля   Гавриляк  ", "Гавриляк")]
-    public void SurnameKey_WhenGivenNameFirst_ReturnsLastWord(string fullName, string expectedSurname)
+    [InlineData("Пашковський Богдан", "Пашковський")]
+    [InlineData("Куцук Євген", "Куцук")]
+    [InlineData("Мокрецька Анастасія", "Мокрецька")]
+    [InlineData("Гарасимів Тарас Григорович", "Гарасимів")]
+    [InlineData("  Гавриляк   Ілля  ", "Гавриляк")]
+    public void SurnameKey_WhenUkrainianPib_ReturnsFirstWord(string fullName, string expectedSurname)
     {
         Assert.Equal(expectedSurname, PersonNameSort.SurnameKey(fullName));
     }
@@ -26,27 +27,27 @@ public sealed class PersonNameSortTests
     [Fact]
     public void CompareBySurname_WhenSameSurname_SortsByFullName()
     {
-        int compare = PersonNameSort.CompareBySurname("Анна Куцук", "Євген Куцук");
+        int compare = PersonNameSort.CompareBySurname("Куцук Анна", "Куцук Євген");
 
         Assert.True(compare < 0);
     }
 
     [Fact]
-    public void CompareBySurname_SortsByLastNameNotFirstName()
+    public void CompareBySurname_SortsBySurnameNotGivenName()
     {
         string[] names =
         [
-            "Богдан Агафонкін",
-            "Анастасія Мокрецька",
-            "Євген Куцук",
+            "Агафонкін Богдан",
+            "Мокрецька Анастасія",
+            "Куцук Євген",
         ];
 
-        var sorted = names
+        List<string> sorted = names
             .OrderBy(name => name, Comparer<string>.Create(PersonNameSort.CompareBySurname))
             .ToList();
 
         Assert.Equal(
-            ["Богдан Агафонкін", "Євген Куцук", "Анастасія Мокрецька"],
+            ["Агафонкін Богдан", "Куцук Євген", "Мокрецька Анастасія"],
             sorted);
     }
 }

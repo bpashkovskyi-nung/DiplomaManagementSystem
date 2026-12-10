@@ -1,6 +1,7 @@
 using System.Globalization;
 
 using DiplomaManagementSystem.Application;
+using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
 using DiplomaManagementSystem.Application.Options;
@@ -8,6 +9,8 @@ using DiplomaManagementSystem.Infrastructure;
 using DiplomaManagementSystem.Infrastructure.Persistence;
 using DiplomaManagementSystem.Web;
 using DiplomaManagementSystem.Web.AdminPreview;
+using DiplomaManagementSystem.Web.Audit;
+using DiplomaManagementSystem.Web.Areas.SuperAdmin.Filters;
 using DiplomaManagementSystem.Web.Areas.SuperAdmin.Models;
 using DiplomaManagementSystem.Web.Areas.SuperAdmin.Validation;
 using DiplomaManagementSystem.Web.Authorization;
@@ -22,10 +25,21 @@ using HealthChecks.UI.Client;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Options;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+const long UploadRequestLimitBytes = 62_914_560;
+builder.WebHost.ConfigureKestrel(options =>
+{
+    options.Limits.MaxRequestBodySize = UploadRequestLimitBytes;
+});
+builder.Services.Configure<FormOptions>(options =>
+{
+    options.MultipartBodyLengthLimit = UploadRequestLimitBytes;
+});
 
 if (builder.Environment.IsDevelopment())
 {
@@ -35,6 +49,7 @@ if (builder.Environment.IsDevelopment())
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<IAuditActorAccessor, HttpContextAuditActorAccessor>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
 {
@@ -47,6 +62,7 @@ builder.Services.AddScoped<IDepartmentSessionService, DepartmentSessionService>(
 builder.Services.AddScoped<IDepartmentContextService, DepartmentContextService>();
 builder.Services.AddScoped<AdminDepartmentContextFilter>();
 builder.Services.AddScoped<EmployeeDepartmentContextFilter>();
+builder.Services.AddScoped<MultiTenantRequiredFilter>();
 builder.Services.AddScoped<IValidator<OrganizationImportViewModel>, OrganizationImportViewModelValidator>();
 builder.Services.AddScoped<IAdminPreviewService, AdminPreviewService>();
 builder.Services.AddScoped<AdminPreviewImpersonationFilter>();

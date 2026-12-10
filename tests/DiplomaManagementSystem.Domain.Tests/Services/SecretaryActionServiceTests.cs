@@ -16,7 +16,7 @@ public sealed class ReviewerAssignmentServiceTests
         diploma.AdmissionStatus = DiplomaAdmissionStatus.Admitted;
 
         Assert.Throws<DomainException>(() =>
-            _service.Assign(diploma, CreateSession(), Guid.NewGuid(), [], hasApprovedTopic: true));
+            _service.Assign(diploma, CreateSession(), Guid.NewGuid(), []));
     }
 
     [Fact]
@@ -28,7 +28,7 @@ public sealed class ReviewerAssignmentServiceTests
         session.Status = DefenceSessionStatus.Archived;
 
         Assert.Throws<DomainException>(() =>
-            _service.Assign(diploma, session, Guid.NewGuid(), [], hasApprovedTopic: true));
+            _service.Assign(diploma, session, Guid.NewGuid(), []));
     }
 
     [Fact]
@@ -37,7 +37,7 @@ public sealed class ReviewerAssignmentServiceTests
         Diploma diploma = CreateTopicApprovedDiploma();
 
         var reviewerId = Guid.NewGuid();
-        _service.Assign(diploma, CreateSession(), reviewerId, [], hasApprovedTopic: true);
+        _service.Assign(diploma, CreateSession(), reviewerId, []);
 
         Assert.Equal(reviewerId, diploma.ReviewerId);
         Assert.Equal(ReviewAssignmentStatus.Assigned, diploma.ReviewAssignmentStatus);
@@ -51,7 +51,7 @@ public sealed class ReviewerAssignmentServiceTests
         diploma.LifecycleStatus = DiplomaLifecycleStatus.WorkInProgressByStudent;
 
         var reviewerId = Guid.NewGuid();
-        _service.Assign(diploma, CreateSession(), reviewerId, [], hasApprovedTopic: true);
+        _service.Assign(diploma, CreateSession(), reviewerId, []);
 
         Assert.Equal(reviewerId, diploma.ReviewerId);
         Assert.Equal(ReviewAssignmentStatus.Assigned, diploma.ReviewAssignmentStatus);
@@ -72,7 +72,7 @@ public sealed class ReviewerAssignmentServiceTests
         ];
 
         var reviewerId = Guid.NewGuid();
-        _service.Assign(diploma, CreateSession(), reviewerId, attempts, hasApprovedTopic: true);
+        _service.Assign(diploma, CreateSession(), reviewerId, attempts);
 
         Assert.Equal(reviewerId, diploma.ReviewerId);
         Assert.Equal(ReviewAssignmentStatus.Assigned, diploma.ReviewAssignmentStatus);
@@ -87,19 +87,23 @@ public sealed class ReviewerAssignmentServiceTests
         diploma.ReviewerId = Guid.NewGuid();
 
         var reviewerId = Guid.NewGuid();
-        _service.Assign(diploma, CreateSession(), reviewerId, [], hasApprovedTopic: true);
+        _service.Assign(diploma, CreateSession(), reviewerId, []);
 
         Assert.Equal(reviewerId, diploma.ReviewerId);
         Assert.Equal(ReviewAssignmentStatus.Assigned, diploma.ReviewAssignmentStatus);
     }
 
     [Fact]
-    public void Assign_WhenTopicNotApproved_Throws()
+    public void Assign_WhenSupervisorNotConfirmed_Throws()
     {
         Diploma diploma = CreateTopicApprovedDiploma();
+        diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Pending;
+        diploma.SupervisorId = null;
 
-        Assert.Throws<DomainException>(() =>
-            _service.Assign(diploma, CreateSession(), Guid.NewGuid(), [], hasApprovedTopic: false));
+        DomainException exception = Assert.Throws<DomainException>(() =>
+            _service.Assign(diploma, CreateSession(), Guid.NewGuid(), []));
+
+        Assert.Contains("керівника", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -109,13 +113,15 @@ public sealed class ReviewerAssignmentServiceTests
         diploma.ReviewAssignmentStatus = ReviewAssignmentStatus.Completed;
 
         Assert.Throws<DomainException>(() =>
-            _service.Assign(diploma, CreateSession(), Guid.NewGuid(), [], hasApprovedTopic: true));
+            _service.Assign(diploma, CreateSession(), Guid.NewGuid(), []));
     }
 
     private static Diploma CreateTopicApprovedDiploma() =>
         new()
         {
             LifecycleStatus = DiplomaLifecycleStatus.TopicApproved,
+            SupervisorId = Guid.NewGuid(),
+            SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
             CurrentAdmissionStep = null,
         };

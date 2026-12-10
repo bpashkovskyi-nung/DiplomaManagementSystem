@@ -34,7 +34,7 @@ public sealed class AdminAnnualRolesEndpointTests(PostgreSqlFixture fixture)
     }
 
     [SkippableFact]
-    public async Task PostAssign_UpdatesRoleAssignment()
+    public async Task PostSaveRoles_UpdatesRoleAssignment()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
@@ -54,15 +54,15 @@ public sealed class AdminAnnualRolesEndpointTests(PostgreSqlFixture fixture)
         {
             ["__RequestVerificationToken"] = token,
             ["DefenceSessionId"] = scenario.SessionId.ToString(),
-            ["RoleType"] = "DepartmentHead",
-            ["EmployeeId"] = scenario.ReviewerId.ToString(),
+            ["Roles[0].RoleType"] = "DepartmentHead",
+            ["Roles[0].EmployeeId"] = scenario.ReviewerId.ToString(),
         });
 
-        HttpResponseMessage postResponse = await client.PostAsync("/Admin/AnnualRoles/Assign", form);
+        HttpResponseMessage postResponse = await client.PostAsync("/Admin/AnnualRoles/SaveRoles", form);
 
         Assert.Equal(HttpStatusCode.OK, postResponse.StatusCode);
         string resultHtml = await postResponse.Content.ReadAsStringAsync();
-        IntegrationTestHtmlAssertions.AssertContainsText(resultHtml, "Роль призначено");
+        IntegrationTestHtmlAssertions.AssertContainsText(resultHtml, "Ролі збережено");
         IntegrationTestHtmlAssertions.AssertContainsText(resultHtml, "Reviewer One");
     }
 

@@ -52,6 +52,28 @@
 
     </div>
 
+    <div class="mb-3">
+
+        <label asp-for="ShortName" class="form-label">Коротка назва для наказу</label>
+
+        <input asp-for="ShortName" class="form-control" maxlength="32" placeholder="КСМ"/>
+
+        <span asp-validation-for="ShortName" class="text-danger"></span>
+
+    </div>
+
+    <div class="mb-3">
+
+        <label asp-for="GenitiveName" class="form-label">Назва в родовому відмінку для наказу</label>
+
+        <input asp-for="GenitiveName" class="form-control" maxlength="256" placeholder="кафедри комп’ютерних систем і мереж"/>
+
+        <div class="form-text">Якщо порожньо, «Кафедра» відмінюється автоматично.</div>
+
+        <span asp-validation-for="GenitiveName" class="text-danger"></span>
+
+    </div>
+
     <button type="submit" class="btn btn-primary">Зберегти</button>
 
     <a class="btn btn-link" asp-action="Index" asp-route-facultyId="@Model.FacultyId">Скасувати</a>
@@ -91,6 +113,14 @@
             <label class="form-label" for="specialtyName">Назва</label>
 
             <input class="form-control" id="specialtyName" name="name" maxlength="256" required/>
+
+        </div>
+
+        <div class="col-md-4">
+
+            <label class="form-label" for="educationalProgram">Освітня програма</label>
+
+            <input class="form-control" id="educationalProgram" name="educationalProgram" maxlength="256"/>
 
         </div>
 

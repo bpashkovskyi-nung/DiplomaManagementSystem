@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -22,6 +23,12 @@ public sealed class WorkReadinessService
         if (latestTopic.Status != TopicVersionStatus.Approved)
         {
             throw new DomainException("Topic must be approved before declaring work readiness.");
+        }
+
+        if (!ReviewerAssignmentRules.IsAssigned(diploma))
+        {
+            throw new DomainException(
+                "Рецензента ще не призначено. Виконання роботи доступне після призначення рецензента секретарем ДЕК.");
         }
 
         if (existingAttempts.Any())

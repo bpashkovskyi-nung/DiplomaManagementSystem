@@ -15,12 +15,12 @@
 
     <div class="row g-3 mb-3">
         <div class="col-md-4">
-            <label asp-for="OrderNumber" class="form-label">№ наказу</label>
+            <label asp-for="OrderNumber" class="form-label">№ наказу (необов’язково)</label>
             <input asp-for="OrderNumber" class="form-control" maxlength="32"/>
             <span asp-validation-for="OrderNumber" class="text-danger"></span>
         </div>
         <div class="col-md-4">
-            <label asp-for="Year" class="form-label">Рік</label>
+            <label asp-for="Year" class="form-label">Рік (необов’язково)</label>
             <input asp-for="Year" class="form-control" type="number" min="2000" max="2100"/>
             <span asp-validation-for="Year" class="text-danger"></span>
         </div>
@@ -74,8 +74,9 @@
     }
 
     <p class="text-muted small">
-        У наказ потрапляють лише студенти з <strong>затвердженою темою</strong> та <strong>підтвердженим керівником</strong>.
-        Заголовок містить згадку про консультантів; окремого § про консультантів немає.
+        У наказ потрапляють усі студенти обраних груп на будь-якому етапі.
+        Якщо теми, керівника або рецензента ще немає, у документі лишається порожній рядок.
+        № наказу і рік можна не заповнювати.
     </p>
 
     <button type="submit" class="btn btn-primary">Завантажити DOCX</button>

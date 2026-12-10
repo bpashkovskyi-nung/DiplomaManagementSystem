@@ -63,7 +63,7 @@ public sealed class AdminStudyGroupsEndpointTests(PostgreSqlFixture fixture)
 
         Assert.Equal(HttpStatusCode.Redirect, postResponse.StatusCode);
         Assert.Contains(
-            $"/Admin/DefenceSessions/Details/{scenario.SessionId}",
+            $"/Admin/StudyGroups?defenceSessionId={scenario.SessionId}",
             postResponse.Headers.Location?.ToString(),
             StringComparison.OrdinalIgnoreCase);
 

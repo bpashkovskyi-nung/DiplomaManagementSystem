@@ -85,7 +85,7 @@ internal sealed class UserDisplayQueries(ApplicationDbContext dbContext) : IUser
                     groupName = name;
                 }
 
-                return new StudentDisplayInfo(pair.Value.FullName, groupName);
+                return new StudentDisplayInfo(pair.Value.FullName, groupName, pair.Value.StudyGroupId);
             });
     }
 

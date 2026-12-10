@@ -15,16 +15,18 @@
     <dd class="col-sm-9">@Model.Email</dd>
     <dt class="col-sm-3">Вчене звання</dt>
     <dd class="col-sm-9">@Model.AcademicRankDisplay</dd>
-    <dt class="col-sm-3">Призначення</dt>
-    <dd class="col-sm-9">@(Model.HasAssignments ? $"Є ({DefenceWorkLabel.GraduationWorksInstrumental}, ролі або ін.)" : "Немає")</dd>
+    <dt class="col-sm-3">Науковий ступінь</dt>
+    <dd class="col-sm-9">@Model.ScientificDegree</dd>
+    <dt class="col-sm-3">ПІБ у родовому відмінку для наказу</dt>
+    <dd class="col-sm-9">@Model.GenitiveDisplayName</dd>
     <dt class="col-sm-3">Створено</dt>
     <dd class="col-sm-9">@Model.CreatedAt.ToLocalTime().ToString("g")</dd>
 </dl>
 
-<p>
+<div class="admin-page-actions">
     <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id">Редагувати</a>
     @if (Model.CanDelete)
     {
         <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Видалити</a>
     }
-</p>
+</div>

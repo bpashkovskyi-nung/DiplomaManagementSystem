@@ -12,6 +12,8 @@ public static class EmployeePageTitles
 
     public const string ApproveTopicAsDepartmentHead = "Завідувач кафедри — затвердити тему";
 
+    public const string DepartmentHeadStudents = "Студенти кафедри";
+
     public const string SubmitSupervisorFeedback = "Керівник — надіслати відгук";
 
     public const string SubmitExternalReview = "Рецензент — надіслати рецензію";
@@ -25,6 +27,8 @@ public static class EmployeePageTitles
     public const string SupervisorProgress = "Прогрес студентів";
 
     public const string DepartmentProgressReport = "Звіт прогресу";
+
+    public const string SessionDiplomaStatuses = "Статуси робіт";
 
     public const string SupervisorRole = "Керівник";
 

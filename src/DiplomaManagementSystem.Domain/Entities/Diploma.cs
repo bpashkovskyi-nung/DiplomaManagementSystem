@@ -26,6 +26,8 @@ public sealed class Diploma
 
     public AdmissionStep? CurrentAdmissionStep { get; set; }
 
+    public bool AwaitingAdmissionCorrection { get; set; }
+
     public DateOnly? DefenceDate { get; set; }
 
     public long RowVersion { get; set; }

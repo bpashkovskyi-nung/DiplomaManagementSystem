@@ -53,7 +53,7 @@ internal static class AdminPreviewModeRules
         ClaimsPrincipal user,
         string area)
     {
-        if (!previewService.IsAdmin(user, httpContext) || !previewService.IsActivePreview(httpContext))
+        if (!previewService.IsAdmin(user, httpContext))
         {
             return true;
         }

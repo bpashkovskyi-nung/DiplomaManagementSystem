@@ -27,7 +27,7 @@ public interface IApplicationDbContext
 
     DbSet<ExaminationCommissionParticipant> ExaminationCommissionParticipants { get; }
 
-    DbSet<EmployeeSessionWorkloadLimit> EmployeeSessionWorkloadLimits { get; }
+    DbSet<EmployeeGroupWorkloadLimit> EmployeeGroupWorkloadLimits { get; }
 
     DbSet<DefenceSessionMilestone> DefenceSessionMilestones { get; }
 

@@ -1,0 +1,27 @@
+@model SpecialtyDetailsViewModel
+@{
+    ViewData["Title"] = "Видалення спеціальності";
+}
+
+<h1 class="mb-1">Видалення спеціальності</h1>
+<p class="text-muted mb-4">@Model.Code — @Model.Name</p>
+
+<partial name="_AdminNavLinks" model="AdminNavigation.SpecialtiesBack()"/>
+
+@if (!Model.CanDelete)
+{
+    <div class="alert alert-warning">
+        Спеціальність не можна видалити: до неї прив’язані групи (@Model.StudyGroupCount).
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Назад</a>
+}
+else
+{
+    <p>Ви впевнені, що хочете видалити спеціальність <strong>@Model.Code — @Model.Name</strong>?</p>
+    <form asp-action="Delete" method="post" data-confirm="Видалити спеціальність? Дію не можна скасувати.">
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Id"/>
+        <button type="submit" class="btn btn-danger">Видалити</button>
+        <a class="btn btn-outline-secondary" asp-action="Details" asp-route-id="@Model.Id">Скасувати</a>
+    </form>
+}

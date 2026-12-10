@@ -87,7 +87,7 @@ public sealed record DiplomaWorkflowState(
             : null;
 
         DiplomaWorkflowSecretaryFlags? secretary = audience == WorkflowAudience.Secretary
-            ? BuildSecretaryFlags(diploma, sessionActive, hasApprovedTopic, hasEmployees, admissionReviewStarted, notAdmitted)
+            ? BuildSecretaryFlags(diploma, sessionActive, hasEmployees, admissionReviewStarted, notAdmitted)
             : null;
 
         return new DiplomaWorkflowState(
@@ -136,36 +136,42 @@ public sealed record DiplomaWorkflowState(
                 diploma.TopicVersions,
                 diploma.SupervisorId);
 
+        bool awaitingReviewer = hasApprovedTopic
+                                && !admissionReviewStarted
+                                && !ReviewerAssignmentRules.IsAssigned(diploma);
         bool showCheckpointsSection = admissionReviewStarted;
         bool showWorkReadinessSection = hasApprovedTopic && !admissionReviewStarted;
         bool canDeclareWorkReady = sessionActive
                                    && showWorkReadinessSection
+                                   && !awaitingReviewer
                                    && diploma.LifecycleStatus == DiplomaLifecycleStatus.WorkInProgressByStudent
                                    && options.HasStudentWork;
         string? declareWorkReadyBlockedReason = canDeclareWorkReady
             ? null
-            : DiplomaWorkflowGuidance.BuildDeclareWorkReadyBlockedReason(
-                showWorkReadinessSection,
-                sessionActive,
-                diploma.LifecycleStatus,
-                options.HasStudentWork);
+            : awaitingReviewer && showWorkReadinessSection && sessionActive
+                ? WorkflowGuidanceMessages.DeclareWorkAwaitingReviewer
+                : DiplomaWorkflowGuidance.BuildDeclareWorkReadyBlockedReason(
+                    showWorkReadinessSection,
+                    sessionActive,
+                    diploma.LifecycleStatus,
+                    options.HasStudentWork);
 
         bool showWorkUploadSection = hasApprovedTopic
                                      && sessionActive
                                      && diploma.LifecycleStatus != DiplomaLifecycleStatus.Admitted;
+        string? uploadLifecycleBlockedReason = DiplomaWorkflowGuidance.BuildUploadWorkBlockedReason(
+            showWorkUploadSection,
+            sessionActive,
+            hasApprovedTopic,
+            diploma.LifecycleStatus);
         bool canUploadWork = showWorkUploadSection
-                             && DiplomaWorkflowGuidance.BuildUploadWorkBlockedReason(
-                                 showWorkUploadSection,
-                                 sessionActive,
-                                 hasApprovedTopic,
-                                 diploma.LifecycleStatus) is null;
+                             && !awaitingReviewer
+                             && uploadLifecycleBlockedReason is null;
         string? uploadWorkBlockedReason = canUploadWork
             ? null
-            : DiplomaWorkflowGuidance.BuildUploadWorkBlockedReason(
-                showWorkUploadSection,
-                sessionActive,
-                hasApprovedTopic,
-                diploma.LifecycleStatus);
+            : awaitingReviewer && showWorkUploadSection && sessionActive
+                ? WorkflowGuidanceMessages.UploadAwaitingReviewer
+                : uploadLifecycleBlockedReason;
 
         return new DiplomaWorkflowStudentFlags(
             showSupervisorSection,
@@ -186,25 +192,25 @@ public sealed record DiplomaWorkflowState(
     private static DiplomaWorkflowSecretaryFlags BuildSecretaryFlags(
         Diploma diploma,
         bool sessionActive,
-        bool hasApprovedTopic,
         bool hasEmployees,
         bool admissionReviewStarted,
         bool notAdmitted)
     {
         bool reviewNotCompleted = diploma.ReviewAssignmentStatus != ReviewAssignmentStatus.Completed;
 
+        bool supervisorConfirmed = diploma.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Confirmed
+                                   && diploma.SupervisorId is not null;
         bool showAssignReviewerSection = sessionActive && notAdmitted && reviewNotCompleted;
         bool canAssignReviewer = showAssignReviewerSection
-                                 && hasApprovedTopic
+                                 && supervisorConfirmed
                                  && hasEmployees
                                  && diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.NotAssigned;
         string? assignReviewerBlockedReason = canAssignReviewer
             ? null
             : DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
                 showAssignReviewerSection,
-                hasApprovedTopic,
+                supervisorConfirmed,
                 hasEmployees,
-                diploma.TopicVersions,
                 diploma.ReviewAssignmentStatus);
 
         bool supervisorChangeAllowed = SupervisorOverridePolicy.AllowsLifecycleOverride(diploma.LifecycleStatus);

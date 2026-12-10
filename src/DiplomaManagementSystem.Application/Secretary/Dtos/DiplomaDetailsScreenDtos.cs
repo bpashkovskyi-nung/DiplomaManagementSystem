@@ -35,4 +35,5 @@ public sealed record DiplomaDetailsDto(
     DiplomaWorkflowSecretaryFlags Actions,
     StudentWorkflowProgressDto WorkflowProgress,
     DiplomaDocumentsBundleDto Documents,
-    IReadOnlyList<PersonOptionDto> EmployeePool);
+    IReadOnlyList<PersonOptionDto> EmployeePool,
+    IReadOnlyList<Employee.Contracts.ReviewerAssignmentOptionDto> ReviewerOptions);

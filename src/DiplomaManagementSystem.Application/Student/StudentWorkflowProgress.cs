@@ -91,11 +91,14 @@ public static class StudentWorkflowProgressBuilder
             admissionCompleted,
         ];
 
+        bool awaitingReviewer = topicCompleted
+                                && !workPhaseCompleted
+                                && !ReviewerAssignmentRules.IsAssigned(diploma);
         string[] titles =
         [
             "Вибір керівника",
             "Тема на розгляді",
-            "Робота виконується",
+            awaitingReviewer ? "Призначення рецензента" : "Робота виконується",
             "Відгук керівника",
             "Нормоконтроль",
             "Антиплагіат",
@@ -301,7 +304,8 @@ public static class StudentWorkflowProgressBuilder
             1 => latestTopic?.Status switch
             {
                 null => "Подайте тему роботи (форма нижче).",
-                TopicVersionStatus.PendingSupervisor => "Керівник розглядає подану тему.",
+                TopicVersionStatus.PendingSupervisor =>
+                    "Керівник розглядає подану тему. Ви можете змінити її, доки керівник не погодить.",
                 TopicVersionStatus.PendingHead => "Завідувач кафедри має затвердити тему.",
                 TopicVersionStatus.Rejected => "Останню тему відхилено — подайте нову версію.",
                 _ => "Подайте тему роботи (форма нижче).",
@@ -309,10 +313,21 @@ public static class StudentWorkflowProgressBuilder
             2 => diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.NotAssigned
                 ? "Очікуйте призначення рецензента секретарем ДЕК."
                 : "Виконуйте роботу. Коли будете готові до перевірок — натисніть кнопку нижче.",
-            3 => "Керівник має зафіксувати готовність роботи.",
-            4 => "Нормоконтролер перевіряє оформлення роботи.",
-            5 => "Відповідальний за антиплагіат проводить перевірку.",
-            6 => diploma.ReviewAssignmentStatus switch
+            3 => AdmissionCorrectionHint(
+                diploma,
+                "Завантажте виправлену роботу. Після цього керівник перевірить її знову.",
+                "Керівник має зафіксувати готовність роботи."),
+            4 => AdmissionCorrectionHint(
+                diploma,
+                "Завантажте виправлену роботу. Після цього нормоконтролер перевірить її знову.",
+                "Нормоконтролер перевіряє оформлення роботи."),
+            5 => AdmissionCorrectionHint(
+                diploma,
+                "Завантажте виправлену роботу. Після цього відповідальний за антиплагіат перевірить її знову.",
+                "Відповідальний за антиплагіат проводить перевірку."),
+            6 => diploma.AwaitingAdmissionCorrection
+                ? "Завантажте виправлену роботу. Після цього рецензент перевірить її знову."
+                : diploma.ReviewAssignmentStatus switch
             {
                 ReviewAssignmentStatus.Assigned => "Рецензент готує відгук.",
                 ReviewAssignmentStatus.Completed => null,
@@ -348,7 +363,8 @@ public static class StudentWorkflowProgressBuilder
             {
                 null => "Студент має подати тему роботи.",
                 TopicVersionStatus.PendingSupervisor => "Керівник розглядає тему студента.",
-                TopicVersionStatus.PendingHead => "Завідувач кафедри має затвердити тему.",
+                TopicVersionStatus.PendingHead =>
+                    "Завідувач кафедри має затвердити тему. Керівник може змінити її до затвердження.",
                 TopicVersionStatus.Rejected => "Студент має подати нову версію теми.",
                 _ => "Студент має подати тему роботи.",
             },
@@ -357,10 +373,21 @@ public static class StudentWorkflowProgressBuilder
                     ? "Призначте рецензента (форма нижче)."
                     : "Призначте рецензента після затвердження теми."
                 : "Студент виконує роботу. Очікується повідомлення про готовність до перевірок.",
-            3 => "Керівник має зафіксувати готовність роботи.",
-            4 => "Нормоконтролер перевіряє оформлення роботи.",
-            5 => "Відповідальний за антиплагіат проводить перевірку.",
-            6 => diploma.ReviewAssignmentStatus switch
+            3 => AdmissionCorrectionHint(
+                diploma,
+                "Студент має завантажити виправлену роботу, після чого керівник перевірить її знову.",
+                "Керівник має зафіксувати готовність роботи."),
+            4 => AdmissionCorrectionHint(
+                diploma,
+                "Студент має завантажити виправлену роботу, після чого нормоконтролер перевірить її знову.",
+                "Нормоконтролер перевіряє оформлення роботи."),
+            5 => AdmissionCorrectionHint(
+                diploma,
+                "Студент має завантажити виправлену роботу, після чого відповідальний за антиплагіат перевірить її знову.",
+                "Відповідальний за антиплагіат проводить перевірку."),
+            6 => diploma.AwaitingAdmissionCorrection
+                ? "Студент має завантажити виправлену роботу, після чого рецензент перевірить її знову."
+                : diploma.ReviewAssignmentStatus switch
             {
                 ReviewAssignmentStatus.Assigned => "Рецензент готує відгук.",
                 ReviewAssignmentStatus.Completed => null,
@@ -373,6 +400,9 @@ public static class StudentWorkflowProgressBuilder
             _ => null,
         };
     }
+
+    private static string AdmissionCorrectionHint(Diploma diploma, string awaitingCorrection, string pendingReview) =>
+        diploma.AwaitingAdmissionCorrection ? awaitingCorrection : pendingReview;
 
     private static StudentWorkflowStepStatusDto? BuildCheckpointStatus(
         int stepIndex,
@@ -418,6 +448,11 @@ public static class StudentWorkflowProgressBuilder
         {
             badgeText = "Виконано";
             badgeCssClass = "bg-success";
+        }
+        else if (isRejected && diploma.AwaitingAdmissionCorrection && isCurrent)
+        {
+            badgeText = "Очікує виправлення";
+            badgeCssClass = "bg-warning text-dark";
         }
         else if (isRejected)
         {

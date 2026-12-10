@@ -99,7 +99,8 @@ internal static class MapperTestFixtures
             AddCommentBlockedReason: null),
         WorkflowProgress: CreateWorkflowProgress(),
         Documents: CreateDocumentsBundle(),
-        EmployeePool: [new PersonOptionDto(EmployeeId, "Співробітник", "emp@test.local")]);
+        EmployeePool: [new PersonOptionDto(EmployeeId, "Співробітник", "emp@test.local")],
+        ReviewerOptions: []);
 
     public static MyDiplomaDto CreateMyDiplomaDto() => new(
         Header: new MyDiplomaHeaderDto(DiplomaId, true, "2026 — Бакалавр", DefenceSessionType.Bachelor),

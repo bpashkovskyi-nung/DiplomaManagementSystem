@@ -25,10 +25,10 @@
         @Html.AntiForgeryToken()
         <input type="hidden" asp-for="Id"/>
         <button type="submit" class="btn btn-danger">Видалити</button>
-        <a class="btn btn-link" asp-action="Index">Скасувати</a>
+        <a class="btn btn-outline-secondary" asp-action="Index">Скасувати</a>
     </form>
 }
 else
 {
-    <a class="btn btn-link" asp-action="Index">Назад</a>
+    <a class="btn btn-outline-secondary" asp-action="Index">Назад</a>
 }

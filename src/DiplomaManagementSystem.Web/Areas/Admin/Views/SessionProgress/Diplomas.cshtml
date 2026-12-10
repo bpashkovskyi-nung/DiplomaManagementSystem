@@ -1,0 +1,38 @@
+@model AdminSessionDiplomasViewModel
+@{
+    ViewData["Title"] = AdminPageTitles.SessionStatuses;
+    var table = new DiplomaManagementSystem.Web.Models.Shared.DiplomaListTableViewModel
+    {
+        Items = Model.List.Items,
+        ShowSupervisorColumn = true,
+        ShowDetailsLink = false,
+    };
+}
+
+<partial name="_TempDataAlerts"/>
+<partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(Model.DefenceSessionId, Model.SessionLabel, AdminSessionTabs.Statuses)"/>
+
+<p class="mb-3">
+    <a asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">← До черг за статусом</a>
+</p>
+
+<form method="get" class="row g-2 mb-4">
+    <input type="hidden" name="defenceSessionId" value="@Model.DefenceSessionId"/>
+    <div class="col-md-2">
+        <select class="form-select" name="lifecycleStatus" asp-items="Model.List.Filter.LifecycleStatuses"></select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="currentAdmissionStep" asp-items="Model.List.Filter.AdmissionSteps"></select>
+    </div>
+    <div class="col-md-2">
+        <select class="form-select" name="studyGroupId" asp-items="Model.List.Filter.StudyGroups"></select>
+    </div>
+    <div class="col-md-4">
+        <input class="form-control" type="search" name="search" value="@Model.List.Filter.Search" placeholder="ПІБ або email"/>
+    </div>
+    <div class="col-md-1">
+        <button type="submit" class="btn btn-primary w-100">Фільтр</button>
+    </div>
+</form>
+
+<partial name="_DiplomaListTable" model="table"/>

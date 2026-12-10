@@ -29,6 +29,16 @@ public sealed class SecretaryDashboardBucketViewModel
 
     public AdmissionStep? AdmissionStep { get; set; }
 
+    public SupervisorAssignmentStatus? SupervisorAssignmentStatus { get; set; }
+
+    public bool? HasSupervisorId { get; set; }
+
+    public TopicVersionStatus? TopicVersionStatus { get; set; }
+
+    public ReviewAssignmentStatus? ReviewAssignmentStatus { get; set; }
+
+    public bool? HasReviewerAssigned { get; set; }
+
     public string Label { get; set; } = string.Empty;
 
     public string BadgeClass { get; set; } = string.Empty;
@@ -92,6 +102,10 @@ public sealed class DiplomaListItemViewModel
     public string? TopicTitle { get; set; }
 
     public DiplomaLifecycleStatus LifecycleStatus { get; set; }
+
+    public string? DetailedStatusDisplay { get; set; }
+
+    public string? DetailedStatusKey { get; set; }
 
     public string LifecycleDisplay { get; set; } = string.Empty;
 
@@ -172,6 +186,10 @@ public sealed class DiplomaDetailsViewModel
 
     public IReadOnlyList<TopicHistoryEntryViewModel> TopicHistory { get; set; } = [];
 
+    public bool CanSupervisorEditTopic { get; set; }
+
+    public string? SupervisorTopicDraft { get; set; }
+
     public IReadOnlyList<CommentDetailViewModel> Comments { get; set; } = [];
 
     public bool ShowOverrideSupervisorSection { get; set; }
@@ -209,6 +227,8 @@ public sealed class DiplomaDetailsViewModel
     public DiplomaDocumentsViewModel Documents { get; set; } = new();
 
     public IReadOnlyList<SelectListItem> EmployeePool { get; set; } = [];
+
+    public IReadOnlyList<SelectListItem> ReviewerPool { get; set; } = [];
 
     public DefenceDateRequestFormDto? DefenceDateRequest { get; set; }
 }
@@ -366,9 +386,9 @@ public sealed class TopicOrderViewModel
 
     public string SessionLabel { get; set; } = string.Empty;
 
-    public string OrderNumber { get; set; } = string.Empty;
+    public string? OrderNumber { get; set; }
 
-    public int Year { get; set; }
+    public int? Year { get; set; }
 
     public IReadOnlyList<TopicOrderStudyGroupOptionViewModel> StudyGroups { get; set; } = [];
 

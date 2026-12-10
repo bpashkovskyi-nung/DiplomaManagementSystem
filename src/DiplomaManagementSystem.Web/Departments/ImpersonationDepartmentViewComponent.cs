@@ -1,19 +1,23 @@
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
+using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Departments;
 
 public sealed class ImpersonationDepartmentViewComponent(
     IDepartmentContext departmentContext,
-    IApplicationDbContext dbContext) : ViewComponent
+    IApplicationDbContext dbContext,
+    IOptions<FeatureFlagsOptions> featureFlags) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync()
     {
-        if (User.Identity?.IsAuthenticated != true
+        if (!featureFlags.Value.MultiTenant
+            || User.Identity?.IsAuthenticated != true
             || !UserClaimsPrincipal.IsInRole(RoleNames.SuperAdmin)
             || !departmentContext.IsSuperAdminImpersonating
             || departmentContext.CurrentDepartmentId is not Guid departmentId)

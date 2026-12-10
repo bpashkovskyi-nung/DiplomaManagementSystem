@@ -26,7 +26,7 @@ public sealed class EmployeeWorkloadLimitEndpointTests(PostgreSqlFixture fixture
         IEmployeeWorkloadLimitAdminService limitAdmin =
             setupScope.ServiceProvider.GetRequiredService<IEmployeeWorkloadLimitAdminService>();
         await limitAdmin.SetLimitAsync(
-            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.SupervisorId, 3, 2),
+            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.GroupId, scenario.SupervisorId, 3, 2),
             CancellationToken.None);
 
         await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
@@ -54,7 +54,7 @@ public sealed class EmployeeWorkloadLimitEndpointTests(PostgreSqlFixture fixture
         IEmployeeWorkloadLimitAdminService limitAdmin =
             setupScope.ServiceProvider.GetRequiredService<IEmployeeWorkloadLimitAdminService>();
         await limitAdmin.SetLimitAsync(
-            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.ReviewerId, null, 0),
+            new SetEmployeeWorkloadLimitDto(scenario.SessionId, scenario.GroupId, scenario.ReviewerId, null, 0),
             CancellationToken.None);
 
         await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();

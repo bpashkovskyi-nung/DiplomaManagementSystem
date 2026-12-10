@@ -45,7 +45,12 @@ internal sealed class DepartmentAdminService(IApplicationDbContext dbContext) : 
 
         return department is null
             ? null
-            : new DepartmentFormDto(department.Id, department.FacultyId, department.Name);
+            : new DepartmentFormDto(
+                department.Id,
+                department.FacultyId,
+                department.Name,
+                department.GenitiveName,
+                department.ShortName);
     }
 
     public async Task<Guid> CreateAsync(DepartmentFormDto form, CancellationToken cancellationToken = default)
@@ -60,6 +65,8 @@ internal sealed class DepartmentAdminService(IApplicationDbContext dbContext) : 
             Id = Guid.NewGuid(),
             FacultyId = form.FacultyId,
             Name = name,
+            GenitiveName = NormalizeOptional(form.GenitiveName),
+            ShortName = NormalizeOptional(form.ShortName),
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow,
         };
@@ -83,6 +90,8 @@ internal sealed class DepartmentAdminService(IApplicationDbContext dbContext) : 
 
         department.FacultyId = form.FacultyId;
         department.Name = name;
+        department.GenitiveName = NormalizeOptional(form.GenitiveName);
+        department.ShortName = NormalizeOptional(form.ShortName);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
@@ -95,6 +104,9 @@ internal sealed class DepartmentAdminService(IApplicationDbContext dbContext) : 
         department.IsActive = false;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private async Task EnsureFacultyExistsAsync(Guid facultyId, CancellationToken cancellationToken)
     {

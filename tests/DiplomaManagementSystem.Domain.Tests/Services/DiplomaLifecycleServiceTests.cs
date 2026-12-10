@@ -77,7 +77,7 @@ public sealed class DiplomaLifecycleServiceTests
 
     // TC-DOM-DLS-004
     [Fact]
-    public void Recalculate_ApprovedTopicWithoutReviewer_ReturnsWorkInProgress()
+    public void Recalculate_ApprovedTopicWithoutReviewer_ReturnsTopicApproved()
     {
         var diplomaId = Guid.NewGuid();
         var supervisorId = Guid.NewGuid();
@@ -93,7 +93,7 @@ public sealed class DiplomaLifecycleServiceTests
 
         DiplomaLifecycleStatus status = _service.Recalculate(diploma, topic, attempts: []);
 
-        Assert.Equal(DiplomaLifecycleStatus.WorkInProgressByStudent, status);
+        Assert.Equal(DiplomaLifecycleStatus.TopicApproved, status);
     }
 
     [Fact]

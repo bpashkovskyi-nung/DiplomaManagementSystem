@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Web.Areas.Admin.Controllers;
 public sealed class EmployeeWorkloadLimitsController(
     IEmployeeWorkloadLimitAdminService workloadLimitAdminService,
     IDefenceSessionService defenceSessionService,
-    IValidator<SetEmployeeWorkloadLimitDto> validator) : AdminControllerBase(defenceSessionService)
+    IValidator<SetEmployeeWorkloadLimitsBatchDto> batchValidator) : AdminControllerBase(defenceSessionService)
 {
     [HttpGet]
     public async Task<IActionResult> Index(Guid defenceSessionId, CancellationToken cancellationToken)
@@ -25,32 +25,78 @@ public sealed class EmployeeWorkloadLimitsController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public async Task<IActionResult> SetLimit(SetEmployeeWorkloadLimitFormViewModel model, CancellationToken cancellationToken)
+    public async Task<IActionResult> SaveAll(EmployeeWorkloadLimitsViewModel model, CancellationToken cancellationToken)
     {
-        SetEmployeeWorkloadLimitDto dto = new(
+        SetEmployeeWorkloadLimitsBatchDto dto = new(
             model.DefenceSessionId,
-            model.EmployeeId,
-            model.MaxSupervisorStudents,
-            model.MaxReviewerStudents);
+            model.Rows
+                .SelectMany(row => row.Cells.Select(cell => new SetEmployeeWorkloadLimitItemDto(
+                    cell.StudyGroupId,
+                    row.EmployeeId,
+                    cell.MaxSupervisorStudents,
+                    cell.MaxReviewerStudents)))
+                .ToList());
 
-        if (!await this.TryValidateFormAsync(validator, dto, cancellationToken))
+        if (!await this.TryValidateFormAsync(batchValidator, dto, cancellationToken))
         {
             EmployeeWorkloadLimitsViewModel? viewModel = await BuildViewModelAsync(model.DefenceSessionId, cancellationToken);
-            return viewModel is null ? NotFound() : View("Index", viewModel);
+            if (viewModel is null)
+            {
+                return NotFound();
+            }
+
+            ApplyPostedValues(viewModel, model);
+            return View("Index", viewModel);
         }
 
         try
         {
-            await workloadLimitAdminService.SetLimitAsync(dto, cancellationToken);
-            ViewData["Success"] = "Ліміти збережено.";
+            await workloadLimitAdminService.SetLimitsBatchAsync(dto, cancellationToken);
+            TempData["Success"] = "Ліміти збережено.";
+            return RedirectToAction(nameof(Index), new { defenceSessionId = model.DefenceSessionId });
         }
         catch (DomainException ex)
         {
             ModelState.AddModelError(string.Empty, ex.Message);
-        }
+            EmployeeWorkloadLimitsViewModel? result = await BuildViewModelAsync(model.DefenceSessionId, cancellationToken);
+            if (result is null)
+            {
+                return NotFound();
+            }
 
-        EmployeeWorkloadLimitsViewModel? result = await BuildViewModelAsync(model.DefenceSessionId, cancellationToken);
-        return result is null ? NotFound() : View("Index", result);
+            ApplyPostedValues(result, model);
+            return View("Index", result);
+        }
+    }
+
+    private static void ApplyPostedValues(
+        EmployeeWorkloadLimitsViewModel target,
+        EmployeeWorkloadLimitsViewModel posted)
+    {
+        Dictionary<Guid, EmployeeWorkloadLimitRowViewModel> postedByEmployee =
+            posted.Rows.ToDictionary(row => row.EmployeeId);
+
+        foreach (EmployeeWorkloadLimitRowViewModel row in target.Rows)
+        {
+            if (!postedByEmployee.TryGetValue(row.EmployeeId, out EmployeeWorkloadLimitRowViewModel? postedRow))
+            {
+                continue;
+            }
+
+            Dictionary<Guid, EmployeeWorkloadLimitCellViewModel> postedCells =
+                postedRow.Cells.ToDictionary(cell => cell.StudyGroupId);
+
+            foreach (EmployeeWorkloadLimitCellViewModel cell in row.Cells)
+            {
+                if (!postedCells.TryGetValue(cell.StudyGroupId, out EmployeeWorkloadLimitCellViewModel? postedCell))
+                {
+                    continue;
+                }
+
+                cell.MaxSupervisorStudents = postedCell.MaxSupervisorStudents;
+                cell.MaxReviewerStudents = postedCell.MaxReviewerStudents;
+            }
+        }
     }
 
     private async Task<EmployeeWorkloadLimitsViewModel?> BuildViewModelAsync(
@@ -70,15 +116,24 @@ public sealed class EmployeeWorkloadLimitsController(
         {
             DefenceSessionId = page.DefenceSessionId,
             SessionLabel = page.SessionLabel,
+            Groups = page.Groups.Select(group => new EmployeeWorkloadLimitGroupViewModel
+            {
+                StudyGroupId = group.StudyGroupId,
+                Name = group.Name,
+            }).ToList(),
             Rows = page.Rows.Select(row => new EmployeeWorkloadLimitRowViewModel
             {
                 EmployeeId = row.EmployeeId,
                 FullName = row.FullName,
                 Email = row.Email,
-                MaxSupervisorStudents = row.MaxSupervisorStudents,
-                MaxReviewerStudents = row.MaxReviewerStudents,
-                ConfirmedSupervisorCount = row.ConfirmedSupervisorCount,
-                ReviewerAssignmentCount = row.ReviewerAssignmentCount,
+                Cells = row.Cells.Select(cell => new EmployeeWorkloadLimitCellViewModel
+                {
+                    StudyGroupId = cell.StudyGroupId,
+                    MaxSupervisorStudents = cell.MaxSupervisorStudents ?? 0,
+                    MaxReviewerStudents = cell.MaxReviewerStudents ?? 0,
+                    ConfirmedSupervisorCount = cell.ConfirmedSupervisorCount,
+                    ReviewerAssignmentCount = cell.ReviewerAssignmentCount,
+                }).ToList(),
             }).ToList(),
         };
     }

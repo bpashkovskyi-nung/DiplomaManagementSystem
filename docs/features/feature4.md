@@ -82,7 +82,7 @@ DepartmentEmployee          // профіль викладача в межах �
 |----------|-------|
 | `DefenceSession` | `+ DepartmentId` (FK, required після міграції) |
 | `ApplicationUser` | `AcademicRank`, `ShortDisplayName` для Employee — **deprecated**, читати з `DepartmentEmployee` (поля залишити nullable для backward compat 1 реліз, потім прибрати) |
-| `EmployeeSessionWorkloadLimit` | без зміни схеми (employee = `DepartmentEmployee.Id` **або** лишаємо `EmployeeId` = `UserId` + фільтр по department сесії — **рекомендація**: `EmployeeId` → `DepartmentEmployeeId` у phase 1.5; у MVP фільтрувати через session.DepartmentId) |
+| `EmployeeGroupWorkloadLimit` | ліміти на групу; `EmployeeId` = `UserId` + фільтр по department сесії |
 
 ### Ролі ASP.NET Identity
 

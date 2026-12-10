@@ -7,7 +7,13 @@ public sealed record SecretarySessionOptionDto(Guid Id, string Label);
 public sealed record SecretaryDashboardBucketDto(
     DiplomaLifecycleStatus? LifecycleStatus,
     AdmissionStep? AdmissionStep,
-    int Count);
+    int Count,
+    string? UiStatusKey = null,
+    SupervisorAssignmentStatus? SupervisorAssignmentStatus = null,
+    bool? HasSupervisorId = null,
+    TopicVersionStatus? TopicVersionStatus = null,
+    ReviewAssignmentStatus? ReviewAssignmentStatus = null,
+    bool? HasReviewerAssigned = null);
 
 public sealed record SecretaryDashboardDto(
     Guid SessionId,
@@ -22,7 +28,11 @@ public sealed record DiplomaListFilterDto(
     SupervisorAssignmentStatus? SupervisorAssignmentStatus,
     DiplomaAdmissionStatus? AdmissionStatus,
     Guid? StudyGroupId,
-    string? Search);
+    string? Search,
+    bool? HasSupervisorId = null,
+    TopicVersionStatus? TopicVersionStatus = null,
+    ReviewAssignmentStatus? ReviewAssignmentStatus = null,
+    bool? HasReviewerAssigned = null);
 
 public sealed record DiplomaListItemDto(
     Guid Id,
@@ -35,7 +45,10 @@ public sealed record DiplomaListItemDto(
     DiplomaAdmissionStatus AdmissionStatus,
     AdmissionStep? CurrentAdmissionStep,
     int OutcomeStepsCompleted,
-    int OutcomeStepsTotal);
+    int OutcomeStepsTotal,
+    string? DetailedStatusDisplay = null,
+    string? DetailedStatusKey = null,
+    bool AwaitingAdmissionCorrection = false);
 
 public sealed record DiplomaListPageDto(
     Guid SessionId,

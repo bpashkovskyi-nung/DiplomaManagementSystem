@@ -1,6 +1,6 @@
 @model SubmitTopicViewModel
 @{
-    ViewData["Title"] = "Подати тему";
+    ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Title) ? "Подати тему" : "Редагувати тему";
 }
 
 <h1 class="mb-4">@ViewData["Title"]</h1>
@@ -14,7 +14,7 @@
         <input asp-for="Title" class="form-control" maxlength="500" required/>
         <span asp-validation-for="Title" class="text-danger"></span>
     </div>
-    <button type="submit" class="btn btn-primary">Подати</button>
+    <button type="submit" class="btn btn-primary">Зберегти версію</button>
     <a class="btn btn-link" asp-action="Index">Скасувати</a>
 </form>
 

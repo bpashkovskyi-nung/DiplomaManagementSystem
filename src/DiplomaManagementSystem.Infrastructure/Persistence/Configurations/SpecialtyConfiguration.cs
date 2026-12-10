@@ -21,6 +21,9 @@ internal sealed class SpecialtyConfiguration : IEntityTypeConfiguration<Specialt
             .HasMaxLength(256)
             .IsRequired();
 
+        builder.Property(e => e.EducationalProgram)
+            .HasMaxLength(256);
+
         builder.HasIndex(e => new { e.DepartmentId, e.Code })
             .IsUnique();
 

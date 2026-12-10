@@ -23,6 +23,12 @@ public sealed class EmployeeFormValidator : AbstractValidator<EmployeeFormDto>
         RuleFor(dto => dto.ShortDisplayName)
             .MaximumLength(64);
 
+        RuleFor(dto => dto.ScientificDegree)
+            .MaximumLength(32);
+
+        RuleFor(dto => dto.GenitiveDisplayName)
+            .MaximumLength(200);
+
         RuleFor(dto => dto.AcademicRank)
             .IsInEnum()
             .When(dto => dto.AcademicRank.HasValue);

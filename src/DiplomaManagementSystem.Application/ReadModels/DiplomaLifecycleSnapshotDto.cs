@@ -6,4 +6,5 @@ public sealed record DiplomaLifecycleSnapshotDto(
     DiplomaLifecycleStatus LifecycleStatus,
     DiplomaAdmissionStatus AdmissionStatus,
     AdmissionStep? CurrentAdmissionStep,
-    DateOnly? DefenceDate);
+    DateOnly? DefenceDate,
+    bool AwaitingAdmissionCorrection = false);

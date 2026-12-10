@@ -1,5 +1,16 @@
 namespace DiplomaManagementSystem.Web.Areas.Admin.Models;
 
+public sealed class StudyGroupIndexViewModel
+{
+    public Guid DefenceSessionId { get; set; }
+
+    public string SessionLabel { get; set; } = string.Empty;
+
+    public bool CanManage { get; set; }
+
+    public IReadOnlyList<StudyGroupListItemViewModel> Items { get; set; } = [];
+}
+
 public sealed class StudyGroupFormViewModel
 {
     public Guid? Id { get; set; }

@@ -19,6 +19,12 @@
         <input asp-for="Name" class="form-control" maxlength="256"/>
         <span asp-validation-for="Name" class="text-danger"></span>
     </div>
+    <div class="mb-3">
+        <label asp-for="GenitiveName" class="form-label">Назва в родовому відмінку для наказу</label>
+        <input asp-for="GenitiveName" class="form-control" maxlength="256" placeholder="інституту інформаційних технологій"/>
+        <div class="form-text">Якщо порожньо, «Факультет» і «Інститут» відмінюються автоматично.</div>
+        <span asp-validation-for="GenitiveName" class="text-danger"></span>
+    </div>
     <button type="submit" class="btn btn-primary">Зберегти</button>
     <a class="btn btn-link" asp-action="Index">Скасувати</a>
 </form>

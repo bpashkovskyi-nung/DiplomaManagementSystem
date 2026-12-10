@@ -101,6 +101,12 @@ internal sealed class TestLocalFileStorageService(IWebHostEnvironment hostEnviro
         return Task.FromResult($"/local-files/{Uri.EscapeDataString(fileId)}");
     }
 
+    public Task<bool> FolderExistsAsync(string folderId, CancellationToken cancellationToken = default)
+    {
+        string path = DecodePath(folderId);
+        return Task.FromResult(Directory.Exists(path));
+    }
+
     private static string EncodePath(string path) =>
         Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(path));
 

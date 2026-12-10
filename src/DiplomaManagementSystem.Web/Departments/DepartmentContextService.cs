@@ -2,11 +2,13 @@ using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
+using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Domain.Exceptions;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Departments;
 
@@ -14,11 +16,14 @@ internal sealed class DepartmentContextService(
     IDepartmentContext departmentContext,
     IDepartmentSessionService departmentSessionService,
     IDepartmentAuthorizationService departmentAuthorization,
-    IApplicationDbContext dbContext) : IDepartmentContextService
+    IApplicationDbContext dbContext,
+    IOptions<FeatureFlagsOptions> featureFlags,
+    IOptions<OrganizationOptions> organizationOptions) : IDepartmentContextService
 {
     public bool CanAccessAdminArea(ClaimsPrincipal user) =>
         user.IsInRole(RoleNames.Admin)
-        || (user.IsInRole(RoleNames.SuperAdmin) && departmentContext.IsSuperAdminImpersonating);
+        || (user.IsInRole(RoleNames.SuperAdmin)
+            && (departmentContext.IsSuperAdminImpersonating || !featureFlags.Value.MultiTenant));
 
     public async Task<IReadOnlyList<DepartmentSelectOption>> GetAdminSelectOptionsAsync(
         Guid userId,
@@ -33,6 +38,14 @@ internal sealed class DepartmentContextService(
             && await departmentAuthorization.IsSuperAdminAsync(userId, cancellationToken))
         {
             return await LoadOptionsAsync([impersonatedDepartmentId], cancellationToken);
+        }
+
+        if (departmentIds.Count == 0
+            && !featureFlags.Value.MultiTenant
+            && await departmentAuthorization.IsSuperAdminAsync(userId, cancellationToken)
+            && await ResolveDefaultDepartmentIdAsync(cancellationToken) is Guid defaultDepartmentId)
+        {
+            return await LoadOptionsAsync([defaultDepartmentId], cancellationToken);
         }
 
         return await LoadOptionsAsync(departmentIds, cancellationToken);
@@ -58,6 +71,17 @@ internal sealed class DepartmentContextService(
             return new ForbidResult();
         }
 
+        if (!featureFlags.Value.MultiTenant
+            && httpContext.User.IsInRole(RoleNames.SuperAdmin)
+            && departmentContext.CurrentDepartmentId is null
+            && await ResolveDefaultDepartmentIdAsync(cancellationToken) is Guid defaultDepartmentId)
+        {
+            departmentSessionService.SetSelectedDepartment(
+                httpContext,
+                defaultDepartmentId,
+                superAdminImpersonating: true);
+        }
+
         if (departmentContext.CurrentDepartmentId is Guid currentDepartmentId)
         {
             try
@@ -79,15 +103,16 @@ internal sealed class DepartmentContextService(
             return new ForbidResult();
         }
 
-        if (options.Count == 1)
+        if (options.Count == 1 || !featureFlags.Value.MultiTenant)
         {
+            Guid departmentId = options[0].Id;
             IReadOnlyList<Guid> assignments =
                 await departmentAuthorization.GetAdminDepartmentIdsAsync(userId, cancellationToken);
             bool impersonating = await departmentAuthorization.IsSuperAdminAsync(userId, cancellationToken)
-                                 && !assignments.Contains(options[0].Id);
+                                 && !assignments.Contains(departmentId);
             departmentSessionService.SetSelectedDepartment(
                 httpContext,
-                options[0].Id,
+                departmentId,
                 superAdminImpersonating: impersonating);
             return null;
         }
@@ -127,7 +152,7 @@ internal sealed class DepartmentContextService(
             return new ForbidResult();
         }
 
-        if (options.Count == 1)
+        if (options.Count == 1 || !featureFlags.Value.MultiTenant)
         {
             departmentSessionService.SetSelectedDepartment(httpContext, options[0].Id);
             return null;
@@ -181,6 +206,12 @@ internal sealed class DepartmentContextService(
             return;
         }
 
+        if (!featureFlags.Value.MultiTenant
+            && await departmentAuthorization.IsSuperAdminAsync(userId, cancellationToken))
+        {
+            return;
+        }
+
         if (departmentContext.IsSuperAdminImpersonating
             && await departmentAuthorization.IsSuperAdminAsync(userId, cancellationToken))
         {
@@ -188,6 +219,39 @@ internal sealed class DepartmentContextService(
         }
 
         await departmentAuthorization.EnsureDepartmentAdminAccessAsync(userId, departmentId, cancellationToken);
+    }
+
+    private async Task<Guid?> ResolveDefaultDepartmentIdAsync(CancellationToken cancellationToken)
+    {
+        string configuredName = organizationOptions.Value.DepartmentName.Trim();
+        if (string.IsNullOrWhiteSpace(configuredName))
+        {
+            configuredName = "комп'ютерних систем і мереж";
+        }
+
+        Guid? exact = await dbContext.Departments
+            .AsNoTracking()
+            .Where(department => department.IsActive && department.Name == configuredName)
+            .Select(department => (Guid?)department.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (exact.HasValue)
+        {
+            return exact;
+        }
+
+        const string marker = "комп'ютерних систем";
+        List<DepartmentNameRow> departments = await dbContext.Departments
+            .AsNoTracking()
+            .Where(department => department.IsActive)
+            .Select(department => new DepartmentNameRow(department.Id, department.Name))
+            .ToListAsync(cancellationToken);
+
+        return departments
+            .Where(department => department.Name.Contains(marker, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(department => department.Name, StringComparer.OrdinalIgnoreCase)
+            .Select(department => (Guid?)department.Id)
+            .FirstOrDefault();
     }
 
     private async Task<IReadOnlyList<DepartmentSelectOption>> LoadOptionsAsync(
@@ -214,4 +278,6 @@ internal sealed class DepartmentContextService(
                 item.faculty.Name + " — " + item.department.Name))
             .ToListAsync(cancellationToken);
     }
+
+    private sealed record DepartmentNameRow(Guid Id, string Name);
 }

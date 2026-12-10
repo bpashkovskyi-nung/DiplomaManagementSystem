@@ -75,7 +75,7 @@ public sealed class AreaNavigationTests
         Assert.Equal(4, sections[0].Items.Count);
         Assert.NotNull(sections[0].StudentListLink);
         Assert.Equal(EmployeePageTitles.MyStudentsNav, sections[0].StudentListLink!.Text);
-        Assert.Equal(EmployeePageTitles.SessionRolesSection, sections[1].Title);
+        Assert.Equal(EmployeePageTitles.AntiPlagiarismRole, sections[1].Title);
         Assert.Single(sections[1].Items);
         Assert.Equal(EmployeePageTitles.AntiPlagiarismRole, sections[1].Items[0].RoleDisplay);
     }
@@ -101,13 +101,13 @@ public sealed class AreaNavigationTests
     }
 
     [Fact]
-    public void AdminNavigation_DefenceSessionsBack_LinksToSessionsList()
+    public void AdminNavigation_DefenceSessionsBack_LinksToHome()
     {
         IReadOnlyList<AdminNavLink> links = AdminNavigation.DefenceSessionsBack();
 
         Assert.Single(links);
-        Assert.Equal(AdminPageTitles.DefenceSessions, links[0].Text);
-        Assert.Equal("DefenceSessions", links[0].Controller);
+        Assert.Equal(AdminPageTitles.Home, links[0].Text);
+        Assert.Equal("Home", links[0].Controller);
         Assert.Equal("Index", links[0].Action);
     }
 

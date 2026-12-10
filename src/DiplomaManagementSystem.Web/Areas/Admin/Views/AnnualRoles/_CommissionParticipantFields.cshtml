@@ -33,19 +33,19 @@
                 name="@(prefix).EmployeeId"
                 id="@(safeId)_employee"
                 data-selected="@(participant.EmployeeId?.ToString() ?? string.Empty)">
-            <option value="">— оберіть —</option>
+            <option value="">Обрати</option>
             @foreach (CommissionEmployeeOptionViewModel employee in Model.Employees)
             {
                 if (participant.EmployeeId == employee.Id)
                 {
                     <option value="@employee.Id" data-position="@(employee.Position ?? string.Empty)" selected>
-                        @employee.FullName (@employee.Email)
+                        @employee.FullName
                     </option>
                 }
                 else
                 {
                     <option value="@employee.Id" data-position="@(employee.Position ?? string.Empty)">
-                        @employee.FullName (@employee.Email)
+                        @employee.FullName
                     </option>
                 }
             }

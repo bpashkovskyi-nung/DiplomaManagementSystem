@@ -25,7 +25,7 @@ public sealed class DisplayLocalizationTests
     [Fact]
     public void UkrainianDisplay_FormatsOtherEnumLabels()
     {
-        Assert.Equal("Тема затверджена", UkrainianDisplay.FormatDiplomaLifecycleStatus(DiplomaLifecycleStatus.TopicApproved));
+        Assert.Equal("Очікує призначення рецензента", UkrainianDisplay.FormatDiplomaLifecycleStatus(DiplomaLifecycleStatus.TopicApproved));
         Assert.Equal("Робота в процесі", UkrainianDisplay.FormatDiplomaLifecycleStatus(DiplomaLifecycleStatus.WorkInProgressByStudent));
         Assert.Equal("Готово до допуску", UkrainianDisplay.FormatDiplomaLifecycleStatus(DiplomaLifecycleStatus.ReadyForAdmission));
         Assert.Equal("Нормоконтроль", UkrainianDisplay.FormatAdmissionStep(AdmissionStep.FormattingReview));

@@ -12,7 +12,8 @@ public sealed record SpecialtyFormDto(
     Guid? Id,
     Guid DepartmentId,
     string Code,
-    string Name);
+    string Name,
+    string? EducationalProgram = null);
 
 public sealed record SpecialtyOptionDto(
     Guid Id,

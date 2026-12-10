@@ -16,6 +16,27 @@ internal sealed class TopicVersionQueries(ApplicationDbContext dbContext) : ITop
             .FirstOrDefaultAsync(cancellationToken);
     }
 
+    public async Task<Dictionary<Guid, TopicVersionStatus>> GetLatestStatusesAsync(
+        IReadOnlyCollection<Guid> diplomaIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (diplomaIds.Count == 0)
+        {
+            return [];
+        }
+
+        List<DiplomaTopicVersion> versions = await dbContext.DiplomaTopicVersions
+            .AsNoTracking()
+            .Where(version => diplomaIds.Contains(version.DiplomaId))
+            .ToListAsync(cancellationToken);
+
+        return versions
+            .GroupBy(version => version.DiplomaId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderByDescending(version => version.VersionNumber).First().Status);
+    }
+
     public async Task<Dictionary<Guid, string>> GetApprovedTitlesAsync(
         IReadOnlyCollection<Guid> diplomaIds,
         CancellationToken cancellationToken = default)

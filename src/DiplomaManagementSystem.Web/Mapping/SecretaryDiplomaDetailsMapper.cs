@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Application;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Web.Areas.Secretary.Models;
 
@@ -36,12 +37,15 @@ internal static class SecretaryDiplomaDetailsMapper
             LifecycleStatus = details.State.LifecycleStatus,
             LifecycleDisplay = UkrainianDisplay.FormatSecretaryWorkflowStatus(
                 details.State.LifecycleStatus,
-                details.State.CurrentAdmissionStep),
+                details.State.CurrentAdmissionStep,
+                details.State.AwaitingAdmissionCorrection),
             AdmissionStatus = details.State.AdmissionStatus,
             AdmissionDisplay = UkrainianDisplay.FormatDiplomaAdmissionStatus(details.State.AdmissionStatus),
             CurrentAdmissionStep = details.State.CurrentAdmissionStep,
             CurrentAdmissionStepDisplay = details.State.CurrentAdmissionStep.HasValue
-                ? UkrainianDisplay.FormatAdmissionStep(details.State.CurrentAdmissionStep.Value)
+                ? WorkflowUkrainianLabels.FormatAdmissionWaitLabel(
+                    details.State.CurrentAdmissionStep.Value,
+                    details.State.AwaitingAdmissionCorrection)
                 : null,
             DefenceDate = details.State.DefenceDate,
             AdmissionSteps = details.History.AdmissionSteps
@@ -104,6 +108,11 @@ internal static class SecretaryDiplomaDetailsMapper
             Documents = DiplomaDocumentMapper.Map(details.Documents),
             EmployeePool = details.EmployeePool
                 .Select(employee => new SelectListItem($"{employee.FullName} ({employee.Email})", employee.Id.ToString()))
+                .ToList(),
+            ReviewerPool = details.ReviewerOptions
+                .Select(employee => new SelectListItem(
+                    $"{employee.FullName} ({employee.Email}) — {employee.AssignedInGroup} з {employee.MaxInGroup}",
+                    employee.EmployeeId.ToString()))
                 .ToList(),
         };
     }

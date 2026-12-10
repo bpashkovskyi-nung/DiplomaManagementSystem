@@ -17,7 +17,6 @@ internal sealed class TopicOrderDocumentService(
     IDefenceSessionQueries defenceSessionQueries,
     IStudyGroupQueries studyGroupQueries,
     IUserDisplayQueries userDisplayQueries,
-    ITopicVersionQueries topicVersionQueries,
     IAnnualRoleQueries annualRoleQueries,
     TopicOrderDocxGenerator docxGenerator) : ITopicOrderDocumentService
 {
@@ -53,7 +52,7 @@ internal sealed class TopicOrderDocumentService(
             return null;
         }
 
-        bool canGenerate = document.Students.Count > 0;
+        bool canGenerate = true;
 
         return new TopicOrderPreviewDto(document, canGenerate);
     }
@@ -95,12 +94,6 @@ internal sealed class TopicOrderDocumentService(
             throw new DomainException("Обрано недійсну групу для цієї сесії.");
         }
 
-        var courses = selectedGroups.Select(group => group.Course).ToHashSet();
-        if (courses.Count > 1)
-        {
-            throw new DomainException("Помилка: обрані групи мають різний курс. Згенеруйте окремі накази.");
-        }
-
         var specialtyIds = selectedGroups.Select(group => group.SpecialtyId).ToHashSet();
         if (specialtyIds.Count > 1)
         {
@@ -113,12 +106,6 @@ internal sealed class TopicOrderDocumentService(
             throw new DomainException("Помилка: обрані групи мають різну форму навчання. Згенеруйте окремі накази.");
         }
 
-        int? course = courses.FirstOrDefault();
-        if (course is null)
-        {
-            warnings.Add("У обраних груп не задано курс — у преамбулі буде пропуск.");
-        }
-
         List<Diploma> diplomas = await ListEligibleDiplomasAsync(
             request.SessionId,
             selectedGroupIds,
@@ -126,7 +113,7 @@ internal sealed class TopicOrderDocumentService(
 
         if (diplomas.Count == 0)
         {
-            warnings.Add("Немає студентів із затвердженою темою та підтвердженим керівником.");
+            warnings.Add("У обраних групах немає студентів.");
         }
 
         HashSet<Guid> userIds = CollectUserIds(diplomas);
@@ -137,6 +124,10 @@ internal sealed class TopicOrderDocumentService(
         Guid? departmentHeadId = await annualRoleQueries.GetEmployeeIdForSessionRoleAsync(
             request.SessionId,
             AnnualRoleType.DepartmentHead,
+            cancellationToken);
+        Guid? secretaryId = await annualRoleQueries.GetEmployeeIdForSessionRoleAsync(
+            request.SessionId,
+            AnnualRoleType.ExamCommissionSecretary,
             cancellationToken);
 
         if (formattingReviewerId.HasValue)
@@ -149,13 +140,15 @@ internal sealed class TopicOrderDocumentService(
             userIds.Add(departmentHeadId.Value);
         }
 
+        if (secretaryId.HasValue)
+        {
+            userIds.Add(secretaryId.Value);
+        }
+
         Dictionary<Guid, ApplicationUser> users = await userDisplayQueries.LoadUsersAsync(userIds, cancellationToken);
 
-        var diplomaIds = diplomas.Select(diploma => diploma.Id).ToHashSet();
-        Dictionary<Guid, string> topicTitles = await topicVersionQueries.GetApprovedTitlesAsync(diplomaIds, cancellationToken);
-
         var students = diplomas
-            .Select(diploma => MapStudentRow(diploma, users, topicTitles, warnings))
+            .Select(diploma => MapStudentRow(diploma, users, warnings))
             .OrderBy(row => PersonNameSort.SurnameKey(row.StudentFullName), StringComparer.CurrentCultureIgnoreCase)
             .ThenBy(row => row.StudentFullName, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
@@ -180,11 +173,6 @@ internal sealed class TopicOrderDocumentService(
             .OrderBy(row => row.ReviewerLine, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
-        if (reviewers.Count == 0)
-        {
-            warnings.Add("Рецензентів ще не призначено — §2 буде порожнім.");
-        }
-
         string? formattingReviewerLine = null;
         if (formattingReviewerId is { } formattingId)
         {
@@ -193,43 +181,41 @@ internal sealed class TopicOrderDocumentService(
                 formattingReviewerLine = EmployeeOrderNameFormatter.Format(formattingReviewer);
             }
         }
-        else
-        {
-            warnings.Add("Не призначено нормоконтролера для сесії — §3 буде порожнім.");
-        }
 
         string? departmentHeadLine = null;
         if (departmentHeadId is { } headId)
         {
             if (users.TryGetValue(headId, out ApplicationUser? departmentHead))
             {
-                departmentHeadLine = EmployeeOrderNameFormatter.Format(departmentHead);
+                departmentHeadLine = EmployeeOrderNameFormatter.FormatHeadLine(departmentHead);
             }
         }
-        else
-        {
-            warnings.Add("Не призначено завідувача кафедри для сесії — §4 буде порожнім.");
-        }
 
-        string coursePhrase = course.HasValue
-            ? TopicOrderPhrases.FormatCoursePhrase(course.Value)
-            : MissingLabel;
+        string? secretaryLine = null;
+        if (secretaryId is { } preparedById
+            && users.TryGetValue(preparedById, out ApplicationUser? secretary))
+        {
+            secretaryLine = EmployeeOrderNameFormatter.Format(secretary);
+        }
 
         TopicOrderDepartmentInfoDto departmentInfo =
             await LoadAcademicInfoFromGroupsAsync(selectedGroups, cancellationToken);
 
         return new TopicOrderDocumentDto(
-            request.OrderNumber.Trim(),
+            (request.OrderNumber ?? string.Empty).Trim(),
             request.Year,
             TopicOrderPhrases.FormatSessionLevelPhrase(session.Type),
-            TopicOrderPhrases.FormatGroupsPhrase(selectedGroups.Select(group => group.Name).ToList()),
-            coursePhrase,
+            TopicOrderPhrases.FormatGroupsClause(selectedGroups.Select(group => group.Name).ToList()),
+            string.Empty,
             departmentInfo,
             students,
             reviewers,
             formattingReviewerLine,
             departmentHeadLine,
-            warnings);
+            warnings,
+            session.Type,
+            TopicOrderPhrases.FormatWorkPhrase(session.Type),
+            secretaryLine);
     }
 
     private async Task<TopicOrderDepartmentInfoDto> LoadAcademicInfoFromGroupsAsync(
@@ -249,12 +235,20 @@ internal sealed class TopicOrderDocumentService(
             throw new DomainException("Спеціальність групи не знайдена.");
         }
 
+        Department department = specialty.Department
+            ?? throw new DomainException("Кафедру спеціальності не знайдено.");
+        string facultyName = department.Faculty?.Name ?? string.Empty;
+
         return new TopicOrderDepartmentInfoDto(
             specialty.Code,
             specialty.Name,
-            specialty.Department.Faculty?.Name ?? string.Empty,
+            facultyName,
             group.StudyForm,
-            specialty.Department.Name);
+            department.Name,
+            specialty.EducationalProgram ?? string.Empty,
+            OrderUnitName.ForOrder(department.Faculty?.GenitiveName, facultyName),
+            OrderUnitName.ForOrder(department.GenitiveName, department.Name),
+            department.ShortName ?? string.Empty);
     }
 
     private async Task<List<Diploma>> ListEligibleDiplomasAsync(
@@ -265,9 +259,7 @@ internal sealed class TopicOrderDocumentService(
         List<Diploma> diplomas = await dbContext.Diplomas
             .AsNoTracking()
             .Include(diploma => diploma.TopicVersions)
-            .Where(diploma => diploma.DefenceSessionId == sessionId
-                              && diploma.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Confirmed
-                              && diploma.SupervisorId != null)
+            .Where(diploma => diploma.DefenceSessionId == sessionId)
             .ToListAsync(cancellationToken);
 
         if (diplomas.Count == 0)
@@ -283,17 +275,9 @@ internal sealed class TopicOrderDocumentService(
             .ToDictionaryAsync(user => user.Id, user => user.StudyGroupId, cancellationToken);
 
         return diplomas
-            .Where(diploma =>
-            {
-                if (!studentGroups.TryGetValue(diploma.StudentId, out Guid? groupId)
-                    || groupId is null
-                    || !studyGroupIds.Contains(groupId.Value))
-                {
-                    return false;
-                }
-
-                return diploma.TopicVersions.Any(version => version.Status == TopicVersionStatus.Approved);
-            })
+            .Where(diploma => studentGroups.TryGetValue(diploma.StudentId, out Guid? groupId)
+                              && groupId is not null
+                              && studyGroupIds.Contains(groupId.Value))
             .ToList();
     }
 
@@ -319,23 +303,36 @@ internal sealed class TopicOrderDocumentService(
     private static TopicOrderStudentRowDto MapStudentRow(
         Diploma diploma,
         IReadOnlyDictionary<Guid, ApplicationUser> users,
-        IReadOnlyDictionary<Guid, string> topicTitles,
         ICollection<string> warnings)
     {
         users.TryGetValue(diploma.StudentId, out ApplicationUser? student);
-        string studentName = student?.FullName ?? MissingLabel;
+        string studentName = student?.FullName ?? string.Empty;
 
-        string topic = topicTitles.GetValueOrDefault(diploma.Id, MissingLabel);
-        string supervisorLine = MissingLabel;
+        string topic = diploma.TopicVersions
+            .OrderByDescending(version => version.VersionNumber)
+            .Select(version => version.Title)
+            .FirstOrDefault() ?? string.Empty;
+
+        string supervisorLine = string.Empty;
         if (diploma.SupervisorId.HasValue && users.TryGetValue(diploma.SupervisorId.Value, out ApplicationUser? supervisor))
         {
-            supervisorLine = EmployeeOrderNameFormatter.Format(supervisor);
+            supervisorLine = EmployeeOrderNameFormatter.FormatRoleLine(supervisor);
             if (supervisor.AcademicRank is null)
             {
                 warnings.Add($"Керівник {supervisor.FullName} без вченого звання — у наказі без префікса.");
             }
         }
 
-        return new TopicOrderStudentRowDto(studentName, topic, supervisorLine);
+        string reviewerLine = string.Empty;
+        if (diploma.ReviewerId.HasValue && users.TryGetValue(diploma.ReviewerId.Value, out ApplicationUser? reviewer))
+        {
+            reviewerLine = EmployeeOrderNameFormatter.FormatRoleLine(reviewer);
+            if (reviewer.AcademicRank is null)
+            {
+                warnings.Add($"Рецензент {reviewer.FullName} без вченого звання — у наказі без префікса.");
+            }
+        }
+
+        return new TopicOrderStudentRowDto(studentName, topic, supervisorLine, reviewerLine);
     }
 }

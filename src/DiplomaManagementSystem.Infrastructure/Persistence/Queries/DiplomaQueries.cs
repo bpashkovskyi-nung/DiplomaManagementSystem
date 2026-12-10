@@ -91,7 +91,8 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
             .Include(diploma => diploma.AdmissionStepAttempts)
             .Include(diploma => diploma.DefenceSession)
             .Where(diploma => diploma.DefenceSession.Status == DefenceSessionStatus.Active
-                              && diploma.CurrentAdmissionStep == step);
+                              && diploma.CurrentAdmissionStep == step
+                              && !diploma.AwaitingAdmissionCorrection);
 
         query = filter(query);
 
@@ -124,17 +125,58 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
             .ToListAsync(cancellationToken);
     }
 
-    public Task<List<DiplomaDashboardState>> ListDashboardStatesForSessionAsync(
+    public async Task<List<DiplomaDashboardState>> ListDashboardStatesForSessionAsync(
         Guid sessionId,
         CancellationToken cancellationToken = default)
     {
-        return dbContext.Diplomas
+        var diplomas = await dbContext.Diplomas
             .AsNoTracking()
             .Where(diploma => diploma.DefenceSessionId == sessionId)
+            .Select(diploma => new
+            {
+                diploma.Id,
+                diploma.LifecycleStatus,
+                diploma.CurrentAdmissionStep,
+                diploma.SupervisorAssignmentStatus,
+                diploma.SupervisorId,
+                diploma.ReviewAssignmentStatus,
+            })
+            .ToListAsync(cancellationToken);
+
+        if (diplomas.Count == 0)
+        {
+            return [];
+        }
+
+        HashSet<Guid> diplomaIds = diplomas.Select(diploma => diploma.Id).ToHashSet();
+        var topicVersions = await dbContext.DiplomaTopicVersions
+            .AsNoTracking()
+            .Where(version => diplomaIds.Contains(version.DiplomaId))
+            .Select(version => new
+            {
+                version.DiplomaId,
+                version.VersionNumber,
+                version.Status,
+            })
+            .ToListAsync(cancellationToken);
+
+        Dictionary<Guid, TopicVersionStatus> latestTopicStatuses = topicVersions
+            .GroupBy(version => version.DiplomaId)
+            .ToDictionary(
+                group => group.Key,
+                group => group.OrderByDescending(version => version.VersionNumber).First().Status);
+
+        return diplomas
             .Select(diploma => new DiplomaDashboardState(
                 diploma.LifecycleStatus,
-                diploma.CurrentAdmissionStep))
-            .ToListAsync(cancellationToken);
+                diploma.CurrentAdmissionStep,
+                diploma.SupervisorAssignmentStatus,
+                diploma.SupervisorId,
+                diploma.ReviewAssignmentStatus,
+                latestTopicStatuses.TryGetValue(diploma.Id, out TopicVersionStatus topicStatus)
+                    ? topicStatus
+                    : null))
+            .ToList();
     }
 
     public Task<List<Diploma>> ListReviewerQueueAsync(
@@ -148,6 +190,7 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
             .Where(diploma => diploma.ReviewerId == reviewerId
                               && diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned
                               && diploma.CurrentAdmissionStep == AdmissionStep.ExternalReview
+                              && !diploma.AwaitingAdmissionCorrection
                               && diploma.DefenceSession.Status == DefenceSessionStatus.Active)
             .ToListAsync(cancellationToken);
     }
@@ -170,6 +213,26 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
                               && diploma.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Pending
                               && diploma.DefenceSession.Status == DefenceSessionStatus.Active)
             .OrderBy(diploma => diploma.UpdatedAt)
+            .ToListAsync(cancellationToken);
+    }
+
+    public Task<List<Diploma>> ListPendingSupervisorStudentsForStudyGroupWritableAsync(
+        Guid supervisorId,
+        Guid studyGroupId,
+        Guid excludeDiplomaId,
+        CancellationToken cancellationToken = default)
+    {
+        return (
+                from diploma in dbContext.Diplomas
+                    .Include(item => item.DefenceSession)
+                join student in dbContext.Users on diploma.StudentId equals student.Id
+                where diploma.SupervisorId == supervisorId
+                      && diploma.Id != excludeDiplomaId
+                      && diploma.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Pending
+                      && diploma.DefenceSession.Status == DefenceSessionStatus.Active
+                      && student.StudyGroupId == studyGroupId
+                orderby diploma.UpdatedAt
+                select diploma)
             .ToListAsync(cancellationToken);
     }
 

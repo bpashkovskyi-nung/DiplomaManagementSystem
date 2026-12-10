@@ -5,14 +5,25 @@ namespace DiplomaManagementSystem.Web.Areas.Admin;
 
 internal static class AdminNavigation
 {
-    public static IReadOnlyList<AdminNavLink> DefenceSessionsBack() =>
+    public static IReadOnlyList<AdminNavLink> HomeBack() =>
     [
-        new(AdminPageTitles.DefenceSessions, "DefenceSessions", "Index"),
+        new(AdminPageTitles.Home, "Home", "Index"),
     ];
+
+    public static IReadOnlyList<AdminNavLink> ActivityLogBack() => HomeBack();
+
+    public static IReadOnlyList<AdminNavLink> DefenceSessionsBack() => HomeBack();
 
     public static IReadOnlyList<AdminNavLink> EmployeesBack() =>
     [
+        new(AdminPageTitles.Home, "Home", "Index"),
         new(AdminPageTitles.Employees, "Employees", "Index"),
+    ];
+
+    public static IReadOnlyList<AdminNavLink> SpecialtiesBack() =>
+    [
+        new(AdminPageTitles.Home, "Home", "Index"),
+        new(AdminPageTitles.Specialties, "Specialties", "Index"),
     ];
 
     public static IReadOnlyList<AdminNavLink> SessionBack(Guid defenceSessionId) =>
@@ -24,6 +35,22 @@ internal static class AdminNavigation
     [
         new(AdminPageTitles.Students, "Students", "Index", StudentsRoute(defenceSessionId)),
     ];
+
+    public static IReadOnlyList<AdminNavLink> GroupsBack(Guid defenceSessionId) =>
+    [
+        new(AdminPageTitles.StudyGroups, "StudyGroups", "Index", StudentsRoute(defenceSessionId)),
+    ];
+
+    public static AdminSessionChromeViewModel SessionChrome(
+        Guid defenceSessionId,
+        string sessionLabel,
+        string activeTab) =>
+        new()
+        {
+            DefenceSessionId = defenceSessionId,
+            SessionLabel = sessionLabel,
+            ActiveTab = activeTab,
+        };
 
     private static Dictionary<string, string> SessionRoute(Guid defenceSessionId) =>
         new() { ["id"] = defenceSessionId.ToString() };

@@ -77,6 +77,7 @@ public sealed class SecretaryListAndDashboardMapperTests
         Assert.Equal(5, viewModel.TotalDiplomas);
         Assert.Equal(2, viewModel.Buckets.Count);
         Assert.Contains("реценз", viewModel.Buckets[1].Label, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("керівник", viewModel.Buckets[0].Label, StringComparison.OrdinalIgnoreCase);
         Assert.NotEmpty(viewModel.Buckets[0].BadgeClass);
     }
 

@@ -19,4 +19,13 @@ internal static class UnifiedUiHtmlAssertions
             IntegrationTestHtmlAssertions.AssertContainsText(html, title);
         }
     }
+
+    public static void AssertDoesNotContainNavTitles(string html, params string[] titles)
+    {
+        foreach (string title in titles)
+        {
+            Assert.DoesNotContain($">{title}</a>", html, StringComparison.Ordinal);
+            Assert.DoesNotContain($">{title}</button>", html, StringComparison.Ordinal);
+        }
+    }
 }

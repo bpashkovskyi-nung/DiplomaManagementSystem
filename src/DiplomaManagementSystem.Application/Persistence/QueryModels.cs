@@ -2,7 +2,7 @@ using DiplomaManagementSystem.Domain.Enums;
 
 namespace DiplomaManagementSystem.Application.Persistence;
 
-public sealed record StudentDisplayInfo(string FullName, string GroupName);
+public sealed record StudentDisplayInfo(string FullName, string GroupName, Guid? StudyGroupId = null);
 
 public sealed record DefenceSessionSummary(
     Guid Id,
@@ -12,7 +12,11 @@ public sealed record DefenceSessionSummary(
 
 public sealed record DiplomaDashboardState(
     DiplomaLifecycleStatus LifecycleStatus,
-    AdmissionStep? CurrentAdmissionStep);
+    AdmissionStep? CurrentAdmissionStep,
+    SupervisorAssignmentStatus SupervisorAssignmentStatus,
+    Guid? SupervisorId,
+    ReviewAssignmentStatus ReviewAssignmentStatus,
+    TopicVersionStatus? LatestTopicStatus);
 
 public sealed record UserOption(Guid Id, string FullName, string Email);
 

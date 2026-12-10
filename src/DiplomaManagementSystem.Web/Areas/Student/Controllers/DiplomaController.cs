@@ -106,6 +106,7 @@ public sealed class DiplomaController(
         SubmitTopicViewModel model = new()
         {
             DiplomaId = dto.Header.DiplomaId.Value,
+            Title = dto.Assignments.CurrentTopicTitle ?? string.Empty,
         };
 
         return View(model);

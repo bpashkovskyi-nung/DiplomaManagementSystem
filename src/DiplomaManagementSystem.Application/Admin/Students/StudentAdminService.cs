@@ -210,12 +210,14 @@ internal sealed class StudentAdminService(
             throw new DomainException("Student not found.");
         }
 
-        bool hasDiploma = await dbContext.Diplomas
-            .AnyAsync(diploma => diploma.StudentId == id, cancellationToken);
+        List<Diploma> diplomas = await dbContext.Diplomas
+            .Where(diploma => diploma.StudentId == id)
+            .ToListAsync(cancellationToken);
 
-        if (hasDiploma)
+        if (diplomas.Count > 0)
         {
-            throw new DomainException("Cannot delete a student linked to diplomas.");
+            dbContext.Diplomas.RemoveRange(diplomas);
+            await dbContext.SaveChangesAsync(cancellationToken);
         }
 
         IdentityResult result = await userManager.DeleteAsync(student);
@@ -244,6 +246,7 @@ internal sealed class StudentAdminService(
             student.Email ?? string.Empty,
             defenceSessionId,
             FormatSessionLabel(session),
+            student.StudyGroupId,
             studyGroupName,
             student.CreatedAt);
     }

@@ -24,6 +24,12 @@ internal sealed class DepartmentEmployeeConfiguration : IEntityTypeConfiguration
         builder.Property(e => e.ShortDisplayName)
             .HasMaxLength(64);
 
+        builder.Property(e => e.ScientificDegree)
+            .HasMaxLength(32);
+
+        builder.Property(e => e.GenitiveDisplayName)
+            .HasMaxLength(200);
+
         builder.HasIndex(e => new { e.DepartmentId, e.UserId })
             .IsUnique();
 

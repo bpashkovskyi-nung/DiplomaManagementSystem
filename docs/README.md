@@ -6,10 +6,11 @@
 |----------|------|
 | [coding-style.md](coding-style.md) | Канонічний coding style, analyzers, coverage ratchet |
 | [features/feature1.md](features/feature1.md) | Feature 1: список студентів рецензента |
-| [features/feature2.md](features/feature2.md) | Feature 2: ліміти керівника/рецензента в сесії |
+| [features/feature2.md](features/feature2.md) | Feature 2: ліміти керівника/рецензента на групу |
 | [features/feature3.md](features/feature3.md) | Feature 3: генерація документів (MVP — наказ на теми, DOCX) |
-| [features/feature6.md](features/feature6.md) | Feature 6: призначення рецензента (після теми, можна пізніше) |
+| [features/feature6.md](features/feature6.md) | Feature 6: призначення рецензента (після теми, до виконання роботи) |
 | [features/feature8.md](features/feature8.md) | Feature 8: майлстоуни прогресу та дати захисту |
+| [features/feature-notifications.md](features/feature-notifications.md) | Email-нотифікації на зміни статусів (SMTP + BCC адміну) |
 | [Implementation plan](implementation-plan.md) | Детальний план розробки ASP.NET Core MVC + PostgreSQL |
 | [Словник імен (код ↔ UI)](naming-glossary.md) | Англійські імена в коді та українські підписи в UI |
 | [Routing table](routing-table.md) | Маршрути Controller/Action по Areas |

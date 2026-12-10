@@ -7,4 +7,6 @@ public interface IEmployeeWorkloadLimitAdminService
     Task<EmployeeWorkloadLimitsPageDto?> GetPageAsync(Guid defenceSessionId, CancellationToken cancellationToken = default);
 
     Task SetLimitAsync(SetEmployeeWorkloadLimitDto request, CancellationToken cancellationToken = default);
+
+    Task SetLimitsBatchAsync(SetEmployeeWorkloadLimitsBatchDto request, CancellationToken cancellationToken = default);
 }

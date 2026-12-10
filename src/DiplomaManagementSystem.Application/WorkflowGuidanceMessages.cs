@@ -8,6 +8,9 @@ internal static class WorkflowGuidanceMessages
 
     public const string ReviewerAlreadyAssigned = "Рецензента вже призначено.";
 
+    public const string ReviewerAwaitConfirmedSupervisor =
+        "Рецензента можна призначити після підтвердження керівника.";
+
     public const string ReviewAlreadyCompleted = "Рецензію вже завершено.";
 
     public const string SessionArchivedActions = "Сесія захисту заархівована — дії недоступні.";
@@ -27,6 +30,12 @@ internal static class WorkflowGuidanceMessages
     public const string UploadWorkFirst = "Спочатку завантажте файл роботи (PDF, DOCX або ODT).";
 
     public const string UploadAfterTopicApproved = "Завантаження доступне після затвердження теми.";
+
+    public const string UploadAwaitingReviewer =
+        "Завантаження доступне після призначення рецензента секретарем ДЕК.";
+
+    public const string DeclareWorkAwaitingReviewer =
+        "Спочатку секретар ДЕК має призначити рецензента. Після цього можна виконувати роботу.";
 
     public const string UploadAfterAdmitted = "Роботу вже допущено до захисту — нові версії недоступні.";
 

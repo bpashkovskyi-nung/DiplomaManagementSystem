@@ -30,7 +30,7 @@ internal sealed class FacultyAdminService(IApplicationDbContext dbContext) : IFa
             .AsNoTracking()
             .FirstOrDefaultAsync(item => item.Id == id, cancellationToken);
 
-        return faculty is null ? null : new FacultyFormDto(faculty.Id, faculty.Name);
+        return faculty is null ? null : new FacultyFormDto(faculty.Id, faculty.Name, faculty.GenitiveName);
     }
 
     public async Task<Guid> CreateAsync(FacultyFormDto form, CancellationToken cancellationToken = default)
@@ -42,6 +42,7 @@ internal sealed class FacultyAdminService(IApplicationDbContext dbContext) : IFa
         {
             Id = Guid.NewGuid(),
             Name = name,
+            GenitiveName = NormalizeOptional(form.GenitiveName),
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow,
         };
@@ -62,6 +63,7 @@ internal sealed class FacultyAdminService(IApplicationDbContext dbContext) : IFa
         await EnsureUniqueNameAsync(name, id, cancellationToken);
 
         faculty.Name = name;
+        faculty.GenitiveName = NormalizeOptional(form.GenitiveName);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
@@ -74,6 +76,9 @@ internal sealed class FacultyAdminService(IApplicationDbContext dbContext) : IFa
         faculty.IsActive = false;
         await dbContext.SaveChangesAsync(cancellationToken);
     }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     private async Task EnsureUniqueNameAsync(
         string name,

@@ -26,24 +26,24 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
     [Fact]
     public async Task GetSupervisorLimitAsync_WhenMissing_ReturnsNull()
     {
-        Guid sessionId = await SeedSessionAsync();
+        Guid groupId = await SeedGroupAsync();
         var employeeId = Guid.NewGuid();
 
-        int? limit = await _queries.GetSupervisorLimitAsync(sessionId, employeeId);
+        int? limit = await _queries.GetSupervisorLimitAsync(groupId, employeeId);
 
         Assert.Null(limit);
     }
 
     [Fact]
-    public async Task CountConfirmedSupervisorStudentsAsync_CountsOnlyConfirmed()
+    public async Task CountConfirmedSupervisorStudentsAsync_CountsOnlyConfirmedInGroup()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId, Guid otherGroupId) = await SeedSessionWithGroupsAsync();
         var supervisorId = Guid.NewGuid();
-        await SeedDiplomaAsync(sessionId, supervisorId, SupervisorAssignmentStatus.Confirmed);
-        await SeedDiplomaAsync(sessionId, supervisorId, SupervisorAssignmentStatus.Pending);
-        await SeedDiplomaAsync(sessionId, supervisorId, SupervisorAssignmentStatus.Rejected);
+        await SeedDiplomaAsync(sessionId, groupId, supervisorId, SupervisorAssignmentStatus.Confirmed);
+        await SeedDiplomaAsync(sessionId, groupId, supervisorId, SupervisorAssignmentStatus.Pending);
+        await SeedDiplomaAsync(sessionId, otherGroupId, supervisorId, SupervisorAssignmentStatus.Confirmed);
 
-        int count = await _queries.CountConfirmedSupervisorStudentsAsync(sessionId, supervisorId);
+        int count = await _queries.CountConfirmedSupervisorStudentsAsync(groupId, supervisorId);
 
         Assert.Equal(1, count);
     }
@@ -51,13 +51,13 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
     [Fact]
     public async Task CountConfirmedSupervisorStudentsAsync_ExcludesDiploma()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId, _) = await SeedSessionWithGroupsAsync();
         var supervisorId = Guid.NewGuid();
-        Guid excludedDiplomaId = await SeedDiplomaAsync(sessionId, supervisorId, SupervisorAssignmentStatus.Confirmed);
-        await SeedDiplomaAsync(sessionId, supervisorId, SupervisorAssignmentStatus.Confirmed);
+        Guid excludedDiplomaId = await SeedDiplomaAsync(sessionId, groupId, supervisorId, SupervisorAssignmentStatus.Confirmed);
+        await SeedDiplomaAsync(sessionId, groupId, supervisorId, SupervisorAssignmentStatus.Confirmed);
 
         int count = await _queries.CountConfirmedSupervisorStudentsAsync(
-            sessionId,
+            groupId,
             supervisorId,
             excludedDiplomaId);
 
@@ -65,14 +65,15 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
     }
 
     [Fact]
-    public async Task CountReviewerAssignmentsAsync_CountsAllAssignedReviewers()
+    public async Task CountReviewerAssignmentsAsync_CountsAllAssignedReviewersInGroup()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId, Guid otherGroupId) = await SeedSessionWithGroupsAsync();
         var reviewerId = Guid.NewGuid();
-        await SeedDiplomaWithReviewerAsync(sessionId, reviewerId, ReviewAssignmentStatus.Assigned);
-        await SeedDiplomaWithReviewerAsync(sessionId, reviewerId, ReviewAssignmentStatus.Completed);
+        await SeedDiplomaWithReviewerAsync(sessionId, groupId, reviewerId, ReviewAssignmentStatus.Assigned);
+        await SeedDiplomaWithReviewerAsync(sessionId, groupId, reviewerId, ReviewAssignmentStatus.Completed);
+        await SeedDiplomaWithReviewerAsync(sessionId, otherGroupId, reviewerId, ReviewAssignmentStatus.Assigned);
 
-        int count = await _queries.CountReviewerAssignmentsAsync(sessionId, reviewerId);
+        int count = await _queries.CountReviewerAssignmentsAsync(groupId, reviewerId);
 
         Assert.Equal(2, count);
     }
@@ -80,17 +81,38 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
     [Fact]
     public async Task CountReviewerAssignmentsAsync_ExcludesDiploma()
     {
-        Guid sessionId = await SeedSessionAsync();
+        (Guid sessionId, Guid groupId, _) = await SeedSessionWithGroupsAsync();
         var reviewerId = Guid.NewGuid();
-        Guid excludedDiplomaId = await SeedDiplomaWithReviewerAsync(sessionId, reviewerId, ReviewAssignmentStatus.Assigned);
-        await SeedDiplomaWithReviewerAsync(sessionId, reviewerId, ReviewAssignmentStatus.Assigned);
+        Guid excludedDiplomaId = await SeedDiplomaWithReviewerAsync(
+            sessionId,
+            groupId,
+            reviewerId,
+            ReviewAssignmentStatus.Assigned);
+        await SeedDiplomaWithReviewerAsync(sessionId, groupId, reviewerId, ReviewAssignmentStatus.Assigned);
 
-        int count = await _queries.CountReviewerAssignmentsAsync(sessionId, reviewerId, excludedDiplomaId);
+        int count = await _queries.CountReviewerAssignmentsAsync(groupId, reviewerId, excludedDiplomaId);
 
         Assert.Equal(1, count);
     }
 
-    private async Task<Guid> SeedSessionAsync()
+    [Fact]
+    public async Task GetStudyGroupIdForDiplomaAsync_ReturnsStudentGroup()
+    {
+        (Guid sessionId, Guid groupId, _) = await SeedSessionWithGroupsAsync();
+        Guid diplomaId = await SeedDiplomaAsync(sessionId, groupId, Guid.NewGuid(), SupervisorAssignmentStatus.Pending);
+
+        Guid? result = await _queries.GetStudyGroupIdForDiplomaAsync(diplomaId);
+
+        Assert.Equal(groupId, result);
+    }
+
+    private async Task<Guid> SeedGroupAsync()
+    {
+        (_, Guid groupId, _) = await SeedSessionWithGroupsAsync();
+        return groupId;
+    }
+
+    private async Task<(Guid SessionId, Guid GroupId, Guid OtherGroupId)> SeedSessionWithGroupsAsync()
     {
         var sessionId = Guid.NewGuid();
         _dbContext.DefenceSessions.Add(new DefenceSession
@@ -102,12 +124,47 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
             Status = DefenceSessionStatus.Active,
             CreatedAt = DateTimeOffset.UtcNow,
         });
+
+        var specialtyId = Guid.NewGuid();
+        _dbContext.Specialties.Add(new Specialty
+        {
+            Id = specialtyId,
+            DepartmentId = Guid.NewGuid(),
+            Code = "123",
+            Name = "Спеціальність",
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+
+        var groupId = Guid.NewGuid();
+        var otherGroupId = Guid.NewGuid();
+        _dbContext.StudyGroups.AddRange(
+            new StudyGroup
+            {
+                Id = groupId,
+                Name = "КН-41",
+                DefenceSessionId = sessionId,
+                SpecialtyId = specialtyId,
+                StudyForm = "очної форми навчання",
+                CreatedAt = DateTimeOffset.UtcNow,
+            },
+            new StudyGroup
+            {
+                Id = otherGroupId,
+                Name = "КН-42",
+                DefenceSessionId = sessionId,
+                SpecialtyId = specialtyId,
+                StudyForm = "очної форми навчання",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+
         await _dbContext.SaveChangesAsync();
-        return sessionId;
+        return (sessionId, groupId, otherGroupId);
     }
 
     private async Task<Guid> SeedDiplomaAsync(
         Guid sessionId,
+        Guid groupId,
         Guid supervisorId,
         SupervisorAssignmentStatus status)
     {
@@ -121,6 +178,7 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
             FullName = "Student",
             UserKind = UserKind.Student,
             DefenceSessionId = sessionId,
+            StudyGroupId = groupId,
             CreatedAt = DateTimeOffset.UtcNow,
         });
 
@@ -143,6 +201,7 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
 
     private async Task<Guid> SeedDiplomaWithReviewerAsync(
         Guid sessionId,
+        Guid groupId,
         Guid reviewerId,
         ReviewAssignmentStatus status)
     {
@@ -156,6 +215,7 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
             FullName = "Student",
             UserKind = UserKind.Student,
             DefenceSessionId = sessionId,
+            StudyGroupId = groupId,
             CreatedAt = DateTimeOffset.UtcNow,
         });
 

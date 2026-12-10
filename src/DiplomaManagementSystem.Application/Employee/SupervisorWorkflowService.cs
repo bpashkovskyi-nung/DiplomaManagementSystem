@@ -1,10 +1,14 @@
 using DiplomaManagementSystem.Application.Authorization;
 using DiplomaManagementSystem.Application.Authorization.Contracts;
+using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
+using DiplomaManagementSystem.Application.Notifications;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -23,7 +27,10 @@ internal sealed class SupervisorWorkflowService(
     IEmployeeWorkloadLimitService employeeWorkloadLimitService,
     SupervisorConfirmationService supervisorConfirmationService,
     TopicReviewService topicReviewService,
-    DiplomaLifecycleService diplomaLifecycleService) : ISupervisorWorkflowService
+    DiplomaTopicService diplomaTopicService,
+    DiplomaLifecycleService diplomaLifecycleService,
+    IAuditLogWriter auditLogWriter,
+    IDiplomaStatusNotificationPublisher notificationPublisher) : ISupervisorWorkflowService
 {
     public async Task<IReadOnlyList<PendingStudentDto>> GetPendingStudentsAsync(
         Guid supervisorId,
@@ -35,6 +42,8 @@ internal sealed class SupervisorWorkflowService(
 
         return await EmployeeDiplomaListProjection.MapPendingStudentsAsync(
             userDisplayQueries,
+            employeeWorkloadLimitService,
+            supervisorId,
             diplomas,
             cancellationToken);
     }
@@ -54,7 +63,6 @@ internal sealed class SupervisorWorkflowService(
         DefenceSession session = diploma.DefenceSession;
 
         await employeeWorkloadLimitService.EnsureCanAssignSupervisorAsync(
-            session.Id,
             supervisorId,
             diploma.Id,
             cancellationToken);
@@ -66,7 +74,109 @@ internal sealed class SupervisorWorkflowService(
             diplomaLifecycleService,
             diploma,
             cancellationToken);
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                supervisorId,
+                nameof(Diploma),
+                diploma.Id,
+                "ConfirmSupervisor",
+                "SupervisorAssignmentStatus=Pending",
+                $"SupervisorAssignmentStatus={diploma.SupervisorAssignmentStatus}",
+                diploma.DefenceSessionId),
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.SupervisorConfirmed,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId),
+            cancellationToken);
+
+        await AutoRejectOverflowPendingAsync(supervisorId, diploma, cancellationToken);
+    }
+
+    private async Task AutoRejectOverflowPendingAsync(
+        Guid supervisorId,
+        Diploma confirmedDiploma,
+        CancellationToken cancellationToken)
+    {
+        Guid? studyGroupId = await employeeWorkloadLimitService.GetStudyGroupIdForDiplomaAsync(
+            confirmedDiploma.Id,
+            cancellationToken);
+        if (!studyGroupId.HasValue)
+        {
+            return;
+        }
+
+        if (!await employeeWorkloadLimitService.IsSupervisorLimitFullAsync(
+                studyGroupId.Value,
+                supervisorId,
+                cancellationToken))
+        {
+            return;
+        }
+
+        List<Diploma> overflow = await diplomaQueries.ListPendingSupervisorStudentsForStudyGroupWritableAsync(
+            supervisorId,
+            studyGroupId.Value,
+            confirmedDiploma.Id,
+            cancellationToken);
+
+        if (overflow.Count == 0)
+        {
+            return;
+        }
+
+        foreach (Diploma pending in overflow)
+        {
+            archiveGuard.EnsureWritable(pending.DefenceSession);
+            supervisorConfirmationService.Reject(pending, pending.DefenceSession, supervisorId);
+
+            dbContext.DiplomaComments.Add(new DiplomaComment
+            {
+                Id = Guid.NewGuid(),
+                DiplomaId = pending.Id,
+                AuthorId = supervisorId,
+                Body = EmployeeWorkloadLimitMessages.SupervisorAutoRejectedDueToLimit,
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+
+            await DiplomaLifecycleHelper.RecalculateAsync(
+                admissionStepQueries,
+                topicVersionQueries,
+                diplomaLifecycleService,
+                pending,
+                cancellationToken);
+
+            await auditLogWriter.WriteAsync(
+                new AuditLogEntry(
+                    supervisorId,
+                    nameof(Diploma),
+                    pending.Id,
+                    "AutoRejectSupervisorOverflow",
+                    "SupervisorAssignmentStatus=Pending",
+                    $"SupervisorAssignmentStatus={pending.SupervisorAssignmentStatus};Reason=SupervisorLimitReached",
+                    pending.DefenceSessionId),
+                cancellationToken);
+        }
+
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        foreach (Diploma pending in overflow)
+        {
+            await notificationPublisher.PublishAsync(
+                new DiplomaStatusNotification(
+                    DiplomaStatusNotificationKind.SupervisorRejected,
+                    pending.Id,
+                    pending.DefenceSessionId,
+                    pending.StudentId,
+                    SupervisorId: supervisorId,
+                    Detail: EmployeeWorkloadLimitMessages.SupervisorAutoRejectedDueToLimit),
+                cancellationToken);
+        }
     }
 
     public async Task RejectStudentAsync(
@@ -103,7 +213,26 @@ internal sealed class SupervisorWorkflowService(
             diplomaLifecycleService,
             diploma,
             cancellationToken);
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                supervisorId,
+                nameof(Diploma),
+                diploma.Id,
+                "RejectSupervisor",
+                "SupervisorAssignmentStatus=Pending",
+                $"SupervisorAssignmentStatus={diploma.SupervisorAssignmentStatus};Comment={request.Comment}",
+                diploma.DefenceSessionId),
+            cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.SupervisorRejected,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                Detail: request.Comment),
+            cancellationToken);
     }
 
     public async Task<IReadOnlyList<TopicReviewItemDto>> GetTopicReviewsAsync(
@@ -144,8 +273,28 @@ internal sealed class SupervisorWorkflowService(
             diplomaLifecycleService,
             version.Diploma,
             cancellationToken);
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                supervisorId,
+                nameof(DiplomaTopicVersion),
+                version.Id,
+                "ApproveTopicAsSupervisor",
+                "TopicVersionStatus=PendingSupervisor",
+                $"TopicVersionStatus={version.Status}",
+                version.Diploma.DefenceSessionId),
+            cancellationToken);
         version.Diploma.UpdatedAt = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.TopicApprovedBySupervisor,
+                version.Diploma.Id,
+                version.Diploma.DefenceSessionId,
+                version.Diploma.StudentId,
+                SupervisorId: version.Diploma.SupervisorId,
+                TopicTitle: version.Title),
+            cancellationToken);
     }
 
     public async Task RejectTopicAsync(
@@ -171,8 +320,90 @@ internal sealed class SupervisorWorkflowService(
             diplomaLifecycleService,
             version.Diploma,
             cancellationToken);
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                supervisorId,
+                nameof(DiplomaTopicVersion),
+                version.Id,
+                "RejectTopicAsSupervisor",
+                "TopicVersionStatus=PendingSupervisor",
+                $"TopicVersionStatus={version.Status};Reason={request.RejectionReason}",
+                version.Diploma.DefenceSessionId),
+            cancellationToken);
         version.Diploma.UpdatedAt = DateTimeOffset.UtcNow;
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.TopicRejectedBySupervisor,
+                version.Diploma.Id,
+                version.Diploma.DefenceSessionId,
+                version.Diploma.StudentId,
+                SupervisorId: version.Diploma.SupervisorId,
+                TopicTitle: version.Title,
+                Detail: request.RejectionReason),
+            cancellationToken);
+    }
+
+    public async Task SubmitTopicForStudentAsync(
+        Guid supervisorId,
+        SubmitTopicForStudentDto request,
+        CancellationToken cancellationToken = default)
+    {
+        await diplomaAuthorizationService.EnsureCanPerformAsync(
+            supervisorId,
+            request.DiplomaId,
+            DiplomaAction.ApproveTopicAsSupervisor,
+            cancellationToken);
+
+        Diploma diploma = await RequireWritableDiplomaAsync(request.DiplomaId, cancellationToken);
+        if (diploma.SupervisorAssignmentStatus != SupervisorAssignmentStatus.Confirmed
+            || diploma.SupervisorId != supervisorId)
+        {
+            throw new DomainException("Тему може подати лише підтверджений керівник цього студента.");
+        }
+
+        List<DiplomaTopicVersion> versions = await topicVersionQueries.ListForDiplomaWritableAsync(
+            diploma.Id,
+            cancellationToken);
+        diplomaTopicService.EnsureSupervisorCanSubmitNewVersion(versions);
+        diplomaTopicService.SupersedeOpenVersion(versions);
+
+        int nextVersion = diplomaTopicService.GetNextVersionNumber(versions);
+        DiplomaTopicVersion newVersion = diplomaTopicService.CreateSupervisorVersion(
+            diploma.Id,
+            request.Title,
+            nextVersion,
+            supervisorId);
+        dbContext.DiplomaTopicVersions.Add(newVersion);
+
+        List<DiplomaAdmissionStepAttempt> attempts = await admissionStepQueries.ListForDiplomaAsync(
+            diploma.Id,
+            cancellationToken);
+        diploma.LifecycleStatus = diplomaLifecycleService.Recalculate(diploma, newVersion, attempts);
+        diploma.UpdatedAt = DateTimeOffset.UtcNow;
+
+        await auditLogWriter.WriteAsync(
+            new AuditLogEntry(
+                supervisorId,
+                nameof(DiplomaTopicVersion),
+                newVersion.Id,
+                "SubmitTopicAsSupervisor",
+                null,
+                $"DiplomaId={diploma.Id};Title={newVersion.Title};Version={newVersion.VersionNumber}",
+                diploma.DefenceSessionId),
+            cancellationToken);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        await notificationPublisher.PublishAsync(
+            new DiplomaStatusNotification(
+                DiplomaStatusNotificationKind.TopicApprovedBySupervisor,
+                diploma.Id,
+                diploma.DefenceSessionId,
+                diploma.StudentId,
+                SupervisorId: diploma.SupervisorId,
+                TopicTitle: newVersion.Title),
+            cancellationToken);
     }
 
     private async Task<Diploma> RequireWritableDiplomaAsync(Guid diplomaId, CancellationToken cancellationToken)

@@ -2,6 +2,8 @@ using DiplomaManagementSystem.Application.Admin.AnnualRoles.Contracts;
 using DiplomaManagementSystem.Application.Admin.AnnualRoles.Dtos;
 using DiplomaManagementSystem.Application.Admin.DefenceSessions.Contracts;
 using DiplomaManagementSystem.Application.Admin.DefenceSessions.Dtos;
+using DiplomaManagementSystem.Application.Admin.EmployeeWorkloadLimits.Contracts;
+using DiplomaManagementSystem.Application.Admin.EmployeeWorkloadLimits.Dtos;
 using DiplomaManagementSystem.Application.Admin.StudyGroups.Contracts;
 using DiplomaManagementSystem.Application.Admin.StudyGroups.Dtos;
 using DiplomaManagementSystem.Application.Identity;
@@ -103,6 +105,23 @@ internal sealed class IntegrationScenarioBuilder
             new HashSet<Guid>());
         dbContext.Diplomas.AddRange(diplomas);
         await dbContext.SaveChangesAsync();
+
+        IEmployeeWorkloadLimitAdminService workloadLimitAdmin =
+            services.GetRequiredService<IEmployeeWorkloadLimitAdminService>();
+        await workloadLimitAdmin.SetLimitAsync(
+            new SetEmployeeWorkloadLimitDto(
+                sessionId,
+                groupId,
+                supervisor.Id,
+                MaxSupervisorStudents: 50,
+                MaxReviewerStudents: null));
+        await workloadLimitAdmin.SetLimitAsync(
+            new SetEmployeeWorkloadLimitDto(
+                sessionId,
+                groupId,
+                reviewer.Id,
+                MaxSupervisorStudents: null,
+                MaxReviewerStudents: 50));
 
         List<Diploma> sessionDiplomas = await diplomaQueries.ListForSessionReadAsync(sessionId);
         Guid diplomaId = sessionDiplomas.Single(diploma => diploma.StudentId == student.Id).Id;

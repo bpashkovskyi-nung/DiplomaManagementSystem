@@ -2,6 +2,9 @@ namespace DiplomaManagementSystem.Application.Common;
 
 public static class PersonNameSort
 {
+    /// <summary>
+    /// Прізвище для сортування: перше слово ПІБ («Прізвище Ім'я По батькові»).
+    /// </summary>
     public static string SurnameKey(string? fullName)
     {
         if (string.IsNullOrWhiteSpace(fullName))
@@ -10,7 +13,7 @@ public static class PersonNameSort
         }
 
         string[] parts = fullName.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        return parts.Length > 0 ? parts[^1] : fullName.Trim();
+        return parts.Length > 0 ? parts[0] : fullName.Trim();
     }
 
     public static int CompareBySurname(string? left, string? right)

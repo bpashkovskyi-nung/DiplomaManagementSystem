@@ -185,7 +185,7 @@ public sealed class AdminFormValidatorTests
     {
         SetEmployeeWorkloadLimitValidator validator = new();
         ValidationResult result = validator.Validate(
-            new SetEmployeeWorkloadLimitDto(Guid.NewGuid(), Guid.NewGuid(), -1, 0));
+            new SetEmployeeWorkloadLimitDto(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), -1, 0));
 
         Assert.False(result.IsValid);
     }
@@ -195,7 +195,7 @@ public sealed class AdminFormValidatorTests
     {
         SetEmployeeWorkloadLimitValidator validator = new();
         ValidationResult result = validator.Validate(
-            new SetEmployeeWorkloadLimitDto(Guid.NewGuid(), Guid.NewGuid(), 3, 2));
+            new SetEmployeeWorkloadLimitDto(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), 3, 2));
 
         Assert.True(result.IsValid);
     }

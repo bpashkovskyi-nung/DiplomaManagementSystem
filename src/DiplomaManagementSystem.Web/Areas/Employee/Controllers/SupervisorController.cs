@@ -6,6 +6,7 @@ using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
 using DiplomaManagementSystem.Web.Areas.Employee.Models;
+using DiplomaManagementSystem.Web.Areas.Student.Models;
 using DiplomaManagementSystem.Web.Areas.Secretary.Models;
 using DiplomaManagementSystem.Web.Mapping;
 
@@ -27,6 +28,7 @@ public sealed class SupervisorController(
     IAdmissionReviewService admissionReviewService,
     IValidator<SupervisorActionDto> supervisorRejectValidator,
     IValidator<ApproveTopicDto> approveTopicValidator,
+    IValidator<SubmitTopicForStudentDto> submitTopicForStudentValidator,
     IValidator<ReviewTopicDto> reviewTopicRejectValidator,
     IValidator<CompleteCheckpointDto> completeCheckpointValidator,
     IValidator<SetMilestoneProgressDto> milestoneProgressValidator,
@@ -76,12 +78,46 @@ public sealed class SupervisorController(
         }
 
         DiplomaDetailsViewModel model = SecretaryDiplomaDetailsMapper.Map(details);
+        SecretaryTopicVersionDto? latestTopic = details.History.TopicVersions
+            .OrderByDescending(version => version.VersionNumber)
+            .FirstOrDefault();
+        model.CanSupervisorEditTopic = details.Assignments.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Confirmed
+                                       && latestTopic?.Status != TopicVersionStatus.Approved;
+        model.SupervisorTopicDraft = latestTopic?.Status is TopicVersionStatus.Approved or TopicVersionStatus.Superseded
+            ? null
+            : latestTopic?.Title;
         model.DefenceDateRequest = await defenceDateRequestService.GetFormForSupervisorAsync(
             GetUserId(),
             id,
             cancellationToken);
 
         return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> SubmitTopic(SubmitTopicViewModel model, CancellationToken cancellationToken)
+    {
+        SubmitTopicForStudentDto dto = new(model.DiplomaId, model.Title);
+        FluentValidation.Results.ValidationResult validation =
+            await submitTopicForStudentValidator.ValidateAsync(dto, cancellationToken);
+        if (!validation.IsValid)
+        {
+            TempData["Error"] = string.Join(" ", validation.Errors.Select(error => error.ErrorMessage));
+            return RedirectToAction(nameof(Details), new { id = model.DiplomaId });
+        }
+
+        try
+        {
+            await supervisorWorkflowService.SubmitTopicForStudentAsync(GetUserId(), dto, cancellationToken);
+            TempData["Success"] = "Тему подано як погоджену керівником. Вона очікує затвердження завідувача кафедри.";
+        }
+        catch (DomainException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id = model.DiplomaId });
     }
 
     [HttpGet]

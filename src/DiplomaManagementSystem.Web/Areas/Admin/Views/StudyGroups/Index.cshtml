@@ -1,0 +1,60 @@
+@model StudyGroupIndexViewModel
+@{
+    ViewData["Title"] = AdminPageTitles.StudyGroups;
+}
+
+<partial name="_TempDataAlerts"/>
+<partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(Model.DefenceSessionId, Model.SessionLabel, AdminSessionTabs.Groups)"/>
+
+@if (Model.CanManage)
+{
+    <div class="admin-page-actions">
+        <a class="btn btn-primary" asp-action="Create" asp-route-defenceSessionId="@Model.DefenceSessionId">Нова група</a>
+    </div>
+}
+
+@if (Model.Items.Count == 0)
+{
+    <p class="text-muted">У цій сесії ще немає груп.</p>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+        <tr>
+            <th>Курс</th>
+            <th>Група</th>
+            <th>Студентів</th>
+            <th></th>
+        </tr>
+        </thead>
+        <tbody>
+        @foreach (StudyGroupListItemViewModel group in Model.Items)
+        {
+            <tr>
+                <td>@(group.Course?.ToString() ?? "—")</td>
+                <td>@group.Name</td>
+                <td>
+                    <a asp-controller="Students" asp-action="Index"
+                       asp-route-defenceSessionId="@Model.DefenceSessionId"
+                       asp-route-studyGroupId="@group.Id">
+                        @group.StudentCount
+                    </a>
+                </td>
+                <td class="text-end text-nowrap">
+                    @if (Model.CanManage)
+                    {
+                        <div class="admin-row-actions">
+                            <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@group.Id">Редагувати</a>
+                            @if (group.CanDelete)
+                            {
+                                <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@group.Id">Видалити</a>
+                            }
+                        </div>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}

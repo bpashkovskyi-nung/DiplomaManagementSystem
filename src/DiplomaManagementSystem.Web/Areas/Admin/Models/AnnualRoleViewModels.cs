@@ -30,13 +30,18 @@ public sealed class AnnualRoleSlotViewModel
     public Guid SelectedEmployeeId { get; set; }
 }
 
-public sealed class AssignAnnualRoleFormViewModel
+public sealed class AssignAnnualRolesFormViewModel
 {
     public Guid DefenceSessionId { get; set; }
 
+    public List<AssignAnnualRoleItemFormViewModel> Roles { get; set; } = [];
+}
+
+public sealed class AssignAnnualRoleItemFormViewModel
+{
     public AnnualRoleType RoleType { get; set; }
 
-    public Guid EmployeeId { get; set; }
+    public Guid? EmployeeId { get; set; }
 }
 
 public sealed class CommissionEmployeeOptionViewModel

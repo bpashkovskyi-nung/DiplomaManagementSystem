@@ -1,5 +1,6 @@
 using System.Net;
 
+using DiplomaManagementSystem.Application;
 using DiplomaManagementSystem.Integration.Tests.Support;
 
 namespace DiplomaManagementSystem.Integration.Tests.Web;
@@ -24,7 +25,7 @@ public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
     }
 
     [SkippableFact]
-    public async Task PostCreate_AddsSessionAndRedirectsToIndex()
+    public async Task PostCreate_AddsSessionAndRedirectsToHome()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         Guid adminId = await IntegrationAdminHelper.CreateAdminUserAsync(fixture.CreateProvider());
@@ -50,14 +51,14 @@ public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
 
         Assert.Equal(HttpStatusCode.Redirect, postResponse.StatusCode);
         Assert.Contains(
-            "/Admin/DefenceSessions",
+            "/Admin/Home",
             postResponse.Headers.Location?.ToString(),
             StringComparison.OrdinalIgnoreCase);
 
-        HttpResponseMessage indexPage = await client.GetAsync("/Admin/DefenceSessions");
-        indexPage.EnsureSuccessStatusCode();
-        string indexHtml = await indexPage.Content.ReadAsStringAsync();
-        IntegrationTestHtmlAssertions.AssertContainsText(indexHtml, year.ToString());
+        HttpResponseMessage homePage = await client.GetAsync("/Admin/Home");
+        homePage.EnsureSuccessStatusCode();
+        string homeHtml = await homePage.Content.ReadAsStringAsync();
+        IntegrationTestHtmlAssertions.AssertContainsText(homeHtml, year.ToString());
     }
 
     [SkippableFact]
@@ -76,7 +77,8 @@ public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
 
         response.EnsureSuccessStatusCode();
         string html = await response.Content.ReadAsStringAsync();
-        IntegrationTestHtmlAssertions.AssertContainsText(html, scenario.StudyGroupName);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, AdminPageTitles.SessionOverview);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Редагувати");
     }
 
     [SkippableFact]

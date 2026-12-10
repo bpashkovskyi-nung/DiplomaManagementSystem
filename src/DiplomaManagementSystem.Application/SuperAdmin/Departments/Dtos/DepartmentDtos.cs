@@ -12,4 +12,6 @@ public sealed record DepartmentListItemDto(
 public sealed record DepartmentFormDto(
     Guid? Id,
     Guid FacultyId,
-    string Name);
+    string Name,
+    string? GenitiveName = null,
+    string? ShortName = null);

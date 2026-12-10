@@ -64,6 +64,35 @@ internal sealed class SpecialtyAdminService(IApplicationDbContext dbContext) : I
         return await GetActiveOptionsForDepartmentAsync(id, cancellationToken);
     }
 
+    public async Task<SpecialtyListItemDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Specialties
+            .AsNoTracking()
+            .Where(specialty => specialty.Id == id)
+            .Select(specialty => new SpecialtyListItemDto(
+                specialty.Id,
+                specialty.Code,
+                specialty.Name,
+                specialty.IsActive,
+                dbContext.StudyGroups.Count(group => group.SpecialtyId == specialty.Id),
+                specialty.CreatedAt))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task<SpecialtyFormDto?> GetForEditAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        return await dbContext.Specialties
+            .AsNoTracking()
+            .Where(specialty => specialty.Id == id)
+            .Select(specialty => new SpecialtyFormDto(
+                specialty.Id,
+                specialty.DepartmentId,
+                specialty.Code,
+                specialty.Name,
+                specialty.EducationalProgram))
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
     public async Task<Guid> CreateAsync(SpecialtyFormDto form, CancellationToken cancellationToken = default)
     {
         await EnsureDepartmentExistsAsync(form.DepartmentId, cancellationToken);
@@ -78,6 +107,7 @@ internal sealed class SpecialtyAdminService(IApplicationDbContext dbContext) : I
             DepartmentId = form.DepartmentId,
             Code = code,
             Name = name,
+            EducationalProgram = NormalizeOptional(form.EducationalProgram),
             IsActive = true,
             CreatedAt = DateTimeOffset.UtcNow,
         };
@@ -105,6 +135,7 @@ internal sealed class SpecialtyAdminService(IApplicationDbContext dbContext) : I
 
         specialty.Code = code;
         specialty.Name = name;
+        specialty.EducationalProgram = NormalizeOptional(form.EducationalProgram);
         await dbContext.SaveChangesAsync(cancellationToken);
     }
 
@@ -114,16 +145,36 @@ internal sealed class SpecialtyAdminService(IApplicationDbContext dbContext) : I
                                     .FirstOrDefaultAsync(item => item.Id == id, cancellationToken)
                                 ?? throw new DomainException("Спеціальність не знайдено.");
 
-        bool hasStudyGroups = await dbContext.StudyGroups
-            .AnyAsync(group => group.SpecialtyId == id, cancellationToken);
-
-        if (hasStudyGroups)
-        {
-            throw new DomainException("Неможливо деактивувати спеціальність, яка використовується групами.");
-        }
+        await EnsureNoStudyGroupsAsync(id, "Неможливо деактивувати спеціальність, яка використовується групами.", cancellationToken);
 
         specialty.IsActive = false;
         await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    {
+        Specialty specialty = await dbContext.Specialties
+                                    .FirstOrDefaultAsync(item => item.Id == id, cancellationToken)
+                                ?? throw new DomainException("Спеціальність не знайдено.");
+
+        await EnsureNoStudyGroupsAsync(id, "Неможливо видалити спеціальність, яка використовується групами.", cancellationToken);
+
+        dbContext.Specialties.Remove(specialty);
+        await dbContext.SaveChangesAsync(cancellationToken);
+    }
+
+    private static string? NormalizeOptional(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    private async Task EnsureNoStudyGroupsAsync(Guid specialtyId, string message, CancellationToken cancellationToken)
+    {
+        bool hasStudyGroups = await dbContext.StudyGroups
+            .AnyAsync(group => group.SpecialtyId == specialtyId, cancellationToken);
+
+        if (hasStudyGroups)
+        {
+            throw new DomainException(message);
+        }
     }
 
     private async Task EnsureDepartmentExistsAsync(Guid departmentId, CancellationToken cancellationToken)

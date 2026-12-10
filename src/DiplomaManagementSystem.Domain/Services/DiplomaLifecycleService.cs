@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -42,7 +43,9 @@ public sealed class DiplomaLifecycleService(
         if (latestTopicVersion?.Status == TopicVersionStatus.Approved)
         {
             _validator.ValidateTopicVersion(diploma, latestTopicVersion);
-            return DiplomaLifecycleStatus.WorkInProgressByStudent;
+            return ReviewerAssignmentRules.IsAssigned(diploma)
+                ? DiplomaLifecycleStatus.WorkInProgressByStudent
+                : DiplomaLifecycleStatus.TopicApproved;
         }
 
         if (latestTopicVersion is not null)

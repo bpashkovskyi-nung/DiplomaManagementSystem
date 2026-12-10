@@ -13,6 +13,10 @@ public sealed class ApplicationUser : IdentityUser<Guid>
 
     public string? ShortDisplayName { get; set; }
 
+    public string? ScientificDegree { get; set; }
+
+    public string? GenitiveDisplayName { get; set; }
+
     public UserKind UserKind { get; set; }
 
     public Guid? StudyGroupId { get; set; }

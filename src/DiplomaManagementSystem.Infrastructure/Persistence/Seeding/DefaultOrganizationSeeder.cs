@@ -55,6 +55,8 @@ internal static class DefaultOrganizationSeeder
                 FullName = employee.FullName,
                 AcademicRank = employee.AcademicRank,
                 ShortDisplayName = employee.ShortDisplayName,
+                ScientificDegree = employee.ScientificDegree,
+                GenitiveDisplayName = employee.GenitiveDisplayName,
                 IsActive = true,
                 CreatedAt = now,
             });

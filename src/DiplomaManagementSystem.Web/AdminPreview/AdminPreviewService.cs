@@ -1,14 +1,19 @@
 using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.Constants;
+using DiplomaManagementSystem.Application.Options;
+
+using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.AdminPreview;
 
-internal sealed class AdminPreviewService : IAdminPreviewService
+internal sealed class AdminPreviewService(IOptions<FeatureFlagsOptions> featureFlags) : IAdminPreviewService
 {
     private const string ModeSessionKey = "AdminPreviewMode";
     private const string ImpersonationSessionKey = "AdminPreviewImpersonatedUserId";
     private const string OperatorSessionKey = "AdminPreviewOperatorUserId";
+
+    private bool MultiTenantEnabled => featureFlags.Value.MultiTenant;
 
     public AdminPreviewMode GetMode(HttpContext httpContext, ClaimsPrincipal? user = null)
     {
@@ -18,13 +23,17 @@ internal sealed class AdminPreviewService : IAdminPreviewService
             return AdminPreviewMode.Admin;
         }
 
+        AdminPreviewMode defaultMode = MultiTenantEnabled
+            ? AdminPreviewMode.SuperAdmin
+            : AdminPreviewMode.Admin;
+
         AdminPreviewMode mode = httpContext.Session.GetInt32(ModeSessionKey) switch
         {
             int value => AdminPreviewModeRules.FromStoredValue(value),
-            _ => AdminPreviewMode.SuperAdmin,
+            _ => defaultMode,
         };
 
-        return mode;
+        return NormalizeForFeatureFlags(mode);
     }
 
     public void SetMode(HttpContext httpContext, AdminPreviewMode mode)
@@ -45,7 +54,7 @@ internal sealed class AdminPreviewService : IAdminPreviewService
             httpContext.Session.SetString(OperatorSessionKey, operatorUserId);
         }
 
-        AdminPreviewMode modeToStore = AdminPreviewModeRules.Normalize(mode);
+        AdminPreviewMode modeToStore = NormalizeForFeatureFlags(AdminPreviewModeRules.Normalize(mode));
 
         AdminPreviewMode previousMode = GetMode(httpContext);
         httpContext.Session.SetInt32(ModeSessionKey, (int)modeToStore);
@@ -147,6 +156,16 @@ internal sealed class AdminPreviewService : IAdminPreviewService
         AdminPreviewMode.Employee => "Викладач",
         _ => mode.ToString(),
     };
+
+    private AdminPreviewMode NormalizeForFeatureFlags(AdminPreviewMode mode)
+    {
+        if (!MultiTenantEnabled && mode == AdminPreviewMode.SuperAdmin)
+        {
+            return AdminPreviewMode.Admin;
+        }
+
+        return mode;
+    }
 
     private static string? GetOperatorUserId(ClaimsPrincipal user) =>
         user.FindFirstValue(AdminPreviewClaimTypes.OriginalUserId)
