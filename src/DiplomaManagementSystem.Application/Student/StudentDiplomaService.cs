@@ -1,5 +1,5 @@
-using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Audit.Contracts;
+using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Employee.Contracts;

@@ -2,7 +2,7 @@
 
 ## Правила
 
-Для запиту на реалізацію чи виправлення головний агент читає [feature-workflow](../.agents/skills/feature-workflow/SKILL.md) і проходить усі етапи автоматично. Робочий цикл починається з GitHub Issue і завершується комітом із посиланням `Refs #N` у вже активній гілці, її push, перевірки CI та підтвердження релізу. Агент не створює і не перемикає гілок, Pull Request чи merge. Вебінтерфейс GitHub у процесі не використовують. Запитання, аудит і аналіз без реалізації не запускають цикл. У dry-run GitHub, Git, файли, середовища, CI та публікації не змінюються.
+Для запиту на реалізацію чи виправлення головний агент читає [feature-workflow](../.agents/skills/feature-workflow/SKILL.md) і проходить усі етапи автоматично. Робочий цикл починається з GitHub Issue і завершується комітом із посиланням `Refs #N` лише в `main`, його push, перевірки CI та підтвердження релізу. Агент не створює і не перемикає гілок, Pull Request чи merge. Якщо активна гілка не `main`, він повертає Blocked, не перемикаючись. Вебінтерфейс GitHub у процесі не використовують. Запитання, аудит і аналіз без реалізації не запускають цикл. У dry-run GitHub, Git, файли, середовища, CI та публікації не змінюються.
 
 Використовуй лише `gpt-6-luna` для оркестратора й усіх спеціалізованих агентів. Перевір доступність моделі та ролі до передачі роботи; не перемикай модель автоматично. Агент читає `.codex/agents/<role>.toml` та тільки призначені навички. Передавай Issue URL і AC, key, branch, commitSha, revision, дозволені шляхи, докази та блокери. Передавати відсутні значення треба як null. Незалежне рев’ю виконується в новому контексті. Лише оркестратор оновлює журнал.
 
@@ -11,17 +11,18 @@
 | Роль | Зусилля | Навички | Результат |
 |---|---|---|---|
 | Головний агент | high | feature-workflow | Журнал, передачі й підсумок |
-| requirements | xhigh | github-issue, github-project | Issue, AC та межі |
-| git-manager | medium | git-branching | Активна гілка, upstream і дозволені шляхи |
+| requirements | xhigh | github-project | AC та межі |
+| issue-manager | high | github-issue | Знайдений або створений Issue через CLI |
+| git-manager | medium | git-branching | `main`, upstream і дозволені шляхи |
 | developer | high | implementation | Реалізація в погоджених файлах |
 | test-developer | high | test-writing | Матриця AC та потрібні тести |
 | code-reviewer | xhigh | code-review | Незалежний висновок для дерева або коміту |
 | qa | xhigh | quality-gate | Локальні перевірки, CI та прогалини |
-| commit-manager | high | github-issue | Коміт лише з явними шляхами та `Refs #N` |
+| commit-manager | high | github-issue | Коміт у `main` після успішного локального gate |
 | deployment | high | deployment, rollback, github-project | Підтверджений реліз або блокер |
 | wiki-publisher | high | wiki-publication | Посилання на оновлені сторінки або рішення про пропуск |
 
-Послідовність — requirements → github-issue → git-manager → developer → test-developer → code-reviewer та qa → commit-manager → перевірка commitSha і `Refs #N` → push активної гілки → CI → deployment → smoke tests → wiki-publisher → закриття Issue → синхронізація Project. Якщо активна гілка відсутня на origin, має неузгоджені зміни або не відповідає цілі релізу, поверни Blocked. Не виконуй stash, reset, clean чи force push. Кожен коміт цього циклу містить trailer `Refs #N`; не використовуй `Fixes` або `Closes`.
+Послідовність — requirements → issue-manager → git-manager → developer → test-developer → code-reviewer та qa → локальний Restore/Build/Format/Tests/coverage gate → commit-manager → перевірка commitSha і `Refs #N` → push `main` → CI → deployment → smoke tests → wiki-publisher → закриття Issue → синхронізація Project. Локальний gate має завершитися успішно до будь-якого git add чи commit. Якщо активна гілка не `main`, `origin/main` відсутня, є неузгоджені зміни або `main` не є ціллю релізу, поверни Blocked. Не виконуй stash, reset, clean чи force push. Кожен коміт цього циклу містить trailer `Refs #N`; не використовуй `Fixes` або `Closes`.
 
 ## Журнал і gates
 
@@ -33,22 +34,25 @@ pwsh -NoProfile -File scripts/workflow-state.ps1 -Key example -DryRun
 
 # Ізольована перевірка переходів і міграції
 pwsh -NoProfile -File scripts/test-workflow-state.ps1
+
+# Обов’язкова локальна перевірка перед комітом
+pwsh -NoProfile -File scripts/run-local-ci.ps1
 ```
 
 Кроки оновлюй через `-Step ID -Status STATUS -Evidence TEXT`. Для `issue-created` передай `-IssueNumber N`; для `current-branch-verified` — `-Branch BRANCH`. Для перевірок ревізії використовуй SHA дерева з `git write-tree` після цільового індексування. Перед кожним повтором одного дефекту збільшуй лічильник через `-Blocker SLUG`; четверта спроба відхиляється. Статуси — Pending, In Progress, Completed, Failed, Blocked і Not Applicable. Останній завжди потребує пояснення.
 
 | Gate | Що має бути підтверджено |
 |---|---|
-| develop | Issue і фактична активна гілка |
-| commit | Issue, гілка, реалізація, review, тести та локальна QA |
+| develop | Issue і активна `main` |
+| commit | Issue, `main`, реалізація, review і успішний локальний gate |
 | push | commitSha, `Refs #N`, незалежний review точного коміту |
 | deploy | push і зелений CI для того самого commitSha |
 | wiki | успішний deployment і smoke tests |
 | done | виконані AC, рішення щодо Wiki, закрите Issue та синхронізований Project |
 
-Кожен Gate викликається з `-Branch BRANCH -IssueNumber N -Revision TREE_SHA`. Для push, deploy, wiki та done передавай також `-CommitSha SHA`. Кожен Gate, крім develop, вимагає актуальний `-Revision`. Ненульовий код блокує наступний етап. Журнал звіряє стан, але не замінює перевірок GitHub, origin, CI чи сайту. Зміна дерева скидає review, тести та похідні підтвердження; зміна commitSha скидає Issue link, незалежний review, push, CI, deployment і наступні етапи.
+Кожен Gate викликається з `-Branch main -IssueNumber N -Revision TREE_SHA`. Для push, deploy, wiki та done передавай також `-CommitSha SHA`. Кожен Gate, крім develop, вимагає актуальний `-Revision`. Перед commit Gate обов’язково виконай `pwsh -NoProfile -File scripts/run-local-ci.ps1`; ненульовий код будь-якого етапу блокує коміт. Журнал звіряє стан, але не замінює перевірок GitHub, origin, CI чи сайту. Зміна дерева скидає review, тести та похідні підтвердження; зміна commitSha скидає Issue link, незалежний review, push, CI, deployment і наступні етапи.
 
-CI запускається на push у будь-яку гілку та на Pull Request до main/master. Агентський цикл використовує тільки push-перевірку commitSha. За недоступного або неповного CI робота лишається Blocked. Розгортай тільки commitSha, який є на origin і пройшов CI. Якщо активна гілка не є підтвердженою deployment-ціллю, не обходь це через PR чи нову гілку — поверни Blocked.
+CI запускається на push у будь-яку гілку та на Pull Request до main/master. Агентський цикл змінює та пушить лише `main` і перевіряє CI для того самого commitSha. За недоступного або неповного CI робота лишається Blocked. Розгортай лише commitSha з `origin/main`, який пройшов CI. Якщо активна гілка не `main` або `main` не є підтвердженою deployment-ціллю, поверни Blocked без перемикання.
 
 ## Міграція журналу
 

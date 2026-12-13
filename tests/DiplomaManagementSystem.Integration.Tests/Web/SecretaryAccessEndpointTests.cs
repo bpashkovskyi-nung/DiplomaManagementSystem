@@ -32,9 +32,13 @@ public sealed class SecretaryAccessEndpointTests(PostgreSqlFixture fixture)
         HttpResponseMessage response = await client.GetAsync("/Secretary/Dashboard");
 
         Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Secretary/Diplomas", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+        HttpResponseMessage diplomas = await client.GetAsync(response.Headers.Location);
+        Assert.Equal(HttpStatusCode.Redirect, diplomas.StatusCode);
         Assert.Contains(
             "/Secretary/Session",
-            response.Headers.Location?.ToString(),
+            diplomas.Headers.Location?.ToString(),
             StringComparison.OrdinalIgnoreCase);
     }
 }

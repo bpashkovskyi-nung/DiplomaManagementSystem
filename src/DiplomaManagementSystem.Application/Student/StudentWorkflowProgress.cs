@@ -328,11 +328,11 @@ public static class StudentWorkflowProgressBuilder
             6 => diploma.AwaitingAdmissionCorrection
                 ? "Завантажте виправлену роботу. Після цього рецензент перевірить її знову."
                 : diploma.ReviewAssignmentStatus switch
-            {
-                ReviewAssignmentStatus.Assigned => "Рецензент готує відгук.",
-                ReviewAssignmentStatus.Completed => null,
-                _ => "Секретар ДЕК призначить рецензента після затвердження теми.",
-            },
+                {
+                    ReviewAssignmentStatus.Assigned => "Рецензент готує відгук.",
+                    ReviewAssignmentStatus.Completed => null,
+                    _ => "Секретар ДЕК призначить рецензента після затвердження теми.",
+                },
             7 => diploma.LifecycleStatus == DiplomaLifecycleStatus.ReadyForAdmission
                 ? "Усі умови виконано — секретар ДЕК оформить допуск до захисту."
                 : "Після виконання всіх перевірок секретар ДЕК допустить вас до захисту.",
@@ -388,12 +388,12 @@ public static class StudentWorkflowProgressBuilder
             6 => diploma.AwaitingAdmissionCorrection
                 ? "Студент має завантажити виправлену роботу, після чого рецензент перевірить її знову."
                 : diploma.ReviewAssignmentStatus switch
-            {
-                ReviewAssignmentStatus.Assigned => "Рецензент готує відгук.",
-                ReviewAssignmentStatus.Completed => null,
-                _ when sessionActive => "Призначте рецензента після затвердження теми.",
-                _ => "Призначте рецензента після затвердження теми.",
-            },
+                {
+                    ReviewAssignmentStatus.Assigned => "Рецензент готує відгук.",
+                    ReviewAssignmentStatus.Completed => null,
+                    _ when sessionActive => "Призначте рецензента після затвердження теми.",
+                    _ => "Призначте рецензента після затвердження теми.",
+                },
             7 => diploma.LifecycleStatus == DiplomaLifecycleStatus.ReadyForAdmission
                 ? "Оформіть допуск до захисту (форма нижче)."
                 : "Після виконання всіх перевірок оформіть допуск студента.",

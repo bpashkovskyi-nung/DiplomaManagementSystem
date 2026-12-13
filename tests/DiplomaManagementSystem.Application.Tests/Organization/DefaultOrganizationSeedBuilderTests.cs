@@ -37,7 +37,12 @@ public sealed class DefaultOrganizationSeedBuilderTests
     [Fact]
     public void FromOptions_UsesFallbackNamesWhenOrganizationOptionsEmpty()
     {
-        OrganizationOptions options = new();
+        OrganizationOptions options = new()
+        {
+            FacultyName = string.Empty,
+            DepartmentName = string.Empty,
+            SpecialtyName = string.Empty,
+        };
 
         (Faculty faculty, Department department, Specialty specialty) = DefaultOrganizationSeedBuilder.FromOptions(
             options,

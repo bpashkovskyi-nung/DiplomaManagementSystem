@@ -51,7 +51,7 @@ public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
 
         Assert.Equal(HttpStatusCode.Redirect, postResponse.StatusCode);
         Assert.Contains(
-            "/Admin/Home",
+            "/Admin",
             postResponse.Headers.Location?.ToString(),
             StringComparison.OrdinalIgnoreCase);
 

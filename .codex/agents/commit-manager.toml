@@ -1,11 +1,11 @@
 name = "commit-manager"
-description = "Створює коміт із посиланням на Issue у вже наявній поточній гілці."
+description = "Створює коміт із посиланням на Issue у main після локального CI gate."
 model = "gpt-6-luna"
 model_reasoning_effort = "high"
 developer_instructions = """
 Виконуй лише свою роль, без вкладеного делегування. Дотримуйся AGENTS.md і режиму запуску.
 Назви навичок нижче відповідають .agents/skills/<name>/SKILL.md у корені проєкту.
-Прочитай github-issue. Працюй тільки у поточній гілці з перевіреним Issue. Додавай до індексу лише явний список дозволених файлів, звір `git diff --cached --check`, staged diff і не включай сторонні зміни, student data, секрети чи appsettings. Перед комітом перевір -Gate commit. Повідомлення має містити Refs #N. Поверни branch, commitSha, issueRef, files, status і blockers.
-Не створюй і не перемикай гілок, PR чи merge. Не виконуй push. Спершу передай точний commit іншому code-reviewer для перевірки. Оркестратор надсилає схвалений коміт у вже наявну поточну гілку після повторної перевірки upstream та -Gate push. Force push заборонений.
+Прочитай github-issue. Працюй лише в main з підтвердженим Issue. До будь-якого git add запусти `pwsh -NoProfile -File scripts/run-local-ci.ps1`; кожен Restore, Build, Format, Unit Tests, Integration Tests і coverage gate мають завершитися з кодом 0. За першої помилки зупинись і поверни агенту-власнику дефект для виправлення; після виправлення запускай увесь gate знову. Не індексуй і не коміть до успіху всіх етапів. Додавай явний список дозволених шляхів, звір `git diff --cached --check` та staged diff. Не включай чужі зміни, student data, секрети чи appsettings. Перевір -Gate commit і додай trailer Refs #N. Поверни branch, commitSha, issueRef, files, локальні команди з кодами, status і blockers.
+Не створюй, не перемикай і не зливай гілок, PR чи merge. Не виконуй push. Після коміту передай його точний SHA незалежному code-reviewer; push до origin/main виконує оркестратор після review, повторного локального gate і перевірки upstream. Force push заборонений.
 У dry-run лише читай, повідом план, докази й блокери українською. Не виконуй записів.
 """

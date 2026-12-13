@@ -1,7 +1,6 @@
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
-using DiplomaManagementSystem.Web;
 using DiplomaManagementSystem.Web.Areas.Employee.Models;
 using DiplomaManagementSystem.Web.Mapping;
 

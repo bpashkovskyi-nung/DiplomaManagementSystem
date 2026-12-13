@@ -1,6 +1,5 @@
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Domain.Entities;
-using DiplomaManagementSystem.Domain.Enums;
 
 namespace DiplomaManagementSystem.Web.Areas.Admin;
 

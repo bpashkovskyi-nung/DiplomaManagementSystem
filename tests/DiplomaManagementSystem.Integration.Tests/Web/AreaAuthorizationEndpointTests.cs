@@ -45,6 +45,10 @@ public sealed class AreaAuthorizationEndpointTests(PostgreSqlFixture fixture)
         HttpResponseMessage response = await client.GetAsync("/Secretary/Dashboard");
 
         Assert.Equal(System.Net.HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Secretary/Session", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("/Secretary/Diplomas", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+        HttpResponseMessage diplomas = await client.GetAsync(response.Headers.Location);
+        Assert.Equal(System.Net.HttpStatusCode.Redirect, diplomas.StatusCode);
+        Assert.Contains("/Secretary/Session", diplomas.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 }

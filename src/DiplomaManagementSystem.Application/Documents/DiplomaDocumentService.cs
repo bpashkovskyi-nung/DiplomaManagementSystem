@@ -1,10 +1,10 @@
-using DiplomaManagementSystem.Application.Common.Contracts;
-using DiplomaManagementSystem.Application.Notifications;
-using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Audit.Contracts;
+using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Identity;
+using DiplomaManagementSystem.Application.Notifications;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;

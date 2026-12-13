@@ -96,11 +96,13 @@ internal sealed class DiplomaWorkflowSaveChangesInterceptor(
 
     private static Guid? GetEntityId(EntityEntry entry)
     {
-        IProperty? key = entry.Metadata.FindPrimaryKey()?.Properties.SingleOrDefault();
-        if (key is null)
+        IReadOnlyList<IProperty>? keyProperties = entry.Metadata.FindPrimaryKey()?.Properties;
+        if (keyProperties is not { Count: 1 })
         {
             return null;
         }
+
+        IProperty key = keyProperties[0];
 
         object? value = entry.State == EntityState.Deleted
             ? entry.Property(key.Name).OriginalValue

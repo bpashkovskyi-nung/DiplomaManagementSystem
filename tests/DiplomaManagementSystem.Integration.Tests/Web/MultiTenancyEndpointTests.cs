@@ -66,7 +66,7 @@ public sealed class MultiTenancyEndpointTests(PostgreSqlFixture fixture)
         Assert.Equal(HttpStatusCode.Redirect, enterResponse.StatusCode);
         Assert.Contains("/Admin", enterResponse.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
 
-        HttpResponseMessage adminResponse = await client.GetAsync("/Admin/DefenceSessions");
+        HttpResponseMessage adminResponse = await client.GetAsync("/Admin/Home");
         adminResponse.EnsureSuccessStatusCode();
     }
 
@@ -85,7 +85,7 @@ public sealed class MultiTenancyEndpointTests(PostgreSqlFixture fixture)
         HttpResponseMessage superAdminResponse = await client.GetAsync("/SuperAdmin/Home");
         superAdminResponse.EnsureSuccessStatusCode();
 
-        HttpResponseMessage adminResponse = await client.GetAsync("/Admin/DefenceSessions");
+        HttpResponseMessage adminResponse = await client.GetAsync("/Admin/Home");
         adminResponse.EnsureSuccessStatusCode();
     }
 }

@@ -82,6 +82,8 @@ public sealed class DepartmentContextServiceTests
             SelectedDepartmentCookieName = "dms.dept",
             DepartmentCookieExpirationDays = 30,
         }));
+        services.AddSingleton<IOptions<FeatureFlagsOptions>>(Options.Create(new FeatureFlagsOptions { MultiTenant = true }));
+        services.AddSingleton<IOptions<OrganizationOptions>>(Options.Create(new OrganizationOptions()));
         services.AddScoped<IDepartmentSessionService, DepartmentSessionService>();
         services.AddScoped<IDepartmentContextService, DepartmentContextService>();
 

@@ -76,7 +76,7 @@ internal sealed class EmployeeWorkloadLimitService(IEmployeeWorkloadLimitQueries
         Guid studyGroupId = await RequireStudyGroupIdAsync(diplomaId, cancellationToken);
 
         int? limit = await queries.GetReviewerLimitAsync(studyGroupId, reviewerId, cancellationToken);
-        if (!limit.HasValue || limit.Value <= 0)
+        if (!limit.HasValue)
         {
             throw new DomainException(EmployeeWorkloadLimitMessages.ReviewerLimitNotSet);
         }

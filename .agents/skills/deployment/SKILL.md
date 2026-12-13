@@ -1,9 +1,9 @@
 ---
 name: deployment
-description: Розгортає конкретний перевірений commit поточної цільової гілки через чинний CD або IIS Web Deploy та підтверджує працездатність.
+description: Розгортає конкретний перевірений commit із main через чинний CD або IIS Web Deploy та підтверджує працездатність.
 ---
 
-Вхід — Issue, поточна гілка, commitSha, AC, ціль, стан попереднього релізу. Перевір `git fetch origin`, `git rev-parse origin/BRANCH`, `gh run list --commit COMMIT_SHA`, `gh api repos/bpashkovskyi-nung/DiplomaManagementSystem/deployments?sha=COMMIT_SHA`, environments і штатні журнали. Переконайся, що віддалена гілка містить цей commit, CI успішний саме для нього, а паралельного релізу немає. Не перемикай гілки й не розгортай старіший commit. Якщо CD уже запущено, відстежуй його. За відсутності певності спочатку звір повторно. Перевір staging перед production, коли його передбачено.
+Вхід — Issue, гілка `main`, commitSha, AC, ціль, стан попереднього релізу. Переконайся, що активна гілка і upstream — `main` та `origin/main`, потім перевір `git fetch origin main`, `git rev-parse origin/main`, `gh run list --commit COMMIT_SHA`, `gh api repos/bpashkovskyi-nung/DiplomaManagementSystem/deployments?sha=COMMIT_SHA`, environments і штатні журнали. Переконайся, що origin/main містить цей commit, CI успішний саме для нього, а паралельного релізу немає. Не перемикай гілки й не розгортай старіший commit. Якщо CD уже запущено, відстежуй його. За відсутності певності спочатку звір повторно. Перевір staging перед production, коли його передбачено.
 
 Для ручного IIS працюй із наявного worktree, попередньо звір commitSha та індексуй лише погоджені шляхи. Візьми затверджений профіль `diploma.ksm.if.ua - Web Deploy` і належну конфігурацію середовища лише з авторизованого сховища. Вони не входять у Git. Звір IIS site, endpoint, режим backup, перелік файлів і вплив на серверні налаштування. Не публікуй локальний appsettings.json або секрети. Переконайся, що є план відновлення. Лише для підтвердженої цілі та авторизації виконай штатну публікацію через Visual Studio або наведеною командою.
 ```powershell

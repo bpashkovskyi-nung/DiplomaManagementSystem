@@ -6,8 +6,8 @@ using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
 using DiplomaManagementSystem.Web.Areas.Employee.Models;
-using DiplomaManagementSystem.Web.Areas.Student.Models;
 using DiplomaManagementSystem.Web.Areas.Secretary.Models;
+using DiplomaManagementSystem.Web.Areas.Student.Models;
 using DiplomaManagementSystem.Web.Mapping;
 
 using FluentValidation;

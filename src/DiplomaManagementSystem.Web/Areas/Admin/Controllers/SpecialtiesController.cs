@@ -4,7 +4,6 @@ using DiplomaManagementSystem.Application.SuperAdmin.Specialties.Contracts;
 using DiplomaManagementSystem.Application.SuperAdmin.Specialties.Dtos;
 using DiplomaManagementSystem.Domain.Exceptions;
 using DiplomaManagementSystem.Web.Areas.Admin.Models;
-using DiplomaManagementSystem.Web.Extensions;
 
 using Microsoft.AspNetCore.Mvc;
 

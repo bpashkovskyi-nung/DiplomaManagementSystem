@@ -24,6 +24,7 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
             {
                 ["ConnectionStrings:DefaultConnection"] = connectionString,
                 ["Bootstrap:AdminEmail"] = string.Empty,
+                ["Features:MultiTenant"] = "true",
                 ["Authentication:Google:ClientId"] = "integration-test-client-id",
                 ["Authentication:Google:ClientSecret"] = "integration-test-client-secret",
                 ["FileStorage:Provider"] = "Local",

@@ -1,7 +1,7 @@
-using DiplomaManagementSystem.Application.Admin.AnnualRoles;
-using DiplomaManagementSystem.Application.Admin.AnnualRoles.Contracts;
 using DiplomaManagementSystem.Application.Admin.ActivityLog;
 using DiplomaManagementSystem.Application.Admin.ActivityLog.Contracts;
+using DiplomaManagementSystem.Application.Admin.AnnualRoles;
+using DiplomaManagementSystem.Application.Admin.AnnualRoles.Contracts;
 using DiplomaManagementSystem.Application.Admin.DefenceSessions;
 using DiplomaManagementSystem.Application.Admin.DefenceSessions.Contracts;
 using DiplomaManagementSystem.Application.Admin.Employees;

@@ -118,6 +118,8 @@ public sealed class WorkReadinessServiceTests
         Diploma diploma = new()
         {
             LifecycleStatus = DiplomaLifecycleStatus.WorkInProgressByStudent,
+            ReviewerId = Guid.NewGuid(),
+            ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned,
         };
 
         DiplomaTopicVersion topic = new()

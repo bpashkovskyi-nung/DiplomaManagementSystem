@@ -1,9 +1,8 @@
+using System.Net;
+
 using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Application.Storage.Contracts;
-
-using System.Net;
-
 using DiplomaManagementSystem.Domain.Exceptions;
 
 using Google;

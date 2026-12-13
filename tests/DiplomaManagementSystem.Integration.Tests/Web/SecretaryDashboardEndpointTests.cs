@@ -20,8 +20,12 @@ public sealed class SecretaryDashboardEndpointTests(PostgreSqlFixture fixture)
 
         HttpResponseMessage response = await client.GetAsync("/Secretary/Dashboard");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string html = await response.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Secretary/Diplomas", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+        HttpResponseMessage dashboard = await client.GetAsync(response.Headers.Location);
+        Assert.Equal(HttpStatusCode.OK, dashboard.StatusCode);
+        string html = await dashboard.Content.ReadAsStringAsync();
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Фільтр");
         Assert.Contains("2026", html, StringComparison.Ordinal);
     }

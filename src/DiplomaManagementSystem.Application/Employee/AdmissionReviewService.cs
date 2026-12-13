@@ -1,6 +1,6 @@
+using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Authorization;
 using DiplomaManagementSystem.Application.Authorization.Contracts;
-using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Documents;
 using DiplomaManagementSystem.Application.Documents.Contracts;

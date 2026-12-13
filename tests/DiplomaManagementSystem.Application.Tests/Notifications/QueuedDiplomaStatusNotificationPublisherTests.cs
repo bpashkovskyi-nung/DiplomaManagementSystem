@@ -1,8 +1,6 @@
 using DiplomaManagementSystem.Application.Notifications;
 using DiplomaManagementSystem.Application.Options;
 
-using Microsoft.Extensions.Options;
-
 namespace DiplomaManagementSystem.Application.Tests.Notifications;
 
 public sealed class QueuedDiplomaStatusNotificationPublisherTests

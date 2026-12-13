@@ -1,6 +1,6 @@
 using DiplomaManagementSystem.Application.Documents.Contracts;
-using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
+using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;

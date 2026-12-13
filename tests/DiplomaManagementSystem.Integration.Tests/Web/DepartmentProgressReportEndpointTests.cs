@@ -72,7 +72,7 @@ public sealed class DepartmentProgressReportEndpointTests(PostgreSqlFixture fixt
         await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
         HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.SupervisorId);
 
-        HttpResponseMessage response = await client.GetAsync($"/Employee/Reports/Diplomas?sessionId={scenario.SessionId}");
+        HttpResponseMessage response = await client.GetAsync($"/Employee/Diplomas?sessionId={scenario.SessionId}");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         string html = await response.Content.ReadAsStringAsync();
