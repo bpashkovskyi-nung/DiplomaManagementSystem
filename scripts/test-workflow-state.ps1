@@ -45,7 +45,7 @@ function Invoke-Workflow([string[]] $Arguments, [switch] $AllowFailure) {
     if (-not $AllowFailure -and $exitCode -ne 0) {
         throw "workflow-state.ps1 завершився з кодом $exitCode для аргументів [$($Arguments -join ' ') ]`n$text`n$stderr"
     }
-    [pscustomobject]@{ ExitCode = $exitCode; Text = $text }
+    [pscustomobject]@{ ExitCode = $exitCode; Text = $text; Error = $stderr }
 }
 
 function Read-JsonOutput([string] $Text) {
@@ -71,6 +71,24 @@ function Set-Step([string] $Key, [string] $Id, [string] $State, [string] $Proof,
         -not (Read-State $Key).revision) {
         throw "Revision не зберігся після кроку $Id. Передані аргументи: $($arguments -join ' ')"
     }
+}
+
+function Initialize-PushedCiState([string] $Key, [string] $CommitSha) {
+    $initialize = Invoke-Workflow @('-Key', $Key)
+    [void](Read-JsonOutput $initialize.Text)
+    Set-Step $Key 'issue-created' 'Completed' 'https://github.com/example/repo/issues/42' @('-IssueNumber', "$issueNumber")
+    Set-Step $Key 'issue-added-to-project' 'Completed' 'Issue додано до Project у тестовому fixture'
+    Set-Step $Key 'current-branch-verified' 'Completed' "Активна гілка $branch підтверджена" @('-Branch', $branch)
+    Set-Step $Key 'implementation-completed' 'Completed' 'Виконані критерії Issue'
+    Set-Step $Key 'code-review-passed' 'Completed' 'Зміни перевірені' @('-Revision', $revisionA)
+    Set-Step $Key 'unit-tests-written' 'Not Applicable' 'Для цих змін окремі unit tests недоречні' @('-Revision', $revisionA)
+    Set-Step $Key 'integration-tests-written' 'Not Applicable' 'Для цих змін окремі integration tests недоречні' @('-Revision', $revisionA)
+    Set-Step $Key 'tests-executed' 'Completed' 'Локальні перевірки успішні' @('-Revision', $revisionA)
+    Set-Step $Key 'commit-created' 'Completed' $CommitSha @('-Revision', $revisionA, '-CommitSha', $CommitSha)
+    Set-Step $Key 'issue-linked-to-commit' 'Completed' 'commit message містить Refs #42' @('-CommitSha', $CommitSha)
+    Set-Step $Key 'independent-review-completed' 'Completed' 'Перевірено точний commitSha' @('-CommitSha', $CommitSha)
+    Set-Step $Key 'push-completed' 'Completed' 'Commit знайдено в origin' @('-CommitSha', $CommitSha)
+    Set-Step $Key 'ci-passed' 'Completed' 'CI успішний саме для commitSha' @('-CommitSha', $CommitSha)
 }
 
 try {
@@ -114,7 +132,9 @@ try {
     $missingEvidence = Invoke-Workflow @('-Key', $key, '-Step', 'implementation-completed', '-Status', 'Completed') -AllowFailure
     Assert ($missingEvidence.ExitCode -ne 0) 'завершення без evidence відхиляється'
     Set-Step $key 'issue-created' 'Completed' 'https://github.com/example/repo/issues/42' @('-IssueNumber', "$issueNumber")
-    Set-Step $key 'issue-added-to-project' 'Not Applicable' 'Project поки недоступний у CLI'
+    $projectPermissionMisclassifiedOnAdd = Invoke-Workflow @('-Key', $key, '-Step', 'issue-added-to-project', '-Status', 'Not Applicable', '-Evidence', 'Project недоступний через відсутність read:project scope') -AllowFailure
+    Assert ($projectPermissionMisclassifiedOnAdd.ExitCode -ne 0 -and $projectPermissionMisclassifiedOnAdd.Error -match 'Брак прав або scope — Blocked') 'відсутність дозволу не можна маскувати як Not Applicable під час додавання Issue до Project'
+    Set-Step $key 'issue-added-to-project' 'Completed' 'Issue додано до Project у тестовому fixture'
     Set-Step $key 'current-branch-verified' 'Completed' "Активна гілка $branch підтверджена" @('-Branch', $branch)
 
     $developGate = Invoke-Workflow @('-Key', $key, '-Gate', 'develop', '-Branch', $branch, '-IssueNumber', "$issueNumber")
@@ -125,6 +145,9 @@ try {
     Set-Step $key 'unit-tests-written' 'Not Applicable' 'Для цих змін окремі unit tests недоречні' @('-Revision', $revisionA)
     Set-Step $key 'integration-tests-written' 'Not Applicable' 'Для цих змін окремі integration tests недоречні' @('-Revision', $revisionA)
     Set-Step $key 'tests-executed' 'Completed' 'Перевірки workflow виконані' @('-Revision', $revisionA)
+
+    $preCommitDeploymentNa = Invoke-Workflow @('-Key', $key, '-Step', 'deployment-completed', '-Status', 'Not Applicable', '-Evidence', 'No production runtime/publish artifact impact: pre-commit fixture') -AllowFailure
+    Assert ($preCommitDeploymentNa.ExitCode -ne 0 -and $preCommitDeploymentNa.Error -match 'спершу зафіксуй перевірений commitSha') 'Deployment Not Applicable до commit відхиляється'
 
     $commitGateArgs = @('-Key', $key, '-Gate', 'commit', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA)
     $commitGate = Invoke-Workflow $commitGateArgs
@@ -161,10 +184,87 @@ try {
     Assert ((Read-JsonOutput $wikiGate.Text).ready -eq $true) 'Gate wiki вимагає deployment і smoke tests'
     Set-Step $key 'wiki-updated' 'Not Applicable' 'Інструкції та Roadmap не змінюються' @('-CommitSha', $commitA)
     Set-Step $key 'issue-closed' 'Completed' 'AC завершені, Issue закрито' @('-CommitSha', $commitA)
-    Set-Step $key 'github-project-updated' 'Not Applicable' 'Project недоступний для синхронізації' @('-CommitSha', $commitA)
+    Set-Step $key 'github-project-updated' 'Not Applicable' 'Project unavailable (not permission): endpoint фактично недоступний у тестовому середовищі, підтверджено fixture.' @('-CommitSha', $commitA)
     $doneGateArgs = @('-Key', $key, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA)
     $doneGate = Invoke-Workflow $doneGateArgs
     Assert ((Read-JsonOutput $doneGate.Text).ready -eq $true) 'Gate done приймає обґрунтовані Not Applicable'
+
+    $invalidProjectKey = 'invalid-project-na'
+    $invalidProjectState = Read-State $key | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
+    $invalidProjectState.key = $invalidProjectKey
+    $invalidProjectStep = $invalidProjectState.steps | Where-Object id -eq 'issue-added-to-project'
+    $invalidProjectStep.status = 'Not Applicable'
+    $invalidProjectStep.evidence = 'Project недоступний через відсутність read:project scope'
+    $invalidProjectPath = Join-Path $script:stateDirectory "$invalidProjectKey.json"
+    [IO.File]::WriteAllText($invalidProjectPath, (ConvertTo-Json -InputObject $invalidProjectState -Depth 12), [Text.UTF8Encoding]::new($false))
+    $doneWithPersistedInvalidProject = Invoke-Workflow @('-Key', $invalidProjectKey, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA) -AllowFailure
+    Assert ($doneWithPersistedInvalidProject.ExitCode -ne 0 -and $doneWithPersistedInvalidProject.Error -match 'Відсутність прав або scope має статус Blocked') 'Gate done повторно перевіряє persisted Project N/A evidence і блокує маскування відсутніх прав'
+
+    $naKey = 'no-production-impact-release'
+    Initialize-PushedCiState $naKey $commitB
+    $deploymentNaNoSha = Invoke-Workflow @('-Key', $naKey, '-Step', 'deployment-completed', '-Status', 'Not Applicable', '-Evidence', 'No production runtime/publish artifact impact: fixture without commitSha') -AllowFailure
+    Assert ($deploymentNaNoSha.ExitCode -ne 0 -and $deploymentNaNoSha.Error -match 'передай актуальний -CommitSha') 'Deployment Not Applicable без актуального -CommitSha відхиляється'
+    $smokeNaNoSha = Invoke-Workflow @('-Key', $naKey, '-Step', 'smoke-tests-passed', '-Status', 'Not Applicable', '-Evidence', 'No production runtime/publish artifact impact: fixture without commitSha') -AllowFailure
+    Assert ($smokeNaNoSha.ExitCode -ne 0 -and $smokeNaNoSha.Error -match 'передай актуальний -CommitSha') 'Smoke Not Applicable без актуального -CommitSha відхиляється'
+    $wikiNaNoSha = Invoke-Workflow @('-Key', $naKey, '-Step', 'wiki-updated', '-Status', 'Not Applicable', '-Evidence', 'Wiki без змін у fixture') -AllowFailure
+    Assert ($wikiNaNoSha.ExitCode -ne 0 -and $wikiNaNoSha.Error -match 'передай актуальний -CommitSha') 'Wiki Not Applicable без актуального -CommitSha відхиляється'
+    $ciMissing = Invoke-Workflow @('-Key', $naKey, '-Step', 'ci-passed', '-Status', 'Pending', '-Evidence', 'Очікує CI', '-CommitSha', $commitB)
+    [void](Read-JsonOutput $ciMissing.Text)
+    $closeWithoutCi = Invoke-Workflow @('-Key', $naKey, '-Step', 'issue-closed', '-Status', 'Completed', '-Evidence', 'Issue закрито', '-CommitSha', $commitB) -AllowFailure
+    Assert ($closeWithoutCi.ExitCode -ne 0 -and $closeWithoutCi.Error -match 'зеленого CI') 'Issue не закривається без успішного CI'
+    Set-Step $naKey 'ci-passed' 'Completed' 'CI успішний саме для commitSha' @('-CommitSha', $commitB)
+    $closeWithoutPair = Invoke-Workflow @('-Key', $naKey, '-Step', 'issue-closed', '-Status', 'Completed', '-Evidence', 'Issue закрито', '-CommitSha', $commitB) -AllowFailure
+    Assert ($closeWithoutPair.ExitCode -ne 0 -and $closeWithoutPair.Error -match 'узгоджена пара deployment/smoke') 'Issue не закривається без валідної пари deployment/smoke'
+
+    $deploymentNaEvidence = 'No production runtime/publish artifact impact: зміни стосуються лише workflow-state та документації; production artifact не змінюється.'
+    $smokeNaEvidence = 'No production runtime/publish artifact impact: немає нового deployable artifact чи runtime для smoke перевірки.'
+    Set-Step $naKey 'deployment-completed' 'Not Applicable' $deploymentNaEvidence @('-CommitSha', $commitB)
+    $missingNaEvidence = Invoke-Workflow @('-Key', $naKey, '-Step', 'smoke-tests-passed', '-Status', 'Not Applicable', '-CommitSha', $commitB) -AllowFailure
+    Assert ($missingNaEvidence.ExitCode -ne 0 -and $missingNaEvidence.Error -match 'потрібно вказати -Evidence') 'Not Applicable без evidence відхиляється'
+    Set-Step $naKey 'smoke-tests-passed' 'Not Applicable' 'Без префікса evidence' @('-CommitSha', $commitB)
+    $invalidNaPair = Invoke-Workflow @('-Key', $naKey, '-Gate', 'wiki', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitB) -AllowFailure
+    Assert ($invalidNaPair.ExitCode -ne 0 -and $invalidNaPair.Error -match 'evidence кожного має починатися') 'пара N/A без потрібного evidence блокує Gate wiki'
+    $wikiWithoutValidPair = Invoke-Workflow @('-Key', $naKey, '-Step', 'wiki-updated', '-Status', 'Not Applicable', '-Evidence', 'Wiki не потребує оновлення', '-CommitSha', $commitB) -AllowFailure
+    Assert ($wikiWithoutValidPair.ExitCode -ne 0 -and $wikiWithoutValidPair.Error -match 'evidence кожного має починатися') 'Wiki-рішення не записується з невалідною N/A парою'
+    Set-Step $naKey 'smoke-tests-passed' 'Not Applicable' $smokeNaEvidence @('-CommitSha', $commitB)
+    $wikiGateNa = Invoke-Workflow @('-Key', $naKey, '-Gate', 'wiki', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitB)
+    Assert ((Read-JsonOutput $wikiGateNa.Text).ready -eq $true) 'Gate wiki приймає обґрунтовану N/A пару deployment/smoke'
+    $closeWithoutWiki = Invoke-Workflow @('-Key', $naKey, '-Step', 'issue-closed', '-Status', 'Completed', '-Evidence', 'Issue закрито', '-CommitSha', $commitB) -AllowFailure
+    Assert ($closeWithoutWiki.ExitCode -ne 0 -and $closeWithoutWiki.Error -match 'рішення щодо Wiki') 'Issue не закривається без рішення щодо Wiki'
+    Set-Step $naKey 'wiki-updated' 'Not Applicable' 'Зміни не вимагають оновлення Wiki' @('-CommitSha', $commitB)
+    Set-Step $naKey 'implementation-completed' 'Pending' 'Критерії приймання ще не підтверджено'
+    $closeBeforeAcceptance = Invoke-Workflow @('-Key', $naKey, '-Step', 'issue-closed', '-Status', 'Completed', '-Evidence', 'Issue закрито', '-CommitSha', $commitB) -AllowFailure
+    Assert ($closeBeforeAcceptance.ExitCode -ne 0 -and $closeBeforeAcceptance.Error -match 'виконання критеріїв приймання') 'Issue не закривається, поки критерії приймання Pending'
+    Set-Step $naKey 'implementation-completed' 'Completed' 'Критерії приймання Issue виконані й підтверджені'
+    Set-Step $naKey 'issue-closed' 'Completed' 'AC, CI, release assessment та Wiki-рішення підтверджені; Issue закрито' @('-CommitSha', $commitB)
+    $projectPermissionMisclassified = Invoke-Workflow @('-Key', $naKey, '-Step', 'github-project-updated', '-Status', 'Not Applicable', '-Evidence', 'Project недоступний через відсутність read:project scope', '-CommitSha', $commitB) -AllowFailure
+    Assert ($projectPermissionMisclassified.ExitCode -ne 0 -and $projectPermissionMisclassified.Error -match 'Брак прав або scope — Blocked') 'відсутність дозволу на Project не можна класифікувати як Not Applicable'
+    Set-Step $naKey 'github-project-updated' 'Blocked' 'Немає scope read:project у GitHub CLI' @('-CommitSha', $commitB)
+    $doneBlockedProject = Invoke-Workflow @('-Key', $naKey, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitB) -AllowFailure
+    Assert ($doneBlockedProject.ExitCode -ne 0 -and $doneBlockedProject.Error -match 'github-project-updated') 'Gate done залишається заблокованим, доки синхронізація Project має статус Blocked'
+    Set-Step $naKey 'github-project-updated' 'Not Applicable' 'Project unavailable (not permission): Project API не доступний у цьому середовищі, підтверджено помилкою endpoint.' @('-CommitSha', $commitB)
+    $doneNa = Invoke-Workflow @('-Key', $naKey, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitB)
+    Assert ((Read-JsonOutput $doneNa.Text).ready -eq $true) 'Gate done приймає валідну N/A пару та Project N/A з фактичним evidence'
+
+    $mixedKey = 'mixed-deployment-smoke'
+    Initialize-PushedCiState $mixedKey $commitA
+    Set-Step $mixedKey 'deployment-completed' 'Completed' 'Artifact розгорнуто для commitSha' @('-CommitSha', $commitA)
+    Set-Step $mixedKey 'smoke-tests-passed' 'Not Applicable' $smokeNaEvidence @('-CommitSha', $commitA)
+    $mixedWikiGate = Invoke-Workflow @('-Key', $mixedKey, '-Gate', 'wiki', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA) -AllowFailure
+    Assert ($mixedWikiGate.ExitCode -ne 0 -and $mixedWikiGate.Error -match 'deployment=Completed, smoke=Not Applicable') 'змішана пара Completed/Not Applicable блокує Gate wiki'
+    $mixedWikiStep = Invoke-Workflow @('-Key', $mixedKey, '-Step', 'wiki-updated', '-Status', 'Not Applicable', '-Evidence', 'Wiki без змін', '-CommitSha', $commitA) -AllowFailure
+    Assert ($mixedWikiStep.ExitCode -ne 0 -and $mixedWikiStep.Error -match 'deployment=Completed, smoke=Not Applicable') 'змішана пара блокує запис рішення Wiki'
+    $mixedDoneGate = Invoke-Workflow @('-Key', $mixedKey, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA) -AllowFailure
+    Assert ($mixedDoneGate.ExitCode -ne 0 -and $mixedDoneGate.Error -match 'deployment=Completed, smoke=Not Applicable') 'змішана пара блокує Gate done'
+    $closeMixedPair = Invoke-Workflow @('-Key', $mixedKey, '-Step', 'issue-closed', '-Status', 'Completed', '-Evidence', 'Issue закрито', '-CommitSha', $commitA) -AllowFailure
+    Assert ($closeMixedPair.ExitCode -ne 0 -and $closeMixedPair.Error -match 'узгоджена пара deployment/smoke') 'Issue не закривається зі змішаною deployment/smoke парою'
+
+    $mixedReverseKey = 'mixed-smoke-deployment'
+    Initialize-PushedCiState $mixedReverseKey $commitB
+    Set-Step $mixedReverseKey 'deployment-completed' 'Not Applicable' $deploymentNaEvidence @('-CommitSha', $commitB)
+    Set-Step $mixedReverseKey 'smoke-tests-passed' 'Completed' 'Smoke перевірка production успішна' @('-CommitSha', $commitB)
+    $mixedReverseGate = Invoke-Workflow @('-Key', $mixedReverseKey, '-Gate', 'wiki', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitB) -AllowFailure
+    Assert ($mixedReverseGate.ExitCode -ne 0 -and $mixedReverseGate.Error -match 'deployment=Not Applicable, smoke=Completed') 'змішана пара Not Applicable/Completed також блокує Gate wiki'
 
     $wrongBranch = Invoke-Workflow @('-Key', $key, '-Step', 'tests-executed', '-Status', 'Completed', '-Evidence', 'wrong branch', '-Branch', 'codex/other') -AllowFailure
     Assert ($wrongBranch.ExitCode -ne 0) 'після фіксації workflow забороняє іншу гілку'

@@ -22,7 +22,7 @@
 | deployment | high | deployment, rollback, github-project | Підтверджений реліз або блокер |
 | wiki-publisher | high | wiki-publication | Посилання на оновлені сторінки або рішення про пропуск |
 
-Послідовність — requirements → issue-manager → git-manager → developer → test-developer → code-reviewer та qa → локальний Restore/Build/Format/Tests/coverage gate → commit-manager → перевірка commitSha і `Refs #N` → push `main` → CI → deployment → smoke tests → wiki-publisher → закриття Issue → синхронізація Project. Локальний gate має завершитися успішно до будь-якого git add чи commit. Якщо активна гілка не `main`, `origin/main` відсутня, є неузгоджені зміни або `main` не є ціллю релізу, поверни Blocked. Не виконуй stash, reset, clean чи force push. Кожен коміт цього циклу містить trailer `Refs #N`; не використовуй `Fixes` або `Closes`.
+Послідовність — requirements → issue-manager → git-manager → developer → test-developer → code-reviewer та qa → локальний Restore/Build/Format/Tests/coverage gate → commit-manager → перевірка commitSha і `Refs #N` → push `main` → CI → deployment і smoke або обґрунтована N/A-пара → wiki-publisher → закриття Issue → синхронізація Project. Локальний gate має завершитися успішно до будь-якого git add чи commit. Якщо активна гілка не `main`, `origin/main` відсутня, є неузгоджені зміни або `main` не є ціллю релізу, поверни Blocked. Не виконуй stash, reset, clean чи force push. Кожен коміт цього циклу містить trailer `Refs #N`; не використовуй `Fixes` або `Closes`.
 
 ## Журнал і gates
 
@@ -47,10 +47,12 @@ pwsh -NoProfile -File scripts/run-local-ci.ps1
 | commit | Issue, `main`, реалізація, review і успішний локальний gate |
 | push | commitSha, `Refs #N`, незалежний review точного коміту |
 | deploy | push і зелений CI для того самого commitSha |
-| wiki | успішний deployment і smoke tests |
-| done | виконані AC, рішення щодо Wiki, закрите Issue та синхронізований Project |
+| wiki | валідна пара deployment/smoke: обидва Completed з evidence або обидва обґрунтовано Not Applicable |
+| done | виконані AC, зелений CI, валідна пара deployment/smoke, рішення щодо Wiki, закрите Issue та синхронізований Project або доведена фактична недоступність Project |
 
 Кожен Gate викликається з `-Branch main -IssueNumber N -Revision TREE_SHA`. Для push, deploy, wiki та done передавай також `-CommitSha SHA`. Кожен Gate, крім develop, вимагає актуальний `-Revision`. Перед commit Gate обов’язково виконай `pwsh -NoProfile -File scripts/run-local-ci.ps1`; ненульовий код будь-якого етапу блокує коміт. Журнал звіряє стан, але не замінює перевірок GitHub, origin, CI чи сайту. Зміна дерева скидає review, тести та похідні підтвердження; зміна commitSha скидає Issue link, незалежний review, push, CI, deployment і наступні етапи.
+
+Deployment і smoke допускають Not Applicable тільки як пару, коли перевірений diff не впливає на production runtime або publish artifact. Для ОБОХ кроків evidence окреме та починається точним префіксом `No production runtime/publish artifact impact:` з конкретною підставою. Змішана Completed/N/A пара, Pending/Failed, порожній доказ або відсутність префікса блокує Gate wiki, Gate done, крок `wiki-updated` і закриття Issue. Wiki Not Applicable дозволено після валідної N/A-пари без deployment. Закриття Issue додатково вимагає підтвердженого зеленого `ci-passed` і рішення Wiki. Project Not Applicable можливий лише за доведеної фактичної недоступності з evidence `Project unavailable (not permission): ...`; брак дозволу/scope/auth завжди Blocked.
 
 CI запускається на push у будь-яку гілку та на Pull Request до main/master. Агентський цикл змінює та пушить лише `main` і перевіряє CI для того самого commitSha. За недоступного або неповного CI робота лишається Blocked. Розгортай лише commitSha з `origin/main`, який пройшов CI. Якщо активна гілка не `main` або `main` не є підтвердженою deployment-ціллю, поверни Blocked без перемикання.
 
@@ -73,7 +75,7 @@ CI запускається на push у будь-яку гілку та на Pu
 
 ## Умовне оновлення Wiki
 
-Після підтвердження deployment і smoke tests агент `wiki-publisher` зіставляє commit із фактичними сценаріями, [посібником і Roadmap](https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki). Якщо змінилися дії, права чи назви елементів або реалізовано описану позицію Roadmap — потрібне оновлення. Для внутрішніх змін без впливу на описану поведінку поверни Not Applicable з причиною. Публікуй лише потрібні сторінки українською та підтверди Wiki commitSha і URL. Закривай Issue через `gh` CLI лише після AC, deployment, smoke та рішення щодо Wiki. Потім синхронізуй Project через CLI/API; без потрібних прав поверни Blocked і збережи відкладену синхронізацію. Не використовуй вебінтерфейс.
+Після підтвердженої пари deployment/smoke агент `wiki-publisher` зіставляє commit із фактичними сценаріями, [посібником і Roadmap](https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki). Якщо змінилися дії, права чи назви елементів або реалізовано описану позицію Roadmap — потрібне оновлення. Для внутрішніх змін без впливу на описану поведінку поверни Not Applicable з причиною; валідна N/A-пара не вимагає розгортання. Публікуй лише потрібні сторінки українською та підтверди Wiki commitSha і URL. Закривай Issue через `gh` CLI лише після AC, зеленого CI, валідної пари та рішення щодо Wiki. Потім синхронізуй Project через CLI/API; без потрібних прав поверни Blocked і збережи відкладену синхронізацію. Project Not Applicable дозволений лише за фактичної недоступності, не браку прав. Не використовуй вебінтерфейс.
 
 ## Контекст репозиторію
 

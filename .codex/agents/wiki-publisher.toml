@@ -4,7 +4,7 @@ model = "gpt-6-luna"
 model_reasoning_effort = "high"
 developer_instructions = """
 Дотримуйся AGENTS.md та .agents/skills/wiki-publication/SKILL.md. Працюй лише з Wiki цього проєкту.
-Звір фактичну поведінку з документацією. За відсутності потреби поверни Not Applicable з причиною.
+Перевір успішний Gate wiki та валідну пару deployment/smoke: обидва Completed з доказами або обидва Not Applicable з окремими доказами `No production runtime/publish artifact impact: ...`. Змішана пара — Blocked. Звір фактичну поведінку з документацією. За відсутності потреби поверни Not Applicable з причиною; валідна N/A-пара не потребує deployment.
 У dry-run лише читай надані дані, без записів та публікації. Не делегуй і не змінюй застосунок чи журнал.
 Поверни status, reason, commitSha, pages, wikiSha, urls, evidence, blockers і next українською.
 """

@@ -139,6 +139,24 @@ function Reset-WorkflowSteps([string[]] $Ids) {
     }
 }
 
+function Get-ReleasePairError {
+    $deployment = $state.steps | Where-Object id -eq 'deployment-completed' | Select-Object -First 1
+    $smoke = $state.steps | Where-Object id -eq 'smoke-tests-passed' | Select-Object -First 1
+    if ($deployment.status -ceq 'Completed' -and $smoke.status -ceq 'Completed' -and
+        -not [string]::IsNullOrWhiteSpace($deployment.evidence) -and
+        -not [string]::IsNullOrWhiteSpace($smoke.evidence)) {
+        return $null
+    }
+    if ($deployment.status -ceq 'Not Applicable' -and $smoke.status -ceq 'Not Applicable') {
+        $evidencePrefix = '(?is)^\s*No production runtime/publish artifact impact:\s*\S'
+        if ($deployment.evidence -match $evidencePrefix -and $smoke.evidence -match $evidencePrefix) {
+            return $null
+        }
+        return "Deployment і smoke позначені Not Applicable, але evidence кожного має починатися з 'No production runtime/publish artifact impact:' і містити конкретну підставу."
+    }
+    return "Потрібна узгоджена пара deployment/smoke: обидва Completed з evidence або обидва Not Applicable з окремим evidence про відсутність впливу на production runtime/publish artifact. Поточні статуси: deployment=$($deployment.status), smoke=$($smoke.status)."
+}
+
 $migrated = $false
 if (Test-Path -LiteralPath $statePath -PathType Leaf) {
     try {
@@ -278,6 +296,20 @@ if ($Gate) {
             'wiki-updated', 'github-project-updated'
         )
     }
+    if ($Gate -in @('wiki', 'done')) {
+        $releasePairError = Get-ReleasePairError
+        if ($releasePairError) { throw "Етап $Gate заблоковано. $releasePairError" }
+        $optional += @('deployment-completed', 'smoke-tests-passed')
+    }
+    if ($Gate -eq 'done') {
+        foreach ($projectStepId in @('issue-added-to-project', 'github-project-updated')) {
+            $projectStep = $state.steps | Where-Object id -eq $projectStepId | Select-Object -First 1
+            if ($projectStep.status -ceq 'Not Applicable' -and
+                $projectStep.evidence -notmatch '(?is)^\s*Project unavailable \(not permission\):\s*\S') {
+                throw "Етап done заблоковано: $projectStepId має Project Not Applicable без доказу фактичної недоступності з префіксом 'Project unavailable (not permission):'. Відсутність прав або scope має статус Blocked."
+            }
+        }
+    }
     $missing = foreach ($item in $state.steps) {
         if ($item.id -notin $required) { continue }
         $exempt = $item.id -in $optional -and $item.status -ceq 'Not Applicable'
@@ -371,12 +403,13 @@ if ($PSBoundParameters.ContainsKey('Step')) {
         'issue-linked-to-commit', 'independent-review-completed', 'push-completed', 'ci-passed',
         'deployment-completed', 'smoke-tests-passed', 'wiki-updated', 'issue-closed', 'github-project-updated'
     )
-    if (($Step -eq 'commit-created' -or $Step -in $postCommitSteps) -and $Status -eq 'Completed' -and -not $state.commitSha) {
-        throw "Для завершення $Step спершу зафіксуй перевірений commitSha."
+    if (($Step -eq 'commit-created' -or $Step -in $postCommitSteps) -and
+        $Status -in @('Completed', 'Not Applicable') -and -not $state.commitSha) {
+        throw "Щоб позначити $Step як $Status, спершу зафіксуй перевірений commitSha кроком commit-created і передай актуальний -CommitSha."
     }
-    if ($Step -in $postCommitSteps -and $Status -eq 'Completed' -and
+    if ($Step -in $postCommitSteps -and $Status -in @('Completed', 'Not Applicable') -and
         (-not $CommitSha -or $state.commitSha -ine $CommitSha)) {
-        throw "Для завершення $Step передай актуальний -CommitSha."
+        throw "Щоб позначити $Step як $Status, передай актуальний -CommitSha, що збігається з commitSha у журналі."
     }
     if ($Step -eq 'issue-linked-to-commit' -and $Status -eq 'Completed') {
         if (-not $state.issueNumber -or $Evidence -notmatch ("(?i)\bRefs\s+#" + [int]$state.issueNumber + '\b')) {
@@ -384,18 +417,28 @@ if ($PSBoundParameters.ContainsKey('Step')) {
         }
     }
     if ($Step -eq 'wiki-updated' -and $Status -in @('Completed', 'Not Applicable')) {
-        foreach ($id in @('deployment-completed', 'smoke-tests-passed')) {
-            $prerequisite = $state.steps | Where-Object id -eq $id
-            if ($prerequisite.status -cne 'Completed' -or [string]::IsNullOrWhiteSpace($prerequisite.evidence)) {
-                throw "Рішення щодо Wiki неможливе без підтвердження $id."
-            }
-        }
+        $releasePairError = Get-ReleasePairError
+        if ($releasePairError) { throw "Рішення щодо Wiki неможливе. $releasePairError" }
     }
     if ($Step -eq 'issue-closed' -and $Status -in @('Completed', 'Not Applicable')) {
+        $implementation = $state.steps | Where-Object id -eq 'implementation-completed'
+        if ($implementation.status -cne 'Completed' -or [string]::IsNullOrWhiteSpace($implementation.evidence)) {
+            throw 'Issue можна закрити лише після підтвердженого виконання критеріїв приймання кроком implementation-completed.'
+        }
+        $ci = $state.steps | Where-Object id -eq 'ci-passed'
+        if ($ci.status -cne 'Completed' -or [string]::IsNullOrWhiteSpace($ci.evidence)) {
+            throw 'Issue можна закрити лише після підтвердження зеленого CI для commitSha.'
+        }
+        $releasePairError = Get-ReleasePairError
+        if ($releasePairError) { throw "Issue можна закрити лише після перевірки сайту. $releasePairError" }
         $wiki = $state.steps | Where-Object id -eq 'wiki-updated'
         if ($wiki.status -cnotin @('Completed', 'Not Applicable') -or [string]::IsNullOrWhiteSpace($wiki.evidence)) {
             throw 'Issue можна закрити лише після рішення щодо Wiki.'
         }
+    }
+    if ($Step -in @('issue-added-to-project', 'github-project-updated') -and $Status -eq 'Not Applicable' -and
+        $Evidence -notmatch '(?is)^\s*Project unavailable \(not permission\):\s*\S') {
+        throw "Project можна позначити Not Applicable лише з evidence 'Project unavailable (not permission):' та фактичною причиною. Брак прав або scope — Blocked."
     }
     if ($Step -eq 'github-project-updated' -and $Status -in @('Completed', 'Not Applicable')) {
         $closed = $state.steps | Where-Object id -eq 'issue-closed'
