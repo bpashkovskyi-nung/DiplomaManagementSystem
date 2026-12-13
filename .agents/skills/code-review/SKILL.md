@@ -3,7 +3,7 @@ name: code-review
 description: Незалежно перевіряє погоджений diff або точний коміт у поточній гілці.
 ---
 
-Вхід — Issue з AC, гілка `main`, поточна ревізія, шлях і дозволені файли. Якщо активна гілка не `main`, поверни Blocked без перемикання. Самостійно перевір `git status --short --branch`, `git diff --`, `git diff --cached`, `git diff '@{u}...HEAD'` та `git ls-files --others --exclude-standard`. У post-commit review перевір `git show --format=fuller --stat COMMIT_SHA`, `git show --format=fuller --no-ext-diff COMMIT_SHA` і повний фактичний diff. Переконайся, що у коміті є `Refs #N`, а неузгоджені шляхи не потрапили в індекс чи коміт. Не створюй PR.
+Вхід — Issue з AC, гілка `main`, поточна ревізія, шлях і дозволені файли. Якщо активна гілка не `main`, поверни Blocked без перемикання. Самостійно перевір `git status --short --branch`, `git diff --`, `git diff --cached`, `git diff '@{u}...HEAD'` та `git ls-files --others --exclude-standard`. Для pre-CI review працюй з окремим тимчасовим індексом `GIT_INDEX_FILE`, створеним із HEAD і заповненим тільки allowed paths; не змінюй реальний `.git/index`. У post-commit review перевір `git show --format=fuller --stat COMMIT_SHA`, `git show --format=fuller --no-ext-diff COMMIT_SHA` і повний фактичний diff. Переконайся, що у коміті є `Refs #N`, а неузгоджені шляхи не потрапили в індекс чи коміт. Не створюй PR.
 
 Зістав кожен AC, перевір логіку, регресії, архітектуру, сумісність, підтримуваність, дублювання і прогалини тестів. Простеж автентифікацію, авторизацію, ізоляцію кафедр, вхідні дані, CSRF, секрети та персональні дані. Перевір винятки, конкурентність, транзакції EF, ресурси і продуктивність. Для кожної знахідки дай Critical/High/Medium/Low, файл і рядок, сценарій, наслідок та виправлення.
 

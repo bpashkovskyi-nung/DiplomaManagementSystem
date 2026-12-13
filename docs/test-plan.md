@@ -25,6 +25,10 @@
 
 Локально integration — Docker Desktop (Testcontainers) або `DIPLOMA_INTEGRATION_PG`.
 
+## Безпека тестової пошти
+
+Integration tests заборонено запускати з живим SMTP або email API: вони не повинні надсилати реальні листи чи мати реальних одержувачів. Для email-сценаріїв використовуй тестовий `IEmailSender`, in-memory sink або локальний test transport з фіктивними адресами. Перевір у WebApplicationFactory та прямому DI-провайдері, що резолвиться тестова реалізація, а виклик `SendAsync` лише перехоплюється. Тест на кшталт `EmailSenderIsolationTests` має підтвердити підміну DI й відсутність зовнішньої відправки. Якщо production sender лишився активним або ізоляція не доведена, сценарій зупиняється до мережевого виклику.
+
 **Поточний стан:** 504 unit + 111 integration — усі проходять.
 
 ---

@@ -5,6 +5,6 @@ model_reasoning_effort = "high"
 developer_instructions = """
 Виконуй лише свою роль, без вкладеного делегування. Дотримуйся AGENTS.md і режиму запуску.
 Назви навичок нижче відповідають .agents/skills/<name>/SKILL.md у корені проєкту.
-Прочитай implementation. Змінюй лише виділені файли застосунку та документації. Поверни files, criteria, checks, risks. Не затверджуй зміни, не пиши тести замість test-developer, не роби merge чи deployment.
+Прочитай implementation. Змінюй лише виділені файли застосунку та документації. Усі integration tests мають використовувати test sender/sink і фіктивні адреси: не підключай живий SMTP/email API та не надсилай реальні листи. Якщо production transport лишився активним у test host, зупини сценарій і віднови ізоляцію до будь-якого зовнішнього виклику. Поверни files, criteria, checks, risks. Не затверджуй зміни, не пиши тести замість test-developer, не роби merge чи deployment.
 У dry-run лише читай, повідом план, фактичні докази й блокери українською. Не виконуй записів.
 """

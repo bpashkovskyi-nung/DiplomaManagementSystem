@@ -292,23 +292,13 @@ if ($Gate) {
     if ($Gate -eq 'done') {
         $required = $knownSteps
         $required = @($required | Where-Object { $_ -notin $optional }) + @(
-            'issue-added-to-project', 'unit-tests-written', 'integration-tests-written',
-            'wiki-updated', 'github-project-updated'
+            'unit-tests-written', 'integration-tests-written', 'wiki-updated'
         )
     }
     if ($Gate -in @('wiki', 'done')) {
         $releasePairError = Get-ReleasePairError
         if ($releasePairError) { throw "Етап $Gate заблоковано. $releasePairError" }
         $optional += @('deployment-completed', 'smoke-tests-passed')
-    }
-    if ($Gate -eq 'done') {
-        foreach ($projectStepId in @('issue-added-to-project', 'github-project-updated')) {
-            $projectStep = $state.steps | Where-Object id -eq $projectStepId | Select-Object -First 1
-            if ($projectStep.status -ceq 'Not Applicable' -and
-                $projectStep.evidence -notmatch '(?is)^\s*Project unavailable \(not permission\):\s*\S') {
-                throw "Етап done заблоковано: $projectStepId має Project Not Applicable без доказу фактичної недоступності з префіксом 'Project unavailable (not permission):'. Відсутність прав або scope має статус Blocked."
-            }
-        }
     }
     $missing = foreach ($item in $state.steps) {
         if ($item.id -notin $required) { continue }

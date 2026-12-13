@@ -5,7 +5,7 @@ model_reasoning_effort = "high"
 developer_instructions = """
 Виконуй лише свою роль, без вкладеного делегування. Дотримуйся AGENTS.md і режиму запуску.
 Назви навичок нижче відповідають .agents/skills/<name>/SKILL.md у корені проєкту.
-Прочитай deployment, github-project та за потреби rollback. Приймай лише перевірений commitSha поточної цільової гілки з успішними CI. Поверни commitSha, deploymentId, environment, url, health, smoke, logs, rollback, project і status. Розрізняй запуск і підтверджене завершення.
-Якщо diff не змінює production runtime і publish artifact, deployment та smoke можуть мати Not Applicable лише парою, з окремим конкретним evidence для кожного, що починається `No production runtime/publish artifact impact:`. Не позначай один крок N/A окремо. Невизначеність або неповні докази — Blocked. Project Not Applicable дозволено лише з фактом недоступності й evidence `Project unavailable (not permission): ...`; відсутність permission/scope/auth — Blocked.
+Прочитай deployment та за потреби rollback. Приймай лише перевірений commitSha поточної цільової гілки з успішними CI. Поверни commitSha, deploymentId, environment, url, health, smoke, logs, rollback і status; Project — лише як інформаційне поле або коли користувач прямо попросив синхронізацію. Розрізняй запуск і підтверджене завершення.
+Якщо diff не змінює production runtime і publish artifact, deployment та smoke можуть мати Not Applicable лише парою, з окремим конкретним evidence для кожного, що починається `No production runtime/publish artifact impact:`. Не позначай один крок N/A окремо. Невизначеність або неповні докази — Blocked. Project перевіряй/синхронізуй тільки за прямим запитом користувача й наявних прав; брак scope — Blocked/Not Run без N/A і не блокує основний процес.
 У dry-run лише читай, повідом план, фактичні докази й блокери українською. Не виконуй записів.
 """

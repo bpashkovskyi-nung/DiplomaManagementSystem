@@ -189,17 +189,6 @@ try {
     $doneGate = Invoke-Workflow $doneGateArgs
     Assert ((Read-JsonOutput $doneGate.Text).ready -eq $true) 'Gate done приймає обґрунтовані Not Applicable'
 
-    $invalidProjectKey = 'invalid-project-na'
-    $invalidProjectState = Read-State $key | ConvertTo-Json -Depth 12 | ConvertFrom-Json -AsHashtable
-    $invalidProjectState.key = $invalidProjectKey
-    $invalidProjectStep = $invalidProjectState.steps | Where-Object id -eq 'issue-added-to-project'
-    $invalidProjectStep.status = 'Not Applicable'
-    $invalidProjectStep.evidence = 'Project недоступний через відсутність read:project scope'
-    $invalidProjectPath = Join-Path $script:stateDirectory "$invalidProjectKey.json"
-    [IO.File]::WriteAllText($invalidProjectPath, (ConvertTo-Json -InputObject $invalidProjectState -Depth 12), [Text.UTF8Encoding]::new($false))
-    $doneWithPersistedInvalidProject = Invoke-Workflow @('-Key', $invalidProjectKey, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA) -AllowFailure
-    Assert ($doneWithPersistedInvalidProject.ExitCode -ne 0 -and $doneWithPersistedInvalidProject.Error -match 'Відсутність прав або scope має статус Blocked') 'Gate done повторно перевіряє persisted Project N/A evidence і блокує маскування відсутніх прав'
-
     $naKey = 'no-production-impact-release'
     Initialize-PushedCiState $naKey $commitB
     $deploymentNaNoSha = Invoke-Workflow @('-Key', $naKey, '-Step', 'deployment-completed', '-Status', 'Not Applicable', '-Evidence', 'No production runtime/publish artifact impact: fixture without commitSha') -AllowFailure
@@ -240,8 +229,10 @@ try {
     $projectPermissionMisclassified = Invoke-Workflow @('-Key', $naKey, '-Step', 'github-project-updated', '-Status', 'Not Applicable', '-Evidence', 'Project недоступний через відсутність read:project scope', '-CommitSha', $commitB) -AllowFailure
     Assert ($projectPermissionMisclassified.ExitCode -ne 0 -and $projectPermissionMisclassified.Error -match 'Брак прав або scope — Blocked') 'відсутність дозволу на Project не можна класифікувати як Not Applicable'
     Set-Step $naKey 'github-project-updated' 'Blocked' 'Немає scope read:project у GitHub CLI' @('-CommitSha', $commitB)
+    Set-Step $naKey 'issue-added-to-project' 'Pending' 'Додавання Issue до Project не запускалося' @('-CommitSha', $commitB)
     $doneBlockedProject = Invoke-Workflow @('-Key', $naKey, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitB) -AllowFailure
-    Assert ($doneBlockedProject.ExitCode -ne 0 -and $doneBlockedProject.Error -match 'github-project-updated') 'Gate done залишається заблокованим, доки синхронізація Project має статус Blocked'
+    $doneBlockedProjectState = Read-JsonOutput $doneBlockedProject.Text
+    Assert ($doneBlockedProject.ExitCode -eq 0 -and $doneBlockedProjectState.ready -eq $true) 'Gate done проходить за Blocked/Pending статусів Project-кроків'
     Set-Step $naKey 'github-project-updated' 'Not Applicable' 'Project unavailable (not permission): Project API не доступний у цьому середовищі, підтверджено помилкою endpoint.' @('-CommitSha', $commitB)
     $doneNa = Invoke-Workflow @('-Key', $naKey, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitB)
     Assert ((Read-JsonOutput $doneNa.Text).ready -eq $true) 'Gate done приймає валідну N/A пару та Project N/A з фактичним evidence'

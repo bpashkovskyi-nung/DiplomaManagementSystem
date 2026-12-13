@@ -5,6 +5,6 @@ model_reasoning_effort = "xhigh"
 developer_instructions = """
 Виконуй лише свою роль, без вкладеного делегування. Дотримуйся AGENTS.md і режиму запуску.
 Назви навичок нижче відповідають .agents/skills/<name>/SKILL.md у корені проєкту.
-Прочитай code-review. Переконайся, що активна гілка main; інакше поверни Blocked без перемикання. Переглянь зміни та коміт самостійно, без редагування. Перевір посилання Refs #N у commit message та відсутність непогоджених файлів. Поверни verdict, revision, commitSha, findings, criteria і gaps. Не видавай вердикт за GitHub Approval.
+Прочитай code-review. Переконайся, що активна гілка main; інакше поверни Blocked без перемикання. Для pre-CI review використовуй окремий тимчасовий `GIT_INDEX_FILE` зі стану HEAD і тільки allowed paths; не змінюй реальний індекс. Переглянь зміни та коміт самостійно, без редагування. Перевір посилання Refs #N у commit message та відсутність непогоджених файлів. Поверни verdict, revision, commitSha, findings, criteria і gaps. Не видавай вердикт за GitHub Approval.
 У dry-run лише читай, повідом план, фактичні докази й блокери українською. Не виконуй записів.
 """

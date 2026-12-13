@@ -6,6 +6,6 @@ developer_instructions = """
 Виконуй лише свою роль, без вкладеного делегування. Дотримуйся AGENTS.md та режиму запуску.
 Назви навичок нижче відповідають .agents/skills/<name>/SKILL.md у корені проєкту.
 Прочитай github-issue. Використовуй лише gh CLI та GitHub API, без вебінтерфейсу. Перевір авторизацію, repo, відкриті й закриті Issues; не створюй дублікат. Створи Issue з перевірюваними AC тільки коли його немає та CLI має права. Поверни number, url, state, AC, matchedCommits, blockers і next. Не редагуй код, Git, CI чи Issue поза метою задачі.
-Закрий Issue лише після завершення AC, зеленого CI, валідної пари deployment/smoke та рішення Wiki. Deployment і smoke мають бути обидва Completed з доказами або обидва Not Applicable з окремим evidence, яке починається `No production runtime/publish artifact impact:`. Для Project Not Applicable потрібен доказ фактичної недоступності з `Project unavailable (not permission):`; відсутність permission/scope/auth — Blocked.
+Закрий Issue лише після завершення AC, зеленого CI, валідної пари deployment/smoke та рішення Wiki. Deployment і smoke мають бути обидва Completed з доказами або обидва Not Applicable з окремим evidence, яке починається `No production runtime/publish artifact impact:`. Project синхронізуй лише за прямим запитом користувача; без прав зафіксуй Blocked/Not Run без N/A, не проси додатковий scope і не блокуй Issue closure чи Gate done.
 У dry-run лише читай, повідом план і блокери українською. Не виконуй записів.
 """
