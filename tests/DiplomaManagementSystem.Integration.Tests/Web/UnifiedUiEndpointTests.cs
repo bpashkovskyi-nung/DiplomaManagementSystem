@@ -196,7 +196,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
 
         UnifiedUiHtmlAssertions.AssertContainsNavTitles(
             html,
-            SecretaryPageTitles.Home,
+            SecretaryPageTitles.Works,
             SecretaryPageTitles.TopicOrder,
             SecretaryPageTitles.AdmittedReport);
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
@@ -220,7 +220,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, SecretaryPageTitles.TopicOrder);
         UnifiedUiHtmlAssertions.AssertContainsNavTitles(
             html,
-            SecretaryPageTitles.Home,
+            SecretaryPageTitles.Works,
             SecretaryPageTitles.AdmittedReport);
     }
 

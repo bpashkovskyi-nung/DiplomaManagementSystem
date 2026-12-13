@@ -22,7 +22,7 @@ public sealed class SecretaryDashboardEndpointTests(PostgreSqlFixture fixture)
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         string html = await response.Content.ReadAsStringAsync();
-        IntegrationTestHtmlAssertions.AssertContainsText(html, "Кабінет секретаря");
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Фільтр");
         Assert.Contains("2026", html, StringComparison.Ordinal);
     }
 

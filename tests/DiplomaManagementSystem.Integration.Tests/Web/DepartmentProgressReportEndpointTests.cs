@@ -76,7 +76,7 @@ public sealed class DepartmentProgressReportEndpointTests(PostgreSqlFixture fixt
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         string html = await response.Content.ReadAsStringAsync();
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.SessionDiplomaStatuses);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Дипломи кафедри");
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Student One");
     }
 }

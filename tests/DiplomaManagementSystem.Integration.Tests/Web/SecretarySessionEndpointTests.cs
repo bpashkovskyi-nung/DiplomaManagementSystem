@@ -51,14 +51,14 @@ public sealed class SecretarySessionEndpointTests(PostgreSqlFixture fixture)
 
         Assert.Equal(HttpStatusCode.Redirect, postResponse.StatusCode);
         Assert.Contains(
-            "/Secretary/Dashboard",
+            "/Secretary/Diplomas",
             postResponse.Headers.Location?.ToString(),
             StringComparison.OrdinalIgnoreCase);
 
         HttpResponseMessage verifyResponse = await client.GetAsync("/Secretary/Session/Select");
         Assert.Equal(HttpStatusCode.Redirect, verifyResponse.StatusCode);
         Assert.Contains(
-            "/Secretary/Dashboard",
+            "/Secretary/Diplomas",
             verifyResponse.Headers.Location?.ToString(),
             StringComparison.OrdinalIgnoreCase);
     }

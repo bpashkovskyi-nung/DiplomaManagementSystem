@@ -102,7 +102,7 @@ public sealed class AdminPreviewEndpointTests(PostgreSqlFixture fixture)
 
         Assert.Equal(HttpStatusCode.Redirect, setUserResponse.StatusCode);
         Assert.Contains(
-            "/Secretary/Dashboard",
+            "/Secretary/Diplomas",
             setUserResponse.Headers.Location?.ToString(),
             StringComparison.OrdinalIgnoreCase);
     }
