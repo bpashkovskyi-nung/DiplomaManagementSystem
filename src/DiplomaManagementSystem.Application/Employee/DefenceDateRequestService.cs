@@ -204,7 +204,8 @@ internal sealed class DefenceDateRequestService(
             canRequest,
             diploma.DefenceDatePreference?.DefenceDateOption.Date,
             diploma.DefenceDate,
-            options.Select(item => new DefenceDateChoiceDto(item.Id, item.Date)).ToList());
+            options.Select(item => new DefenceDateChoiceDto(item.Id, item.Date)).ToList(),
+            diploma.DefenceDatePreference?.RequestedAt);
     }
 
     private async Task<Diploma> GetWritableDiplomaAsync(Guid diplomaId, CancellationToken cancellationToken)

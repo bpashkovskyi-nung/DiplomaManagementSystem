@@ -19,6 +19,13 @@
     <dd class="col-sm-9">@Model.StudyGroupName</dd>
     <dt class="col-sm-3">Створено</dt>
     <dd class="col-sm-9">@Model.CreatedAt.ToLocalTime().ToString("g")</dd>
+    @if (Model.DiplomaId is Guid diplomaId)
+    {
+        <dt class="col-sm-3">Хід роботи</dt>
+        <dd class="col-sm-9">
+            <a asp-controller="SessionProgress" asp-action="Details" asp-route-id="@diplomaId">Відкрити картку</a>
+        </dd>
+    }
 </dl>
 
 <div class="admin-page-actions">

@@ -69,6 +69,8 @@ public sealed class StudentDetailsViewModel
 
     public bool HasDiploma { get; set; }
 
+    public Guid? DiplomaId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
 }
 

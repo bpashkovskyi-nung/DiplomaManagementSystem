@@ -49,7 +49,8 @@ public sealed record DefenceDateRequestFormDto(
     bool CanRequest,
     DateOnly? PreferredDate,
     DateOnly? ConfirmedDefenceDate,
-    IReadOnlyList<DefenceDateChoiceDto> AvailableDates);
+    IReadOnlyList<DefenceDateChoiceDto> AvailableDates,
+    DateTimeOffset? PreferenceRequestedAt = null);
 
 public sealed record DefenceDateChoiceDto(Guid OptionId, DateOnly Date);
 

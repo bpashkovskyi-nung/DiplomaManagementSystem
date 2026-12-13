@@ -1,7 +1,7 @@
 @model EmployeeSessionDiplomasPageViewModel
 @using DiplomaManagementSystem.Web.Models.Shared
 @{
-    ViewData["Title"] = EmployeePageTitles.SessionDiplomaStatuses;
+    ViewData["Title"] = "Дипломи кафедри";
 }
 
 <h1 class="mb-4">@ViewData["Title"]</h1>
@@ -10,7 +10,7 @@
 
 @if (Model.Sessions.Count > 0)
 {
-    <form method="get" class="mb-4" id="session-diplomas-session-form">
+    <form method="get" class="mb-4">
         <div class="col-md-8 col-lg-6">
             <select class="form-select"
                     name="sessionId"
@@ -30,6 +30,10 @@ else
 {
     <form method="get" class="row g-2 mb-4">
         <input type="hidden" name="sessionId" value="@Model.SelectedSessionId"/>
+        @if (Model.List.Filter.AwaitingAdmissionCorrection.HasValue)
+        {
+            <input type="hidden" name="awaitingAdmissionCorrection" value="@(Model.List.Filter.AwaitingAdmissionCorrection.Value ? "true" : "false")"/>
+        }
         <div class="col-md-2">
             <select class="form-select" name="lifecycleStatus" asp-items="Model.List.Filter.LifecycleStatuses"></select>
         </div>
@@ -51,7 +55,10 @@ else
     {
         Items = Model.List.Items,
         ShowSupervisorColumn = true,
-        ShowDetailsLink = false,
+        ShowDetailsLink = true,
+        DetailsArea = "Employee",
+        DetailsController = "Diplomas",
+        DetailsAction = "Details",
     };
     <partial name="_DiplomaListTable" model="table"/>
 }

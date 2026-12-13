@@ -36,6 +36,9 @@ public sealed class DiplomaController(
         MyDiplomaViewModel model = StudentDiplomaViewModelMapper.Map(dto);
         model.DefenceDateRequest =
             await defenceDateRequestService.GetFormForStudentAsync(studentId, cancellationToken);
+        model.Timeline = StudentDiplomaViewModelMapper.AppendDefenceDate(
+            model.Timeline,
+            model.DefenceDateRequest);
         return View(model);
     }
 

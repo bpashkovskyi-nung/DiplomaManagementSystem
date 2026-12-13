@@ -28,8 +28,6 @@ public static class EmployeePageTitles
 
     public const string DepartmentProgressReport = "Звіт прогресу";
 
-    public const string SessionDiplomaStatuses = "Статуси робіт";
-
     public const string SupervisorRole = "Керівник";
 
     public const string ReviewerRole = "Рецензент";

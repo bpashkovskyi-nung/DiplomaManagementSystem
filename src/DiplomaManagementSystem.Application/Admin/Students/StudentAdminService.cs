@@ -109,8 +109,10 @@ internal sealed class StudentAdminService(
             .AsNoTracking()
             .FirstOrDefaultAsync(defenceSession => defenceSession.Id == defenceSessionId, cancellationToken);
 
-        bool hasDiploma = await dbContext.Diplomas
-            .AnyAsync(diploma => diploma.StudentId == id, cancellationToken);
+        Guid? diplomaId = await dbContext.Diplomas
+            .Where(diploma => diploma.StudentId == id)
+            .Select(diploma => (Guid?)diploma.Id)
+            .FirstOrDefaultAsync(cancellationToken);
 
         return new StudentDetailsDto(
             student.Id,
@@ -121,8 +123,9 @@ internal sealed class StudentAdminService(
             FormatSessionLabel(session),
             studyGroupId,
             group?.Name ?? "—",
-            hasDiploma,
-            student.CreatedAt);
+            diplomaId.HasValue,
+            student.CreatedAt,
+            diplomaId);
     }
 
     public async Task<IReadOnlyList<StudentSessionOptionDto>> GetSessionOptionsAsync(

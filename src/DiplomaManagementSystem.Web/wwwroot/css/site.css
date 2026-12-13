@@ -290,3 +290,101 @@ body {
   color: var(--bs-body-color);
   font-weight: 600;
 }
+
+.student-timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.student-timeline__item {
+  display: grid;
+  grid-template-columns: 1.25rem 1fr;
+  gap: 0.85rem;
+  position: relative;
+  padding-bottom: 1.25rem;
+}
+
+.student-timeline__item:last-child {
+  padding-bottom: 0;
+}
+
+.student-timeline__item:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 0.5rem;
+  top: 1.15rem;
+  bottom: 0;
+  width: 2px;
+  background: var(--bs-border-color);
+}
+
+.student-timeline__marker {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.2rem;
+  border-radius: 50%;
+  border: 2px solid var(--bs-secondary);
+  background: var(--bs-body-bg);
+  z-index: 1;
+}
+
+.student-timeline__item--success .student-timeline__marker {
+  border-color: var(--bs-success);
+  background: var(--bs-success);
+}
+
+.student-timeline__item--danger .student-timeline__marker {
+  border-color: var(--bs-danger);
+  background: var(--bs-danger);
+}
+
+.student-timeline__item--info .student-timeline__marker {
+  border-color: var(--bs-primary);
+  background: var(--bs-primary);
+}
+
+.student-timeline__item:last-child .student-timeline__marker {
+  box-shadow: 0 0 0 0.2rem rgba(var(--bs-primary-rgb), 0.18);
+}
+
+.student-timeline__time {
+  color: var(--bs-secondary-color);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.student-timeline__title {
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.student-timeline__actor,
+.student-timeline__detail {
+  margin-top: 0.15rem;
+  line-height: 1.35;
+}
+
+.student-timeline__actor {
+  color: var(--bs-secondary-color);
+  font-size: 0.9rem;
+}
+
+.student-timeline__comment {
+  margin-top: 0.45rem;
+  padding: 0.45rem 0.65rem;
+  border-left: 3px solid var(--bs-border-color);
+  background: var(--bs-tertiary-bg);
+  border-radius: 0.25rem;
+  white-space: pre-line;
+}
+
+.student-timeline__item--danger .student-timeline__comment {
+  border-left-color: var(--bs-danger);
+}
+
+.student-timeline__file {
+  display: inline-block;
+  margin-top: 0.35rem;
+  margin-right: 0.75rem;
+}

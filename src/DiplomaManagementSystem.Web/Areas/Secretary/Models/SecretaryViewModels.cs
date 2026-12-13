@@ -196,6 +196,8 @@ public sealed class DiplomaDetailsViewModel
 
     public IReadOnlyList<CommentDetailViewModel> Comments { get; set; } = [];
 
+    public IReadOnlyList<StudentTimelineItemViewModel> Timeline { get; set; } = [];
+
     public bool ShowOverrideSupervisorSection { get; set; }
 
     public bool CanOverrideSupervisor { get; set; }

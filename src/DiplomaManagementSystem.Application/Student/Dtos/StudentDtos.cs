@@ -8,6 +8,16 @@ public sealed record StudentAdmissionStepDto(
     bool IsCurrent,
     bool IsLocked);
 
+public sealed record StudentAdmissionAttemptDto(
+    Guid Id,
+    AdmissionStep Step,
+    int AttemptNumber,
+    CheckpointOutcome Outcome,
+    string? Comment,
+    string RecordedByName,
+    DateTimeOffset RecordedAt,
+    bool IsSecretaryOverride);
+
 public sealed record StudentTopicVersionDto(
     Guid VersionId,
     int VersionNumber,

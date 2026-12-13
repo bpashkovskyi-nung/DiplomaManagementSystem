@@ -1,3 +1,7 @@
+using System.Globalization;
+
+using DiplomaManagementSystem.Application.Employee.Dtos;
+using DiplomaManagementSystem.Application.Student;
 using DiplomaManagementSystem.Application.Student.Dtos;
 using DiplomaManagementSystem.Web.Areas.Secretary.Models;
 using DiplomaManagementSystem.Web.Areas.Student.Models;
@@ -92,6 +96,81 @@ internal static class StudentDiplomaViewModelMapper
             SupervisorPool = dto.SupervisorPool
                 .Select(option => new SelectListItem($"{option.FullName} ({option.Email})", option.Id.ToString()))
                 .ToList(),
+            Timeline = MapTimeline(StudentTimelineBuilder.Build(dto.Assignments, dto.History, dto.Documents)),
         };
     }
+
+    public static IReadOnlyList<StudentTimelineItemViewModel> AppendDefenceDate(
+        IReadOnlyList<StudentTimelineItemViewModel> timeline,
+        DefenceDateRequestFormDto? request)
+    {
+        if (request is null)
+        {
+            return timeline;
+        }
+
+        List<StudentTimelineItemViewModel> items = timeline.ToList();
+        if (request.PreferredDate is { } preferredDate && request.PreferenceRequestedAt is { } requestedAt)
+        {
+            items.Add(new StudentTimelineItemViewModel
+            {
+                OccurredAt = requestedAt,
+                Title = "Подано побажання дати захисту",
+                Detail = preferredDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                Tone = "info",
+                TieBreak = items.Count,
+            });
+        }
+
+        if (request.ConfirmedDefenceDate is { } confirmedDate)
+        {
+            items.Add(new StudentTimelineItemViewModel
+            {
+                OccurredAt = request.PreferenceRequestedAt?.AddSeconds(1),
+                Title = "Підтверджено дату захисту",
+                Detail = confirmedDate.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
+                Tone = "success",
+                PinToEnd = request.PreferenceRequestedAt is null,
+                TieBreak = items.Count + 1,
+            });
+        }
+
+        return Order(items);
+    }
+
+    public static IReadOnlyList<StudentTimelineItemViewModel> MapTimeline(
+        IReadOnlyList<StudentTimelineEventDto> events) =>
+        events.Select(item => new StudentTimelineItemViewModel
+        {
+            OccurredAt = item.OccurredAt,
+            Title = item.Title,
+            Detail = item.Detail,
+            ActorName = item.ActorName,
+            Comment = item.Comment,
+            Files = item.Files
+                .Select(file => new StudentTimelineFileViewModel
+                {
+                    FileName = file.FileName,
+                    ViewUrl = file.ViewUrl,
+                })
+                .ToList(),
+            Tone = item.Tone switch
+            {
+                StudentTimelineTone.Success => "success",
+                StudentTimelineTone.Danger => "danger",
+                StudentTimelineTone.Info => "info",
+                _ => "neutral",
+            },
+            PinToStart = item.PinToStart,
+            PinToEnd = item.PinToEnd,
+            TieBreak = item.TieBreak,
+        }).ToList();
+
+    private static IReadOnlyList<StudentTimelineItemViewModel> Order(
+        List<StudentTimelineItemViewModel> items) =>
+        items
+            .OrderBy(item => item.PinToStart ? 0 : item.PinToEnd ? 2 : 1)
+            .ThenBy(item => item.OccurredAt ?? DateTimeOffset.MinValue)
+            .ThenBy(item => item.TieBreak)
+            .ToList();
 }

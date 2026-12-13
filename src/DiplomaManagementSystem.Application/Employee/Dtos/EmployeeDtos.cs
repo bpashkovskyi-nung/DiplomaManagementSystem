@@ -1,10 +1,21 @@
 
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Application.Student;
 using DiplomaManagementSystem.Domain.Enums;
 
 namespace DiplomaManagementSystem.Application.Employee.Dtos;
 
 public sealed record EmployeeHomeDto(IReadOnlyList<EmployeeRoleCardDto> Roles);
+
+public sealed record DepartmentDiplomaTimelineDto(
+    Guid Id,
+    Guid DefenceSessionId,
+    string StudentFullName,
+    string StudentEmail,
+    string StudyGroupName,
+    string SessionLabel,
+    IReadOnlyList<StudentTimelineEventDto> Timeline,
+    StudentWorkflowProgressDto WorkflowProgress);
 
 public sealed record EmployeeRoleCardDto(
     string RoleKey,

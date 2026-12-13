@@ -5,16 +5,15 @@
     {
         Items = Model.List.Items,
         ShowSupervisorColumn = true,
-        ShowDetailsLink = false,
+        ShowDetailsLink = true,
+        DetailsArea = "Admin",
+        DetailsController = "SessionProgress",
+        DetailsAction = "Details",
     };
 }
 
 <partial name="_TempDataAlerts"/>
 <partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(Model.DefenceSessionId, Model.SessionLabel, AdminSessionTabs.Statuses)"/>
-
-<p class="mb-3">
-    <a asp-action="Index" asp-route-defenceSessionId="@Model.DefenceSessionId">← До черг за статусом</a>
-</p>
 
 <form method="get" class="row g-2 mb-4">
     <input type="hidden" name="defenceSessionId" value="@Model.DefenceSessionId"/>

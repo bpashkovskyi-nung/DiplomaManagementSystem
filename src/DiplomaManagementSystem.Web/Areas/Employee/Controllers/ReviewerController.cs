@@ -46,7 +46,7 @@ public sealed class ReviewerController(
             page,
             filter,
             showSupervisorColumn: true,
-            showDetailsLink: false);
+            showDetailsLink: true);
 
         return View(model);
     }

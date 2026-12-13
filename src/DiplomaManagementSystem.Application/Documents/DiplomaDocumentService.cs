@@ -42,6 +42,7 @@ internal sealed class DiplomaDocumentService(
             cancellationToken);
 
         List<DiplomaDocumentDto> studentWork = [];
+        List<DiplomaDocumentDto> allDocuments = [];
         DiplomaDocumentDto? supervisorFeedback = null;
         DiplomaDocumentDto? externalReview = null;
         DiplomaDocumentDto? antiPlagiarism = null;
@@ -49,6 +50,7 @@ internal sealed class DiplomaDocumentService(
         foreach (DiplomaDocument document in documents)
         {
             DiplomaDocumentDto dto = await MapDocumentAsync(document, cancellationToken);
+            allDocuments.Add(dto);
             switch (document.Kind)
             {
                 case DiplomaDocumentKind.StudentWork:
@@ -70,7 +72,8 @@ internal sealed class DiplomaDocumentService(
             studentWork,
             supervisorFeedback,
             externalReview,
-            antiPlagiarism);
+            antiPlagiarism,
+            allDocuments);
     }
 
     public async Task<DiplomaDocumentDto> UploadStudentWorkAsync(

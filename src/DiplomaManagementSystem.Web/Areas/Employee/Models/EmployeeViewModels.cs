@@ -2,8 +2,27 @@
 using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Web.Areas.Secretary.Models;
+using DiplomaManagementSystem.Web.Areas.Student.Models;
+using DiplomaManagementSystem.Web.Models.Shared;
 
 namespace DiplomaManagementSystem.Web.Areas.Employee.Models;
+
+public sealed class DepartmentDiplomaTimelineViewModel
+{
+    public Guid Id { get; set; }
+
+    public string StudentFullName { get; set; } = string.Empty;
+
+    public string StudentEmail { get; set; } = string.Empty;
+
+    public string StudyGroupName { get; set; } = string.Empty;
+
+    public string SessionLabel { get; set; } = string.Empty;
+
+    public WorkflowProgressViewModel WorkflowProgress { get; set; } = new();
+
+    public IReadOnlyList<StudentTimelineItemViewModel> Timeline { get; set; } = [];
+}
 
 public sealed class EmployeeHomeViewModel
 {

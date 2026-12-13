@@ -60,7 +60,7 @@ internal sealed class AdminPreviewImpersonationFilter(IAdminPreviewService admin
     {
         AdminPreviewMode.SuperAdmin => new RedirectToActionResult("Index", "Home", new { area = "SuperAdmin" }),
         AdminPreviewMode.Student => new RedirectToActionResult("Index", "Diploma", new { area = "Student" }),
-        AdminPreviewMode.Secretary => new RedirectToActionResult("Index", "Dashboard", new { area = "Secretary" }),
+        AdminPreviewMode.Secretary => new RedirectToActionResult("Index", "Diplomas", new { area = "Secretary" }),
         AdminPreviewMode.Employee => new RedirectToActionResult("Index", "Home", new { area = "Employee" }),
         _ => new RedirectToActionResult("Index", "Home", new { area = "Admin" }),
     };

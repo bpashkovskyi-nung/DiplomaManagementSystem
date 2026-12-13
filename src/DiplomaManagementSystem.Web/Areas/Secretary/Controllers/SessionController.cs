@@ -28,7 +28,7 @@ public sealed class SessionController(
         if (selectedSessionId is not null
             && sessions.Any(session => session.Id == selectedSessionId.Value))
         {
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToAction("Index", "Diplomas");
         }
 
         if (sessions.Count == 1)
@@ -38,7 +38,7 @@ public sealed class SessionController(
                 userId,
                 sessions[0].Id,
                 cancellationToken);
-            return RedirectToAction("Index", "Dashboard");
+            return RedirectToAction("Index", "Diplomas");
         }
 
         SessionSelectViewModel model = new()
@@ -57,6 +57,6 @@ public sealed class SessionController(
     {
         Guid userId = GetUserId();
         await SessionService.SetSelectedSessionAsync(HttpContext, userId, sessionId, cancellationToken);
-        return RedirectToAction("Index", "Dashboard");
+        return RedirectToAction("Index", "Diplomas");
     }
 }

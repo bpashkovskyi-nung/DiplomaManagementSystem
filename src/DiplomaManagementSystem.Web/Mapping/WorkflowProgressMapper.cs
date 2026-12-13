@@ -28,6 +28,18 @@ internal static class WorkflowProgressMapper
                         StudentWorkflowStepState.Current => "current",
                         _ => "upcoming",
                     },
+                    StatusBadgeText = step.State switch
+                    {
+                        StudentWorkflowStepState.Completed => "Виконано",
+                        StudentWorkflowStepState.Current => "Поточний етап",
+                        _ => "Очікується",
+                    },
+                    StatusBadgeClass = step.State switch
+                    {
+                        StudentWorkflowStepState.Completed => "bg-success",
+                        StudentWorkflowStepState.Current => "bg-primary",
+                        _ => "bg-secondary",
+                    },
                     Detail = step.Detail,
                     Metadata = BuildMetadata(step.Status),
                     Comment = step.Status?.Comment,

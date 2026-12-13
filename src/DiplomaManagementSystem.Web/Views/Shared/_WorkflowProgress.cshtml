@@ -43,6 +43,10 @@
                         <div class="workflow-step__content">
                             <div class="workflow-step__header">
                                 <div class="workflow-step__title">@step.Title</div>
+                                @if (!string.IsNullOrWhiteSpace(step.StatusBadgeText))
+                                {
+                                    <span class="badge @step.StatusBadgeClass workflow-step__badge">@step.StatusBadgeText</span>
+                                }
                             </div>
                             @if (!string.IsNullOrWhiteSpace(step.Detail))
                             {

@@ -19,78 +19,46 @@
 }
 else
 {
-    @if (Model.WorkflowProgress is not null)
+    @if (!string.IsNullOrWhiteSpace(Model.SessionLabel))
     {
-        @await Html.PartialAsync("~/Views/Shared/_WorkflowProgress.cshtml", Model.WorkflowProgress)
+        <p class="text-muted mb-4">@Model.SessionLabel</p>
     }
 
-    <div class="card mb-4">
-        <div class="card-body">
-            <h5 class="card-title">@Model.SessionLabel</h5>
-            <dl class="row mb-0">
-                <dt class="col-sm-3">Статус</dt>
-                <dd class="col-sm-9">
-                    @if (Model.LifecycleStatus.HasValue)
-                    {
-                        <span class="badge @UkrainianDisplay.LifecycleBadgeClass(Model.LifecycleStatus.Value)">@Model.LifecycleDisplay</span>
-                    }
-                </dd>
-                <dt class="col-sm-3">Керівник</dt>
-                <dd class="col-sm-9">
-                    @(Model.SupervisorName ?? "—")
-                    @if (Model.SupervisorAssignmentStatus.HasValue)
-                    {
-                        <span class="text-muted">(@Model.SupervisorAssignmentDisplay)</span>
-                    }
-                </dd>
-                <dt class="col-sm-3">Тема</dt>
-                <dd class="col-sm-9">
-                    @(Model.CurrentTopicTitle ?? "—")
-                    @if (Model.TopicStatus.HasValue)
-                    {
-                        <span class="text-muted">(@Model.TopicStatusDisplay)</span>
-                    }
-                </dd>
-            </dl>
+    <div class="row g-4 align-items-start">
+        <div class="@(HasStudentActions(Model) ? "col-lg-8" : "col-12")">
+            <div class="card student-timeline-card">
+                <div class="card-header">Хід роботи</div>
+                <div class="card-body">
+                    <partial name="_StudentTimeline" model="Model.Timeline"/>
+                </div>
+            </div>
         </div>
-    </div>
+        @if (HasStudentActions(Model))
+        {
+            <div class="col-lg-4">
 
-    @if (Model.DefenceDateRequest is { } dateRequest)
+    @if (Model.DefenceDateRequest is { CanRequest: true } dateRequest)
     {
         <div class="card mb-4">
             <div class="card-header">Побажання щодо дати захисту</div>
             <div class="card-body">
-                @if (dateRequest.ConfirmedDefenceDate.HasValue)
+                @if (dateRequest.CanRequest)
                 {
-                    <p class="mb-0">Підтверджена дата: <strong>@dateRequest.ConfirmedDefenceDate.Value.ToString("d")</strong></p>
-                }
-                else if (dateRequest.PreferredDate.HasValue)
-                {
-                    <p class="mb-0">Ваше побажання: <strong>@dateRequest.PreferredDate.Value.ToString("d")</strong></p>
-                }
-                else if (dateRequest.CanRequest)
-                {
-                    <form asp-action="RequestDefenceDate" method="post" class="row g-2 align-items-end">
+                    <form asp-action="RequestDefenceDate" method="post" class="d-grid gap-2">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="DiplomaId" value="@dateRequest.DiplomaId"/>
-                        <div class="col-md-8">
+                        <div>
                             <label class="form-label">Бажана дата</label>
                             <select class="form-select" name="DefenceDateOptionId" required>
                                 <option value="">— оберіть дату —</option>
-                                @foreach (var option in dateRequest.AvailableDates)
+                                @foreach (DefenceDateChoiceDto option in dateRequest.AvailableDates)
                                 {
                                     <option value="@option.OptionId">@option.Date.ToString("d")</option>
                                 }
                             </select>
                         </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-primary w-100">Надіслати побажання</button>
-                        </div>
+                        <button type="submit" class="btn btn-primary">Надіслати побажання</button>
                     </form>
-                }
-                else
-                {
-                    <p class="text-muted mb-0">Подання побажання стане доступним після допуску до захисту.</p>
                 }
             </div>
         </div>
@@ -103,21 +71,17 @@ else
             <div class="card-body">
                 @if (Model.CanSelectSupervisor)
                 {
-                    <form asp-action="SelectSupervisor" method="post" class="row g-2 align-items-end">
+                    <form asp-action="SelectSupervisor" method="post" class="d-grid gap-2">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="DiplomaId" value="@Model.DiplomaId"/>
-                        <div class="col-md-8">
-                            <select class="form-select" name="SupervisorId" required>
-                                <option value="">— оберіть викладача —</option>
-                                @foreach (var supervisor in Model.SupervisorPool)
-                                {
-                                    <option value="@supervisor.Value">@supervisor.Text</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-primary">Надіслати запит</button>
-                        </div>
+                        <select class="form-select" name="SupervisorId" required>
+                            <option value="">— оберіть викладача —</option>
+                            @foreach (SelectListItem supervisor in Model.SupervisorPool)
+                            {
+                                <option value="@supervisor.Value">@supervisor.Text</option>
+                            }
+                        </select>
+                        <button type="submit" class="btn btn-primary">Надіслати запит</button>
                     </form>
                 }
                 else if (!string.IsNullOrWhiteSpace(Model.SelectSupervisorBlockedReason))
@@ -153,15 +117,11 @@ else
                 @if (Model.CanUploadWork)
                 {
                     <p class="mb-3">Дозволені формати: PDF, DOCX, ODT. Кожне завантаження створює нову версію файлу.</p>
-                    <form asp-action="UploadWork" method="post" enctype="multipart/form-data" class="row g-2 align-items-end">
+                    <form asp-action="UploadWork" method="post" enctype="multipart/form-data" class="d-grid gap-2">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="DiplomaId" value="@Model.DiplomaId"/>
-                        <div class="col-md-8">
-                            <input class="form-control" type="file" name="WorkFile" accept=".pdf,.docx,.odt,application/pdf" required/>
-                        </div>
-                        <div class="col-md-4">
-                            <button type="submit" class="btn btn-primary w-100">Завантажити</button>
-                        </div>
+                        <input class="form-control" type="file" name="WorkFile" accept=".pdf,.docx,.odt,application/pdf" required/>
+                        <button type="submit" class="btn btn-primary">Завантажити</button>
                     </form>
                 }
                 else if (!string.IsNullOrWhiteSpace(Model.UploadWorkBlockedReason))
@@ -170,11 +130,6 @@ else
                 }
             </div>
         </div>
-    }
-
-    @if (Model.Documents is not null)
-    {
-        @await Html.PartialAsync("~/Views/Shared/_DiplomaDocuments.cshtml", Model.Documents)
     }
 
     @if (Model.ShowWorkReadinessSection)
@@ -197,26 +152,16 @@ else
             </div>
         </div>
     }
-
-    <div class="mb-4">
-        <h2 class="h5">Історія затвердження тем</h2>
-        @await Html.PartialAsync("_TopicHistory", Model.TopicHistory)
+            </div>
+        }
     </div>
+}
 
-    @if (Model.Comments.Any())
-    {
-        <h2 class="h5">Коментарі</h2>
-        <div class="list-group mb-4">
-            @foreach (var comment in Model.Comments)
-            {
-                <div class="list-group-item">
-                    <div class="d-flex justify-content-between">
-                        <strong>@comment.AuthorName</strong>
-                        <small class="text-muted">@comment.CreatedAt.ToLocalTime().ToString("g")</small>
-                    </div>
-                    <p class="mb-0 mt-1">@comment.Body</p>
-                </div>
-            }
-        </div>
-    }
+@functions {
+    private static bool HasStudentActions(MyDiplomaViewModel model) =>
+        model.ShowSupervisorSection
+        || model.ShowTopicSubmissionSection
+        || model.ShowWorkUploadSection
+        || model.ShowWorkReadinessSection
+        || model.DefenceDateRequest?.CanRequest == true;
 }

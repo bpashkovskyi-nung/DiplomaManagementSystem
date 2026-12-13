@@ -20,7 +20,7 @@
     @foreach (PendingCheckpointItemViewModel item in Model.Items)
     {
         <tr>
-            <td>@item.StudentFullName</td>
+            <td><a asp-controller="Diplomas" asp-action="Details" asp-route-id="@item.DiplomaId">@item.StudentFullName</a></td>
             <td>@item.StudyGroupName</td>
             <td>@(item.TopicTitle ?? "—")</td>
             <td>

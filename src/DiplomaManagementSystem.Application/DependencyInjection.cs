@@ -157,6 +157,7 @@ public static class DependencyInjection
         services.AddScoped<ISupervisorDiplomaListService, SupervisorDiplomaListService>();
         services.AddScoped<IReviewerDiplomaListService, ReviewerDiplomaListService>();
         services.AddScoped<ISupervisorDiplomaDetailsService, SupervisorDiplomaDetailsService>();
+        services.AddScoped<IDepartmentDiplomaReadService, DepartmentDiplomaReadService>();
         services.AddScoped<IDepartmentHeadWorkflowService, DepartmentHeadWorkflowService>();
         services.AddScoped<IAdmissionReviewService, AdmissionReviewService>();
         services.AddScoped<IDiplomaDocumentService, DiplomaDocumentService>();

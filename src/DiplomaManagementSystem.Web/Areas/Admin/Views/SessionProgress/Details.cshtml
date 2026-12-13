@@ -1,0 +1,24 @@
+@model DepartmentDiplomaTimelineViewModel
+@{
+    ViewData["Title"] = Model.StudentFullName;
+    Guid defenceSessionId = (Guid)ViewData["DefenceSessionId"]!;
+}
+
+<partial name="_TempDataAlerts"/>
+<partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(defenceSessionId, Model.SessionLabel, AdminSessionTabs.Statuses)"/>
+
+<h2 class="h4 mb-1">@Model.StudentFullName</h2>
+<p class="text-muted mb-4">@Model.StudentEmail · @Model.StudyGroupName</p>
+
+<p class="mb-3">
+    <a asp-action="Diplomas" asp-route-defenceSessionId="@defenceSessionId">← До списку</a>
+</p>
+
+<partial name="_WorkflowProgress" model="Model.WorkflowProgress"/>
+
+<div class="card">
+    <div class="card-header">Хід роботи</div>
+    <div class="card-body">
+        <partial name="_StudentTimeline" model="Model.Timeline"/>
+    </div>
+</div>

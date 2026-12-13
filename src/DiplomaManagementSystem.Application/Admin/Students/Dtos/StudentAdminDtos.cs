@@ -31,7 +31,8 @@ public sealed record StudentDetailsDto(
     Guid StudyGroupId,
     string StudyGroupName,
     bool HasDiploma,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    Guid? DiplomaId = null);
 
 public sealed record StudentSessionOptionDto(
     Guid Id,

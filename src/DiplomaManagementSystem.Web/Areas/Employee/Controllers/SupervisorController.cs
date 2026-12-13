@@ -25,6 +25,7 @@ public sealed class SupervisorController(
     ISupervisorDiplomaDetailsService supervisorDiplomaDetailsService,
     ISupervisorProgressService supervisorProgressService,
     IDefenceDateRequestService defenceDateRequestService,
+    IDepartmentDiplomaReadService departmentDiplomaReadService,
     IAdmissionReviewService admissionReviewService,
     IValidator<SupervisorActionDto> supervisorRejectValidator,
     IValidator<ApproveTopicDto> approveTopicValidator,
@@ -90,6 +91,14 @@ public sealed class SupervisorController(
             GetUserId(),
             id,
             cancellationToken);
+        DepartmentDiplomaTimelineDto? timeline = await departmentDiplomaReadService.GetTimelineAsync(
+            GetUserId(),
+            id,
+            cancellationToken);
+        if (timeline is not null)
+        {
+            model.Timeline = StudentDiplomaViewModelMapper.MapTimeline(timeline.Timeline);
+        }
 
         return View(model);
     }

@@ -39,7 +39,7 @@ public class HomeController(
                 AdminPreviewMode.SuperAdmin when featureFlags.Value.MultiTenant =>
                     RedirectToAction("Index", "Home", new { area = "SuperAdmin" }),
                 AdminPreviewMode.Student => RedirectToAction("Index", "Diploma", new { area = "Student" }),
-                AdminPreviewMode.Secretary => RedirectToAction("Index", "Dashboard", new { area = "Secretary" }),
+                AdminPreviewMode.Secretary => RedirectToAction("Index", "Diplomas", new { area = "Secretary" }),
                 AdminPreviewMode.Employee => await RedirectEmployeePreviewAsync(),
                 _ => RedirectToAction("Index", "Home", new { area = "Admin" }),
             };
@@ -50,7 +50,7 @@ public class HomeController(
             && Guid.TryParse(userIdValue, out Guid userId)
             && await secretaryAccessService.IsSecretaryAsync(userId, cancellationToken))
         {
-            return RedirectToAction("Index", "Dashboard", new { area = "Secretary" });
+            return RedirectToAction("Index", "Diplomas", new { area = "Secretary" });
         }
 
         if (User.IsInRole(RoleNames.Student))

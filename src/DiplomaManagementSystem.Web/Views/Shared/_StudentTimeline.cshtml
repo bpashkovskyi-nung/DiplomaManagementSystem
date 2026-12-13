@@ -1,0 +1,41 @@
+@using DiplomaManagementSystem.Web.Areas.Student.Models
+@model IReadOnlyList<StudentTimelineItemViewModel>
+
+@if (!Model.Any())
+{
+    <p class="text-muted mb-0">Подій ще немає.</p>
+}
+else
+{
+    <ol class="student-timeline">
+        @foreach (StudentTimelineItemViewModel item in Model)
+        {
+            <li class="student-timeline__item student-timeline__item--@item.Tone">
+                <div class="student-timeline__marker" aria-hidden="true"></div>
+                <div class="student-timeline__body">
+                    @if (item.OccurredAt is { } occurredAt)
+                    {
+                        <div class="student-timeline__time">@occurredAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm", System.Globalization.CultureInfo.InvariantCulture)</div>
+                    }
+                    <div class="student-timeline__title">@item.Title</div>
+                    @if (!string.IsNullOrWhiteSpace(item.ActorName))
+                    {
+                        <div class="student-timeline__actor">@item.ActorName</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.Detail))
+                    {
+                        <div class="student-timeline__detail">@item.Detail</div>
+                    }
+                    @if (!string.IsNullOrWhiteSpace(item.Comment))
+                    {
+                        <div class="student-timeline__comment">@item.Comment</div>
+                    }
+                    @foreach (StudentTimelineFileViewModel file in item.Files)
+                    {
+                        <a class="student-timeline__file" href="@file.ViewUrl" target="_blank" rel="noopener">@file.FileName</a>
+                    }
+                </div>
+            </li>
+        }
+    </ol>
+}

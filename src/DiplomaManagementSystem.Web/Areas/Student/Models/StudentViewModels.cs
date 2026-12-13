@@ -75,6 +75,38 @@ public sealed class MyDiplomaViewModel
     public Guid? SelectedSupervisorId { get; set; }
 
     public DefenceDateRequestFormDto? DefenceDateRequest { get; set; }
+
+    public IReadOnlyList<StudentTimelineItemViewModel> Timeline { get; set; } = [];
+}
+
+public sealed class StudentTimelineItemViewModel
+{
+    public DateTimeOffset? OccurredAt { get; init; }
+
+    public string Title { get; init; } = string.Empty;
+
+    public string? Detail { get; init; }
+
+    public string? ActorName { get; init; }
+
+    public string? Comment { get; init; }
+
+    public IReadOnlyList<StudentTimelineFileViewModel> Files { get; init; } = [];
+
+    public string Tone { get; init; } = "neutral";
+
+    public bool PinToStart { get; init; }
+
+    public bool PinToEnd { get; init; }
+
+    public int TieBreak { get; init; }
+}
+
+public sealed class StudentTimelineFileViewModel
+{
+    public string FileName { get; init; } = string.Empty;
+
+    public string ViewUrl { get; init; } = string.Empty;
 }
 
 public sealed class SelectSupervisorViewModel

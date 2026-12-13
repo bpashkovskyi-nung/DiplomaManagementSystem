@@ -16,4 +16,5 @@ public sealed record DiplomaDocumentsBundleDto(
     IReadOnlyList<DiplomaDocumentDto> StudentWorkVersions,
     DiplomaDocumentDto? LatestSupervisorFeedback,
     DiplomaDocumentDto? LatestExternalReview,
-    DiplomaDocumentDto? LatestAntiPlagiarismReport);
+    DiplomaDocumentDto? LatestAntiPlagiarismReport,
+    IReadOnlyList<DiplomaDocumentDto>? AllDocuments = null);

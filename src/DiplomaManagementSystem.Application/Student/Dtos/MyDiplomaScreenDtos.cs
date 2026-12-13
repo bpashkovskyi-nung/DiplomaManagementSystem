@@ -20,7 +20,8 @@ public sealed record MyDiplomaAssignmentsDto(
 public sealed record MyDiplomaHistoryDto(
     IReadOnlyList<StudentAdmissionStepDto> Checkpoints,
     IReadOnlyList<StudentTopicVersionDto> TopicVersions,
-    IReadOnlyList<DiplomaCommentDto> Comments);
+    IReadOnlyList<DiplomaCommentDto> Comments,
+    IReadOnlyList<StudentAdmissionAttemptDto>? Attempts = null);
 
 public sealed record MyDiplomaDto(
     MyDiplomaHeaderDto Header,

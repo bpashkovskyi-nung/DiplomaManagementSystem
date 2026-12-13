@@ -1,3 +1,5 @@
+using DiplomaManagementSystem.Application.Employee.Contracts;
+using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Domain.Enums;
@@ -23,7 +25,8 @@ public sealed class DiplomasController(
     IValidator<ConfirmDefenceDateDto> confirmDefenceDateValidator,
     IValidator<OverrideSupervisorDto> overrideSupervisorValidator,
     IValidator<AddCommentDto> addCommentValidator,
-    IValidator<OverrideAdmissionStepDto> overrideAdmissionStepValidator) : SecretaryControllerBase(sessionService, accessService)
+    IValidator<OverrideAdmissionStepDto> overrideAdmissionStepValidator,
+    IDepartmentDiplomaReadService departmentDiplomaReadService) : SecretaryControllerBase(sessionService, accessService)
 {
     [HttpGet]
     public async Task<IActionResult> Index(
@@ -82,7 +85,17 @@ public sealed class DiplomasController(
             return NotFound();
         }
 
-        return View(SecretaryDiplomaDetailsMapper.Map(details));
+        DiplomaDetailsViewModel model = SecretaryDiplomaDetailsMapper.Map(details);
+        DepartmentDiplomaTimelineDto? timeline = await departmentDiplomaReadService.GetTimelineAsync(
+            GetUserId(),
+            id,
+            cancellationToken);
+        if (timeline is not null)
+        {
+            model.Timeline = StudentDiplomaViewModelMapper.MapTimeline(timeline.Timeline);
+        }
+
+        return View(model);
     }
 
     [HttpPost]

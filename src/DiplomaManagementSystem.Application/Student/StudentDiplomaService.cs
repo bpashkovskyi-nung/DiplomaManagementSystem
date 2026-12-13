@@ -136,6 +136,21 @@ internal sealed class StudentDiplomaService(
             .ToList();
 
         List<StudentAdmissionStepDto> checkpoints = [];
+        List<StudentAdmissionAttemptDto> attempts = diploma.AdmissionStepAttempts
+            .OrderBy(attempt => attempt.RecordedAt)
+            .ThenBy(attempt => attempt.AttemptNumber)
+            .Select(attempt => new StudentAdmissionAttemptDto(
+                attempt.Id,
+                attempt.Step,
+                attempt.AttemptNumber,
+                attempt.Outcome,
+                attempt.Comment,
+                users.TryGetValue(attempt.RecordedById, out ApplicationUser? recordedBy)
+                    ? recordedBy.FullName
+                    : "—",
+                attempt.RecordedAt,
+                attempt.IsSecretaryOverride))
+            .ToList();
 
         bool hasStudentWork = await diplomaDocumentService.HasStudentWorkAsync(diploma.Id, cancellationToken);
 
@@ -207,7 +222,7 @@ internal sealed class StudentDiplomaService(
             diploma.DefenceDate,
             diploma.AwaitingAdmissionCorrection);
 
-        MyDiplomaHistoryDto history = new(checkpoints, topicVersions, commentDtos);
+        MyDiplomaHistoryDto history = new(checkpoints, topicVersions, commentDtos, attempts);
 
         return new MyDiplomaDto(
             header,

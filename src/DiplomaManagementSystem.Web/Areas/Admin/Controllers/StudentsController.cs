@@ -144,6 +144,7 @@ public sealed class StudentsController(
             SessionType = details.SessionType,
             StudyGroupName = details.StudyGroupName,
             HasDiploma = details.HasDiploma,
+            DiplomaId = details.DiplomaId,
             CreatedAt = details.CreatedAt,
         });
     }

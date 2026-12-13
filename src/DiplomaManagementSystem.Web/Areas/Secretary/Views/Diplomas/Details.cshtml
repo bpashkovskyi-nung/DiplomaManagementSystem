@@ -1,6 +1,7 @@
 @model DiplomaDetailsViewModel
 @{
     ViewData["Title"] = DefenceWorkLabel.SingularCapitalized(Model.SessionType) + " — " + Model.StudentFullName;
+    bool hasActions = HasSecretaryActions(Model);
 }
 
 <h1 class="mb-1">@Model.StudentFullName</h1>
@@ -10,7 +11,18 @@
 
 <partial name="_SecretaryNavLinks" model="SecretaryNavigation.DiplomaDetailsBack(Model.SessionType)"/>
 
-<partial name="_DiplomaDetailsReadOnly" model="Model"/>
+<div class="row g-4 align-items-start">
+    <div class="@(hasActions ? "col-lg-8" : "col-12")">
+        <div class="card student-timeline-card">
+            <div class="card-header">Хід роботи</div>
+            <div class="card-body">
+                <partial name="~/Views/Shared/_StudentTimeline.cshtml" model="Model.Timeline"/>
+            </div>
+        </div>
+    </div>
+    @if (hasActions)
+    {
+        <div class="col-lg-4">
 
 @if (Model.ShowAssignReviewerSection)
 {
@@ -209,4 +221,18 @@
             }
         </div>
     </div>
+}
+
+        </div>
+    }
+</div>
+
+@functions {
+    private static bool HasSecretaryActions(DiplomaDetailsViewModel model) =>
+        model.ShowAssignReviewerSection
+        || model.ShowOverrideSupervisorSection
+        || model.ShowAdmitSection
+        || model.AdmissionStatus == DiplomaAdmissionStatus.Admitted
+        || model.ShowOverrideAdmissionStepSection
+        || model.ShowAddCommentSection;
 }

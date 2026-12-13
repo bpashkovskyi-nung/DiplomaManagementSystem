@@ -20,7 +20,7 @@
     <dd class="col-sm-9">
         <a asp-controller="Students" asp-action="Index" asp-route-defenceSessionId="@Model.Id">@Model.DiplomaCount</a>
         ·
-        <a asp-controller="SessionProgress" asp-action="Index" asp-route-defenceSessionId="@Model.Id">@AdminPageTitles.SessionStatuses</a>
+        <a asp-controller="SessionProgress" asp-action="Diplomas" asp-route-defenceSessionId="@Model.Id">@AdminPageTitles.SessionStatuses</a>
     </dd>
     <dt class="col-sm-3">Груп</dt>
     <dd class="col-sm-9">

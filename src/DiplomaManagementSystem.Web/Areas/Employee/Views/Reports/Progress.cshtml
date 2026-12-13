@@ -65,7 +65,7 @@ else
                 @foreach (DiplomaManagementSystem.Application.Employee.Dtos.DepartmentProgressStudentDto student in group.Students)
                 {
                     <tr>
-                        <td>@student.StudentFullName</td>
+                        <td><a asp-controller="Diplomas" asp-action="Details" asp-route-id="@student.DiplomaId">@student.StudentFullName</a></td>
                         <td>@student.StudyGroupName</td>
                         @foreach (int? percent in student.ActualPercents)
                         {
