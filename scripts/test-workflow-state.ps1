@@ -43,7 +43,7 @@ function Invoke-Workflow([string[]] $Arguments, [switch] $AllowFailure) {
     $exitCode = $process.ExitCode
     $process.Dispose()
     if (-not $AllowFailure -and $exitCode -ne 0) {
-        throw "workflow-state.ps1 завершився з кодом $exitCode`n$text`n$stderr"
+        throw "workflow-state.ps1 завершився з кодом $exitCode для аргументів [$($Arguments -join ' ') ]`n$text`n$stderr"
     }
     [pscustomobject]@{ ExitCode = $exitCode; Text = $text }
 }
@@ -59,190 +59,177 @@ function Read-State([string] $Key) {
     Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
 }
 
+function Set-Step([string] $Key, [string] $Id, [string] $State, [string] $Proof, [string[]] $Extra = @()) {
+    $arguments = @('-Key', $Key, '-Step', $Id, '-Status', $State, '-Evidence', $Proof) + $Extra
+    if ($Id -eq 'tests-executed') {
+        $beforeStep = Read-State $Key
+        if (-not $beforeStep.revision) { throw "Немає Revision до tests-executed. Аргументи: $($arguments -join ' ')" }
+    }
+    $result = Invoke-Workflow $arguments
+    [void](Read-JsonOutput $result.Text)
+    if ($Id -in @('code-review-passed', 'unit-tests-written', 'integration-tests-written', 'tests-executed', 'commit-created') -and
+        -not (Read-State $Key).revision) {
+        throw "Revision не зберігся після кроку $Id. Передані аргументи: $($arguments -join ' ')"
+    }
+}
+
 try {
     [void](New-Item -ItemType Directory -Path $scriptsDirectory -Force)
     $script:copiedScript = Join-Path $scriptsDirectory 'workflow-state.ps1'
     Copy-Item -LiteralPath $sourceScript -Destination $script:copiedScript
     & git -C $repoRoot init --quiet
     if ($LASTEXITCODE -ne 0) { throw 'Не вдалося виконати git init у тимчасовому репозиторії.' }
+    $branch = [string](& git -C $repoRoot branch --show-current | Select-Object -Last 1)
+    $branch = $branch.Trim()
+    if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($branch)) { throw 'Не вдалося визначити тестову гілку.' }
     $gitDir = (& git -C $repoRoot rev-parse --git-common-dir | Select-Object -Last 1).Trim()
     if ($LASTEXITCODE -ne 0) { throw 'Не вдалося визначити git-common-dir у тимчасовому репозиторії.' }
     if (-not [IO.Path]::IsPathRooted($gitDir)) { $gitDir = Join-Path $repoRoot $gitDir }
     $script:stateDirectory = Join-Path $gitDir 'codex-sdlc'
 
-    $key = 'self-check'
-    $dry = Invoke-Workflow @('-Key', $key, '-Step', 'tests-executed', '-Status', 'Completed', '-Evidence', 'dry-run-check', '-DryRun')
+    $key = 'current-branch-flow'
+    $issueNumber = 42
+    $revisionA = 'a' * 40
+    $revisionB = 'b' * 40
+    $commitA = 'c' * 40
+    $commitB = 'd' * 40
+
+    $dry = Invoke-Workflow @('-Key', $key, '-Step', 'tests-executed', '-Status', 'Completed', '-Evidence', 'dry-run', '-Revision', $revisionA, '-DryRun')
     $dryState = Read-JsonOutput $dry.Text
-    Assert (@($dryState.steps).Count -eq 18) 'має бути визначено рівно 18 кроків'
-    $expectedWikiPosition = [array]::IndexOf([string[]]@($dryState.steps | ForEach-Object id), 'smoke-tests-passed') + 1
-    Assert ($dryState.steps[$expectedWikiPosition].id -eq 'wiki-updated') 'wiki-updated має йти після smoke-tests-passed'
-    Assert ($dryState.steps[$expectedWikiPosition + 1].id -eq 'github-project-updated') 'wiki-updated має передувати github-project-updated'
-    Assert (-not (Test-Path -LiteralPath (Join-Path $script:stateDirectory "$key.json"))) 'dry-run не має створювати файл'
-    Assert (-not (Test-Path -LiteralPath $script:stateDirectory)) 'dry-run не має створювати директорію стану'
-    $blocked = Invoke-Workflow @('-Key', $key, '-Gate', 'develop') -AllowFailure
-    Assert ($blocked.ExitCode -ne 0) 'не можна починати розробку без Issue та гілки'
-    Assert (-not (Test-Path -LiteralPath $script:stateDirectory)) 'перевірка передумов не створює журнал'
+    Assert (@($dryState.steps).Count -eq 18) 'схема має містити 18 кроків'
+    Assert ($dryState.schemaVersion -eq 2) 'нова схема має версію 2'
+    Assert (($dryState.steps | Where-Object id -eq 'current-branch-verified').status -eq 'Pending') 'замість branch-created перевіряється активна гілка'
+    Assert (($dryState.steps | Where-Object id -eq 'issue-linked-to-commit').status -eq 'Pending') 'замість PR перевіряється посилання Issue у коміті'
+    Assert (@($dryState.steps | Where-Object id -in @('pull-request-created', 'merge-completed')).Count -eq 0) 'у схемі відсутні кроки PR та merge'
+    Assert (-not (Test-Path -LiteralPath $script:stateDirectory)) 'dry-run не створює файл чи директорію журналу'
+
+    $blockedStart = Invoke-Workflow @('-Key', $key, '-Gate', 'develop', '-Branch', $branch, '-IssueNumber', "$issueNumber") -AllowFailure
+    Assert ($blockedStart.ExitCode -ne 0) 'розробка блокується до підтвердження Issue та гілки'
+    Assert (-not (Test-Path -LiteralPath $script:stateDirectory)) 'перевірка Gate не створює журнал'
 
     $initial = Invoke-Workflow @('-Key', $key)
-    $initialState = Read-JsonOutput $initial.Text
-    Assert ((Read-State $key).steps.Count -eq 18) 'первинний стан має зберегти 18 кроків'
-    Assert ($initialState.steps[0].status -eq 'Pending') 'новий стан має починатися з Pending'
-
-    $beforeDryRun = [IO.File]::ReadAllBytes((Join-Path $script:stateDirectory "$key.json"))
-    $dryAgain = Invoke-Workflow @('-Key', $key, '-Step', 'tests-executed', '-Status', 'Completed', '-Evidence', 'dry-run-check', '-DryRun')
-    [void](Read-JsonOutput $dryAgain.Text)
-    $afterDryRun = [IO.File]::ReadAllBytes((Join-Path $script:stateDirectory "$key.json"))
-    Assert ([Linq.Enumerable]::SequenceEqual[byte]($beforeDryRun, $afterDryRun)) 'dry-run не має змінювати наявний файл'
+    [void](Read-JsonOutput $initial.Text)
+    Assert ((Read-State $key).steps.Count -eq 18) 'звичайний запуск створює повну схему'
 
     $missingEvidence = Invoke-Workflow @('-Key', $key, '-Step', 'implementation-completed', '-Status', 'Completed') -AllowFailure
-    Assert ($missingEvidence.ExitCode -ne 0) 'завершення кроку без -Evidence має відхилятися'
-    $complete = Invoke-Workflow @('-Key', $key, '-Step', 'implementation-completed', '-Status', 'Completed', '-Evidence', 'reviewed change')
-    [void](Read-JsonOutput $complete.Text)
-    $second = Invoke-Workflow @('-Key', $key, '-Step', 'issue-created', '-Status', 'Completed', '-Evidence', 'issue #1')
-    [void](Read-JsonOutput $second.Text)
-    $saved = Read-State $key
-    Assert (($saved.steps | Where-Object id -eq 'implementation-completed').evidence -eq 'reviewed change') 'повторний запуск має зберігати попереднє evidence'
-    Assert (($saved.steps | Where-Object id -eq 'issue-created').status -eq 'Completed') 'повторний запуск має зберігати нове оновлення'
+    Assert ($missingEvidence.ExitCode -ne 0) 'завершення без evidence відхиляється'
+    Set-Step $key 'issue-created' 'Completed' 'https://github.com/example/repo/issues/42' @('-IssueNumber', "$issueNumber")
+    Set-Step $key 'issue-added-to-project' 'Not Applicable' 'Project поки недоступний у CLI'
+    Set-Step $key 'current-branch-verified' 'Completed' "Активна гілка $branch підтверджена" @('-Branch', $branch)
+
+    $developGate = Invoke-Workflow @('-Key', $key, '-Gate', 'develop', '-Branch', $branch, '-IssueNumber', "$issueNumber")
+    Assert ((Read-JsonOutput $developGate.Text).ready -eq $true) 'Gate develop приймає Issue і поточну гілку'
+
+    Set-Step $key 'implementation-completed' 'Completed' 'Виконані критерії Issue'
+    Set-Step $key 'code-review-passed' 'Completed' 'Зміни перевірені' @('-Revision', $revisionA)
+    Set-Step $key 'unit-tests-written' 'Not Applicable' 'Для цих змін окремі unit tests недоречні' @('-Revision', $revisionA)
+    Set-Step $key 'integration-tests-written' 'Not Applicable' 'Для цих змін окремі integration tests недоречні' @('-Revision', $revisionA)
+    Set-Step $key 'tests-executed' 'Completed' 'Перевірки workflow виконані' @('-Revision', $revisionA)
+
+    $commitGateArgs = @('-Key', $key, '-Gate', 'commit', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA)
+    $commitGate = Invoke-Workflow $commitGateArgs
+    Assert ((Read-JsonOutput $commitGate.Text).ready -eq $true) 'Gate commit потребує завершених перевірок коду'
+    $oldMergeGate = Invoke-Workflow @('-Key', $key, '-Gate', 'merge', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA) -AllowFailure
+    Assert ($oldMergeGate.ExitCode -ne 0) 'старий Gate merge більше не підтримується'
+
+    $missingCommitSha = Invoke-Workflow @('-Key', $key, '-Step', 'commit-created', '-Status', 'Completed', '-Evidence', 'commit', '-Revision', $revisionA) -AllowFailure
+    Assert ($missingCommitSha.ExitCode -ne 0) 'крок commit-created вимагає commitSha'
+    Set-Step $key 'commit-created' 'Completed' $commitA @('-Revision', $revisionA, '-CommitSha', $commitA)
+    $badLink = Invoke-Workflow @('-Key', $key, '-Step', 'issue-linked-to-commit', '-Status', 'Completed', '-Evidence', 'commit message: update', '-CommitSha', $commitA) -AllowFailure
+    Assert ($badLink.ExitCode -ne 0) 'посилання на Issue без Refs #N відхиляється'
+    Set-Step $key 'issue-linked-to-commit' 'Completed' 'commit message містить Refs #42' @('-CommitSha', $commitA)
+    Set-Step $key 'independent-review-completed' 'Completed' 'Перевірено точний commitSha' @('-CommitSha', $commitA)
+
+    $pushGateArgs = @('-Key', $key, '-Gate', 'push', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA)
+    $pushGate = Invoke-Workflow $pushGateArgs
+    Assert ((Read-JsonOutput $pushGate.Text).ready -eq $true) 'Gate push вимагає посилання на Issue та незалежну перевірку'
+    Set-Step $key 'push-completed' 'Completed' 'Commit знайдено в наявній гілці origin' @('-CommitSha', $commitA)
+    Set-Step $key 'ci-passed' 'Failed' 'Перевірочний CI fixture впав' @('-CommitSha', $commitA)
+    $failedCi = Invoke-Workflow (@('-Key', $key, '-Gate', 'deploy', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA)) -AllowFailure
+    Assert ($failedCi.ExitCode -ne 0) 'невдалий CI блокує deployment'
+    Set-Step $key 'ci-passed' 'Completed' 'CI успішний саме для commitSha' @('-CommitSha', $commitA)
+
+    $deployGateArgs = @('-Key', $key, '-Gate', 'deploy', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA)
+    $deployGate = Invoke-Workflow $deployGateArgs
+    Assert ((Read-JsonOutput $deployGate.Text).ready -eq $true) 'Gate deploy вимагає push та успішний CI'
+    Set-Step $key 'deployment-completed' 'Completed' 'Розгорнуто commitSha' @('-CommitSha', $commitA)
+    $wikiEarly = Invoke-Workflow @('-Key', $key, '-Step', 'wiki-updated', '-Status', 'Not Applicable', '-Evidence', 'fixture', '-CommitSha', $commitA) -AllowFailure
+    Assert ($wikiEarly.ExitCode -ne 0) 'Wiki вимагає smoke tests'
+    Set-Step $key 'smoke-tests-passed' 'Completed' 'Health та сценарій за AC перевірено' @('-CommitSha', $commitA)
+    $wikiGateArgs = @('-Key', $key, '-Gate', 'wiki', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA)
+    $wikiGate = Invoke-Workflow $wikiGateArgs
+    Assert ((Read-JsonOutput $wikiGate.Text).ready -eq $true) 'Gate wiki вимагає deployment і smoke tests'
+    Set-Step $key 'wiki-updated' 'Not Applicable' 'Інструкції та Roadmap не змінюються' @('-CommitSha', $commitA)
+    Set-Step $key 'issue-closed' 'Completed' 'AC завершені, Issue закрито' @('-CommitSha', $commitA)
+    Set-Step $key 'github-project-updated' 'Not Applicable' 'Project недоступний для синхронізації' @('-CommitSha', $commitA)
+    $doneGateArgs = @('-Key', $key, '-Gate', 'done', '-Branch', $branch, '-IssueNumber', "$issueNumber", '-Revision', $revisionA, '-CommitSha', $commitA)
+    $doneGate = Invoke-Workflow $doneGateArgs
+    Assert ((Read-JsonOutput $doneGate.Text).ready -eq $true) 'Gate done приймає обґрунтовані Not Applicable'
+
+    $wrongBranch = Invoke-Workflow @('-Key', $key, '-Step', 'tests-executed', '-Status', 'Completed', '-Evidence', 'wrong branch', '-Branch', 'codex/other') -AllowFailure
+    Assert ($wrongBranch.ExitCode -ne 0) 'після фіксації workflow забороняє іншу гілку'
+    $wrongIssue = Invoke-Workflow @('-Key', $key, '-Step', 'tests-executed', '-Status', 'Completed', '-Evidence', 'wrong issue', '-IssueNumber', '43') -AllowFailure
+    Assert ($wrongIssue.ExitCode -ne 0) 'після фіксації workflow забороняє інше Issue'
+
+    Set-Step $key 'commit-created' 'Completed' $commitB @('-Revision', $revisionA, '-CommitSha', $commitB)
+    $afterCommitChange = Read-State $key
+    foreach ($id in @('issue-linked-to-commit', 'independent-review-completed', 'push-completed', 'ci-passed', 'deployment-completed', 'wiki-updated', 'issue-closed', 'github-project-updated')) {
+        Assert (($afterCommitChange.steps | Where-Object id -eq $id).status -eq 'Pending') "зміна commitSha скидає $id"
+    }
+    Assert ($afterCommitChange.commitSha -eq $commitB.ToLowerInvariant()) 'новий commitSha збережено'
+
+    $revisionResult = Invoke-Workflow @('-Key', $key, '-Revision', $revisionB)
+    $afterRevisionChange = Read-JsonOutput $revisionResult.Text
+    Assert ($null -eq $afterRevisionChange.commitSha) 'зміна дерева анулює commitSha'
+    foreach ($id in @('code-review-passed', 'unit-tests-written', 'integration-tests-written', 'tests-executed', 'commit-created')) {
+        Assert (($afterRevisionChange.steps | Where-Object id -eq $id).status -eq 'Pending') "зміна revision скидає $id"
+    }
+    Assert (($afterRevisionChange.steps | Where-Object id -eq 'implementation-completed').status -eq 'Completed') 'зміна revision зберігає завершений обсяг реалізації'
 
     foreach ($attempt in 1..3) {
         $result = Invoke-Workflow @('-Key', $key, '-Blocker', 'fix-needed')
         [void](Read-JsonOutput $result.Text)
     }
-    $beforeFourth = [IO.File]::ReadAllBytes((Join-Path $script:stateDirectory "$key.json"))
     $fourth = Invoke-Workflow @('-Key', $key, '-Blocker', 'fix-needed') -AllowFailure
-    Assert ($fourth.ExitCode -ne 0) 'четверта спроба для блокера має відхилятися'
-    $afterFourth = [IO.File]::ReadAllBytes((Join-Path $script:stateDirectory "$key.json"))
-    Assert ([Linq.Enumerable]::SequenceEqual[byte]($beforeFourth, $afterFourth)) 'відхилена четверта спроба не має змінювати стан'
-    Assert ((Read-State $key).blockers[0].attempts -eq 3) 'мають зберегтися рівно три спроби'
+    Assert ($fourth.ExitCode -ne 0) 'четверта спроба одного блокера відхиляється'
+    Assert ((Read-State $key).blockers[0].attempts -eq 3) 'журнал зберігає ліміт у три спроби'
 
-    $outsideKey = '../escape'
-    $outsidePath = Join-Path $script:stateDirectory "$outsideKey.json"
-    $traversal = Invoke-Workflow @('-Key', $outsideKey) -AllowFailure
-    Assert ($traversal.ExitCode -ne 0) 'небезпечний ключ шляху має відхилятися'
-    Assert (-not (Test-Path -LiteralPath $outsidePath)) 'спроба обходу шляху не має створювати файл'
-
-    $revisionA = 'abcdef0123456789'
-    foreach ($step in @('code-review-passed', 'tests-executed', 'ci-passed', 'independent-review-completed', 'implementation-completed',
-            'merge-completed', 'deployment-completed', 'smoke-tests-passed', 'wiki-updated')) {
-        $result = Invoke-Workflow @('-Key', $key, '-Step', $step, '-Status', 'Completed', '-Evidence', 'verified', '-Revision', $revisionA)
-        [void](Read-JsonOutput $result.Text)
-    }
-    $revisionB = '1234567890abcdef'
-    $revisionResult = Invoke-Workflow @('-Key', $key, '-Revision', $revisionB)
-    $revisionState = Read-JsonOutput $revisionResult.Text
-    foreach ($stale in @('code-review-passed', 'tests-executed', 'ci-passed', 'independent-review-completed', 'wiki-updated')) {
-        $stepState = $revisionState.steps | Where-Object id -eq $stale
-        Assert ($stepState.status -eq 'Pending' -and $null -eq $stepState.evidence -and $null -eq $stepState.revision) "зміна ревізії має скинути $stale"
-    }
-    $unchanged = $revisionState.steps | Where-Object id -eq 'implementation-completed'
-    Assert ($unchanged.status -eq 'Completed' -and $unchanged.evidence -eq 'verified') 'зміна ревізії не має скидати інші кроки'
-
-    $staleGate = Invoke-Workflow @('-Key', $key, '-Gate', 'merge', '-Revision', $revisionA) -AllowFailure
-    Assert ($staleGate.ExitCode -ne 0) 'стара ревізія не допускається'
-    foreach ($gate in @('prepare','merge','deploy','wiki','done')) {
-        $incomplete = Invoke-Workflow @('-Key', $key, '-Gate', $gate, '-Revision', $revisionB) -AllowFailure
-        Assert ($incomplete.ExitCode -ne 0) "неповний журнал не допускає $gate"
-    }
-    $headSha = 'a' * 40
-    $baseSha = 'b' * 40
-    $otherSha = 'c' * 40
-    $null = & $script:copiedScript -Key $key -HeadSha $headSha -BaseSha $baseSha
-    foreach ($item in $revisionState.steps) {
-        $status = if ($item.id -eq 'github-approvals-received') { 'Not Applicable' } else { 'Completed' }
-        $null = & $script:copiedScript -Key $key -Step $item.id -Status $status -Evidence 'fixture'
-    }
-    foreach ($gate in @('develop','prepare','merge','deploy','wiki','done')) {
-        $ready = & $script:copiedScript -Key $key -Gate $gate -Revision $revisionB -HeadSha $headSha -BaseSha $baseSha | ConvertFrom-Json
-        Assert ($ready.ready -eq $true) "повний журнал допускає $gate"
-    }
-    $wikiArgs = @('-Key', $key, '-Gate', 'wiki', '-Revision', $revisionB, '-HeadSha', $headSha, '-BaseSha', $baseSha)
-    $wikiNoRefs = Invoke-Workflow @('-Key', $key, '-Gate', 'wiki', '-Revision', $revisionB) -AllowFailure
-    Assert ($wikiNoRefs.ExitCode -ne 0) 'Wiki gate потребує обох SHA'
-    $wikiNoRevision = Invoke-Workflow @('-Key', $key, '-Gate', 'wiki', '-HeadSha', $headSha, '-BaseSha', $baseSha) -AllowFailure
-    Assert ($wikiNoRevision.ExitCode -ne 0) 'Wiki gate потребує revision'
-    $null = & $script:copiedScript -Key $key -Step deployment-completed -Status Failed -Evidence 'fixture'
-    $wikiNoDeploy = Invoke-Workflow $wikiArgs -AllowFailure
-    Assert ($wikiNoDeploy.ExitCode -ne 0) 'Wiki gate блокується без успішного deployment'
-    $null = & $script:copiedScript -Key $key -Step deployment-completed -Status Completed -Evidence 'fixture'
-    $earlyWiki = Invoke-Workflow @('-Key', $key, '-Step', 'wiki-updated', '-Status', 'Completed', '-Evidence', 'fixture') -AllowFailure
-    Assert ($earlyWiki.ExitCode -ne 0) 'після повторного розгортання Wiki потребує нових smoke tests'
-    $null = & $script:copiedScript -Key $key -Step smoke-tests-passed -Status Failed -Evidence 'fixture'
-    $wikiNoSmoke = Invoke-Workflow $wikiArgs -AllowFailure
-    Assert ($wikiNoSmoke.ExitCode -ne 0) 'Wiki gate блокується без успішних smoke tests'
-    $null = & $script:copiedScript -Key $key -Step smoke-tests-passed -Status Completed -Evidence 'fixture'
-    $wikiReady = Invoke-Workflow $wikiArgs
-    Assert ((Read-JsonOutput $wikiReady.Text).ready -eq $true) 'Wiki gate проходить після deployment та smoke tests з обома SHA і revision'
-    Assert (((Read-State $key).steps | Where-Object id -eq 'wiki-updated').status -eq 'Pending') 'після помилки розгортання потрібна повторна оцінка Wiki'
-    Assert (((Read-State $key).steps | Where-Object id -eq 'github-project-updated').status -eq 'Pending') 'збій скидає завершення Project'
-    $earlyProject = Invoke-Workflow @('-Key', $key, '-Step', 'github-project-updated', '-Status', 'Completed', '-Evidence', 'fixture') -AllowFailure
-    Assert ($earlyProject.ExitCode -ne 0) 'Project не можна завершити без рішення щодо Wiki'
-    $donePendingWiki = Invoke-Workflow @('-Key', $key, '-Gate', 'done', '-Revision', $revisionB, '-HeadSha', $headSha, '-BaseSha', $baseSha) -AllowFailure
-    Assert ($donePendingWiki.ExitCode -ne 0) 'done блокується, доки Wiki не завершено'
-    $wikiNAWithoutReason = Invoke-Workflow @('-Key', $key, '-Step', 'wiki-updated', '-Status', 'Not Applicable') -AllowFailure
-    Assert ($wikiNAWithoutReason.ExitCode -ne 0) 'Not Applicable для Wiki потребує evidence'
-    $wikiAfterRejectedNA = (Read-State $key).steps | Where-Object id -eq 'wiki-updated'
-    Assert ($wikiAfterRejectedNA.status -eq 'Pending') 'відхилений Not Applicable без evidence не змінює Wiki'
-    $doneAfterRejectedNA = Invoke-Workflow @('-Key', $key, '-Gate', 'done', '-Revision', $revisionB, '-HeadSha', $headSha, '-BaseSha', $baseSha) -AllowFailure
-    Assert ($doneAfterRejectedNA.ExitCode -ne 0) 'done блокується після відхиленого Not Applicable без evidence'
-    $null = & $script:copiedScript -Key $key -Step wiki-updated -Status 'Not Applicable' -Evidence 'Цей реліз містить лише внутрішні зміни'
-    $doneBeforeSync = Invoke-Workflow @('-Key', $key, '-Gate', 'done', '-Revision', $revisionB, '-HeadSha', $headSha, '-BaseSha', $baseSha) -AllowFailure
-    Assert ($doneBeforeSync.ExitCode -ne 0) 'повторне рішення щодо Wiki вимагає нової синхронізації Project'
-    $null = & $script:copiedScript -Key $key -Step github-project-updated -Status Completed -Evidence 'fixture'
-    $doneWikiNA = Invoke-Workflow @('-Key', $key, '-Gate', 'done', '-Revision', $revisionB, '-HeadSha', $headSha, '-BaseSha', $baseSha)
-    Assert ((Read-JsonOutput $doneWikiNA.Text).ready -eq $true) 'done приймає обґрунтоване Not Applicable для Wiki'
-    $mergeArgs = @('-Key', $key, '-Gate', 'merge', '-Revision', $revisionB)
-    $missingRefs = Invoke-Workflow $mergeArgs -AllowFailure
-    Assert ($missingRefs.ExitCode -ne 0) 'merge потребує обох SHA'
-    $newHead = Invoke-Workflow ($mergeArgs + @('-HeadSha', $otherSha, '-BaseSha', $baseSha)) -AllowFailure
-    Assert ($newHead.ExitCode -ne 0) 'новий head блокує merge'
-    $newBase = Invoke-Workflow ($mergeArgs + @('-HeadSha', $headSha, '-BaseSha', $otherSha)) -AllowFailure
-    Assert ($newBase.ExitCode -ne 0) 'нова база блокує merge'
-    $null = & $script:copiedScript -Key $key -Step ci-passed -Status Failed -Evidence 'fixture'
-    $failedCi = Invoke-Workflow ($mergeArgs + @('-HeadSha', $headSha, '-BaseSha', $baseSha)) -AllowFailure
-    Assert ($failedCi.ExitCode -ne 0) 'невдалий CI блокує злиття'
-    $null = & $script:copiedScript -Key $key -Step ci-passed -Status Completed -Evidence 'fixture'
-    foreach ($pair in @(@($otherSha, $baseSha), @($headSha, $otherSha))) {
-        $changed = & $script:copiedScript -Key $key -HeadSha $pair[0] -BaseSha $pair[1] -DryRun | ConvertFrom-Json
-        foreach ($id in @('ci-passed', 'independent-review-completed', 'github-approvals-received', 'wiki-updated')) {
-            Assert (($changed.steps | Where-Object id -eq $id).status -eq 'Pending') "зміна SHA скидає $id"
-        }
-    }
-
-    # Відтворюємо попередній формат журналу без Wiki з реальних записів перевірки.
     $legacyKey = 'legacy-v1'
-    $legacyState = Read-State $key
-    $legacyState.key = $legacyKey
-    $legacyState.steps = @($legacyState.steps | Where-Object id -ne 'wiki-updated')
-    Assert ($legacyState.steps.Count -eq 17) 'попередній формат журналу має 17 кроків'
+    $legacyIds = @(
+        'issue-created', 'issue-added-to-project', 'branch-created', 'implementation-completed',
+        'code-review-passed', 'unit-tests-written', 'integration-tests-written', 'tests-executed',
+        'pull-request-created', 'issue-linked-to-pr', 'ci-passed', 'independent-review-completed',
+        'github-approvals-received', 'merge-completed', 'deployment-completed', 'smoke-tests-passed',
+        'wiki-updated', 'github-project-updated'
+    )
+    $legacySteps = foreach ($id in $legacyIds) {
+        [ordered]@{ id = $id; title = $id; status = 'Completed'; evidence = "legacy-$id"; revision = $revisionA; updatedAt = '2026-12-01T00:00:00Z' }
+    }
+    $legacyState = [ordered]@{
+        schemaVersion = 1; key = $legacyKey; createdAt = '2026-12-01T00:00:00Z'; updatedAt = '2026-12-01T00:01:00Z'
+        revision = $revisionA; headSha = $commitA; baseSha = $commitB; steps = @($legacySteps)
+        blockers = @([ordered]@{ slug = 'old-blocker'; attempts = 2; updatedAt = '2026-12-01T00:00:00Z' })
+    }
     $legacyPath = Join-Path $script:stateDirectory "$legacyKey.json"
     [IO.File]::WriteAllText($legacyPath, (ConvertTo-Json -InputObject $legacyState -Depth 12), [Text.UTF8Encoding]::new($false))
-    $legacyBeforeDryRun = [IO.File]::ReadAllBytes($legacyPath)
-    $legacyDry = Invoke-Workflow @('-Key', $legacyKey, '-DryRun')
-    $legacyDryState = Read-JsonOutput $legacyDry.Text
-    Assert ($legacyDryState.steps.Count -eq 18 -and $legacyDryState.steps[16].id -eq 'wiki-updated' -and
-        $legacyDryState.steps[16].status -eq 'Pending') 'у dry-run новий крок очікує рішення перед оновленням Project'
-    $legacyAfterDryRun = [IO.File]::ReadAllBytes($legacyPath)
-    Assert ([Linq.Enumerable]::SequenceEqual[byte]($legacyBeforeDryRun, $legacyAfterDryRun)) 'dry-run міграції не змінює файл'
-    $null = & $script:copiedScript -Key $legacyKey -Revision $legacyState.revision
-    $migrated = Read-State $legacyKey
-    Assert ($migrated.schemaVersion -eq 1 -and $migrated.steps.Count -eq 18) 'після запису журнал містить 18 кроків'
-    Assert ($migrated.steps[16].id -eq 'wiki-updated' -and $migrated.steps[16].status -eq 'Pending' -and
-        $migrated.steps[17].id -eq 'github-project-updated') 'міграція додає крок Wiki перед Project'
-    $preservedSteps = @($migrated.steps | Where-Object id -ne 'wiki-updated')
-    foreach ($i in 0..16) {
-        $before = ConvertTo-Json -InputObject $legacyState.steps[$i] -Depth 12 -Compress
-        $after = ConvertTo-Json -InputObject $preservedSteps[$i] -Depth 12 -Compress
-        Assert ($before -ceq $after) "збережено дані та позицію попереднього кроку $($legacyState.steps[$i].id)"
-    }
-    Assert ($migrated.createdAt -eq $legacyState.createdAt -and $migrated.updatedAt -ge $legacyState.updatedAt) 'збережено час створення журналу'
-    Assert ($migrated.revision -eq $legacyState.revision -and $migrated.headSha -eq $legacyState.headSha -and
-        $migrated.baseSha -eq $legacyState.baseSha) 'збережено версію дерева та SHA'
-    Assert ($migrated.blockers[0].slug -eq 'fix-needed' -and $migrated.blockers[0].attempts -eq 3) 'збережено блокери та лічильники спроб'
-    $reason = 'Інструкція вже відповідає поведінці сайту'
-    $null = & $script:copiedScript -Key $legacyKey -Step wiki-updated -Status 'Not Applicable' -Evidence $reason
-    $reassessed = Read-State $legacyKey
-    Assert ($reassessed.steps[16].evidence -eq $reason -and $reassessed.steps[17].status -eq 'Pending' -and
-        $null -eq $reassessed.steps[17].evidence) 'після рішення щодо Wiki попередню синхронізацію Project потрібно повторити'
+    $legacyBefore = [Convert]::ToBase64String([IO.File]::ReadAllBytes($legacyPath))
+    $legacyDryRun = Invoke-Workflow @('-Key', $legacyKey, '-DryRun')
+    $migratedPreview = Read-JsonOutput $legacyDryRun.Text
+    Assert ($migratedPreview.schemaVersion -eq 2 -and $migratedPreview.steps.Count -eq 18) 'dry-run відтворює нову схему'
+    Assert ($migratedPreview.issueNumber -eq $null -and $migratedPreview.branchName -eq $null -and $migratedPreview.commitSha -eq $null) 'міграція вимагає повторно підтвердити Issue, гілку та коміт'
+    Assert (($migratedPreview.steps | Where-Object id -eq 'implementation-completed').evidence -eq 'legacy-implementation-completed') 'міграція зберігає evidence реалізації'
+    Assert (($migratedPreview.steps | Where-Object id -eq 'issue-linked-to-commit').status -eq 'Pending') 'нове посилання Issue-коміт очікує перевірки'
+    Assert (($migratedPreview.steps | Where-Object id -eq 'wiki-updated').status -eq 'Pending') 'рішення Wiki має бути повторно підтверджене'
+    Assert ($migratedPreview.legacyPullRequest.headSha -eq $commitA) 'старі SHA PR збережено в історії міграції'
+    Assert ([Convert]::ToBase64String([IO.File]::ReadAllBytes($legacyPath)) -ceq $legacyBefore) 'dry-run міграції не змінює файл'
+    $migrateWrite = Invoke-Workflow @('-Key', $legacyKey)
+    [void](Read-JsonOutput $migrateWrite.Text)
+    $migratedSaved = Read-State $legacyKey
+    Assert ($migratedSaved.schemaVersion -eq 2 -and $migratedSaved.steps.Count -eq 18) 'звичайне читання зберігає міграцію схеми v2'
+    Assert ($migratedSaved.blockers[0].attempts -eq 2) 'міграція зберігає лічильник блокера'
+
+    $traversal = Invoke-Workflow @('-Key', '../escape') -AllowFailure
+    Assert ($traversal.ExitCode -ne 0) 'небезпечний key шляху відхиляється'
 
     [pscustomobject]@{ result = 'passed'; checks = $passed } | ConvertTo-Json -Compress
 }

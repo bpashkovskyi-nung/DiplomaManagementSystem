@@ -6,5 +6,5 @@ developer_instructions = """
 Дотримуйся AGENTS.md та .agents/skills/wiki-publication/SKILL.md. Працюй лише з Wiki цього проєкту.
 Звір фактичну поведінку з документацією. За відсутності потреби поверни Not Applicable з причиною.
 У dry-run лише читай надані дані, без записів та публікації. Не делегуй і не змінюй застосунок чи журнал.
-Поверни status, reason, mergeSha, pages, wikiSha, urls, evidence, blockers і next українською.
+Поверни status, reason, commitSha, pages, wikiSha, urls, evidence, blockers і next українською.
 """

@@ -1,80 +1,74 @@
-# Розробка з Codex у DiplomaManagementSystem
+# Робочий процес Codex
 
-## Запуск
+## Правила
 
-Відкрий довірений корінь цієї гілки в новій сесії Codex, перевір вибір `gpt-6-luna` і сформулюй потрібну зміну звичайною українською. [AGENTS.md](../AGENTS.md) задає маршрут за замовчуванням. Для перевірки без записів можна прямо попросити «Виконай dry-run налаштування, переліч передумови кожного етапу та нічого не змінюй». Для продовження вкажи наявний номер Issue або ключ журналу.
+Для запиту на реалізацію чи виправлення головний агент читає [feature-workflow](../.agents/skills/feature-workflow/SKILL.md) і проходить усі етапи автоматично. Робочий цикл починається з GitHub Issue і завершується комітом із посиланням `Refs #N` у вже активній гілці, її push, перевірки CI та підтвердження релізу. Агент не створює і не перемикає гілок, Pull Request чи merge. Вебінтерфейс GitHub у процесі не використовують. Запитання, аудит і аналіз без реалізації не запускають цикл. У dry-run GitHub, Git, файли, середовища, CI та публікації не змінюються.
 
-Процес працює в активній сесії Codex. Сам GitHub не запускає оркестратора у відповідь на події. Поки локальний коміт не включений у main, інші клони та нові worktree від main цих інструкцій не отримують. Для повсякденного використання у всіх гілках спершу потрібне окреме включення налаштувань після перевірки.
+Використовуй лише `gpt-6-luna` для оркестратора й усіх спеціалізованих агентів. Перевір доступність моделі та ролі до передачі роботи; не перемикай модель автоматично. Агент читає `.codex/agents/<role>.toml` та тільки призначені навички. Передавай Issue URL і AC, key, branch, commitSha, revision, дозволені шляхи, докази та блокери. Передавати відсутні значення треба як null. Незалежне рев’ю виконується в новому контексті. Лише оркестратор оновлює журнал.
 
-[Конфігурація](../.codex/config.toml) задає модель для основного чату, review та субагентів. Усі дев’ять TOML містять явну модель. Одночасно відкривай до трьох дочірніх контекстів. Користувацькі перевизначення клієнта можуть мати вищий пріоритет. У разі невідповідності зупини процес. Джерела синтаксису — [агенти Codex](https://learn.chatgpt.com/docs/agent-configuration/subagents), [схема конфігурації](https://developers.openai.com/codex/config-schema.json), [навички](https://learn.chatgpt.com/docs/build-skills) та [AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md).
+## Ролі
 
-| Роль | Зусилля | Навички у `.agents/skills/` | Що отримує оркестратор |
+| Роль | Зусилля | Навички | Результат |
 |---|---|---|---|
-| Головний агент | high | feature-workflow | Журнал, передача між етапами та звіт |
-| requirements | xhigh | github-issue, github-project | Специфікація, URL, критерії приймання (AC), поля |
-| git-manager | medium | git-branching | Гілка, база й каталог |
-| developer | high | implementation | Реалізація, файли, первинна збірка |
-| test-developer | high | test-writing | Зіставлення AC з тестами, прогалини |
-| code-reviewer | xhigh | code-review | Вердикт для конкретного дерева та окремий для PR |
-| qa | xhigh | quality-gate | Команди, коди, TRX, покриття, регресії |
-| release-manager | high | pull-request, github-project | PR, CI, схвалення, SHA злиття |
-| deployment | high | deployment, rollback, github-project | Версія, підтвердження роботи сайту або блокер |
-| wiki-publisher | high | wiki-publication | URL і SHA опублікованих сторінок або обґрунтоване рішення про пропуск |
+| Головний агент | high | feature-workflow | Журнал, передачі й підсумок |
+| requirements | xhigh | github-issue, github-project | Issue, AC та межі |
+| git-manager | medium | git-branching | Активна гілка, upstream і дозволені шляхи |
+| developer | high | implementation | Реалізація в погоджених файлах |
+| test-developer | high | test-writing | Матриця AC та потрібні тести |
+| code-reviewer | xhigh | code-review | Незалежний висновок для дерева або коміту |
+| qa | xhigh | quality-gate | Локальні перевірки, CI та прогалини |
+| commit-manager | high | github-issue | Коміт лише з явними шляхами та `Refs #N` |
+| deployment | high | deployment, rollback, github-project | Підтверджений реліз або блокер |
+| wiki-publisher | high | wiki-publication | Посилання на оновлені сторінки або рішення про пропуск |
 
-## Робочий журнал
+Послідовність — requirements → github-issue → git-manager → developer → test-developer → code-reviewer та qa → commit-manager → перевірка commitSha і `Refs #N` → push активної гілки → CI → deployment → smoke tests → wiki-publisher → закриття Issue → синхронізація Project. Якщо активна гілка відсутня на origin, має неузгоджені зміни або не відповідає цілі релізу, поверни Blocked. Не виконуй stash, reset, clean чи force push. Кожен коміт цього циклу містить trailer `Refs #N`; не використовуй `Fixes` або `Closes`.
 
-Потрібні Git та PowerShell 7. Журнал спільний для worktree цієї копії. Файли розташовані в `<git-common-dir>/codex-sdlc/<key>.json`, їх не комітять. З іншої машини відновлюй за GitHub та фактичними записами релізів. Для одного ключа має бути один автор журналу. Використовуй той самий slug протягом усього циклу. Запис через тимчасовий файл зберігає попередній стан у разі помилки до заміни. У Evidence залишай тільки безпечні посилання, ідентифікатори, підсумок та наступну дію.
+## Журнал і gates
+
+Потрібні Git і PowerShell 7. Журнал спільний для worktree цього репозиторію та зберігається в `<git-common-dir>/codex-sdlc/<key>.json`; його не комітять. Для одного key має бути один автор журналу. Evidence містить лише безпечні посилання, SHA, підсумок і наступну дію.
 
 ```powershell
-# Побачити всі ідентифікатори й стани без запису
-pwsh -NoProfile -File scripts/workflow-state.ps1 -Key bootstrap -DryRun
-# Ізольована самоперевірка журналу у тимчасовому Git-репозиторії
+# Переглянути кроки без запису
+pwsh -NoProfile -File scripts/workflow-state.ps1 -Key example -DryRun
+
+# Ізольована перевірка переходів і міграції
 pwsh -NoProfile -File scripts/test-workflow-state.ps1
 ```
 
-Для робочого запуску передай фактичний ключ без -DryRun. Без -Step команда створить журнал, якщо він відсутній, або прочитає попередній. Параметри `-Step ID -Status STATUS -Evidence TEXT` змінюють один стан. Вказуй `-Revision TREE_SHA` з результату git write-tree після цільового індексування. Для PR звір дерево через `git rev-parse 'HEAD^{tree}'`. Окремо зберігай headSha, базу та SHA злиття у доказах. Перед кожним повтором одного дефекту збільшуй лічильник через `-Blocker SLUG`. Четверта спроба відхиляється. Стани й коди повернення не слід змінювати для обходу блокера.
+Кроки оновлюй через `-Step ID -Status STATUS -Evidence TEXT`. Для `issue-created` передай `-IssueNumber N`; для `current-branch-verified` — `-Branch BRANCH`. Для перевірок ревізії використовуй SHA дерева з `git write-tree` після цільового індексування. Перед кожним повтором одного дефекту збільшуй лічильник через `-Blocker SLUG`; четверта спроба відхиляється. Статуси — Pending, In Progress, Completed, Failed, Blocked і Not Applicable. Останній завжди потребує пояснення.
 
-| -Gate | Необхідні підтвердження на додачу до попередніх |
+| Gate | Що має бути підтверджено |
 |---|---|
-| develop | Issue та робоча гілка |
-| prepare | Реалізація, тести, незалежне рев’ю, локальна QA |
-| merge | PR, зв’язок з Issue, CI, фінальне рев’ю та потрібні GitHub Approval |
-| deploy | Фактичне злиття в головну гілку |
-| wiki | Deployment, перевірка сайту та smoke tests |
-| done | Рішення щодо Wiki і синхронізація Project |
+| develop | Issue і фактична активна гілка |
+| commit | Issue, гілка, реалізація, review, тести та локальна QA |
+| push | commitSha, `Refs #N`, незалежний review точного коміту |
+| deploy | push і зелений CI для того самого commitSha |
+| wiki | успішний deployment і smoke tests |
+| done | виконані AC, рішення щодо Wiki, закрите Issue та синхронізований Project |
 
-Усі перевірки, крім develop, потребують -Revision. Для merge, deploy, wiki та done обов’язкові також `-HeadSha HEAD_SHA -BaseSha BASE_SHA`. Пару з `gh pr view N --json headRefOid,baseRefOid` записуй окремим викликом без -Gate до фіксації результатів CI. Перевірка перед merge потребує актуальних SHA з GitHub. Після злиття використовуй перевірену пару на момент merge. Новий head або база скидають CI, остаточне рев’ю та схвалення, навіть коли зміст файлів не змінився. Зміна бази додатково скидає первинне рев’ю і QA.
+Кожен Gate викликається з `-Branch BRANCH -IssueNumber N -Revision TREE_SHA`. Для push, deploy, wiki та done передавай також `-CommitSha SHA`. Кожен Gate, крім develop, вимагає актуальний `-Revision`. Ненульовий код блокує наступний етап. Журнал звіряє стан, але не замінює перевірок GitHub, origin, CI чи сайту. Зміна дерева скидає review, тести та похідні підтвердження; зміна commitSha скидає Issue link, незалежний review, push, CI, deployment і наступні етапи.
 
-Команда перевіряє записи локально й нічого не публікує. Журнал самостійно не визначає достовірність доказів. Перед діями звіряй їх із джерелами за відповідною навичкою. Можна обґрунтувати незастосовність окремого виду тестів, GitHub Approval, Wiki або Project. Відсутність прав на наявний Project не є такою підставою.
+CI запускається на push у будь-яку гілку та на Pull Request до main/master. Агентський цикл використовує тільки push-перевірку commitSha. За недоступного або неповного CI робота лишається Blocked. Розгортай тільки commitSha, який є на origin і пройшов CI. Якщо активна гілка не є підтвердженою deployment-ціллю, не обходь це через PR чи нову гілку — поверни Blocked.
+
+## Міграція журналу
+
+Схема v2 має 18 кроків, серед них `current-branch-verified`, `commit-created`, `issue-linked-to-commit`, `push-completed` та `issue-closed`. Кроки PR, approvals і merge вилучені з поточного циклу. Старий v1 журнал dry-run переглядається без запису. Перша звичайна операція переводить його у v2: зберігаються Issue, статус реалізації, планування тестів, час створення й лічильники блокерів; попередні PR SHA та пов’язані кроки лишаються в `legacyPullRequest`. Активну гілку, Issue number, commit link, review, push, CI, deployment, smoke, Wiki та фінальну синхронізацію треба підтвердити в новому циклі. Dry-run і Gate не записують міграцію.
 
 ## Умовне оновлення Wiki
 
-У журналі 18 кроків. Старий журнал із 17 кроками завантажується з додатковим `wiki-updated` у стані Pending перед оновленням Project. Попередні докази зберігаються. Перший звичайний запис збереже нову структуру, а -DryRun і -Gate не змінюють файл.
+Після підтвердження deployment і smoke tests агент `wiki-publisher` зіставляє commit із фактичними сценаріями, [посібником і Roadmap](https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki). Якщо змінилися дії, права чи назви елементів або реалізовано описану позицію Roadmap — потрібне оновлення. Для внутрішніх змін без впливу на описану поведінку поверни Not Applicable з причиною. Публікуй лише потрібні сторінки українською та підтверди Wiki commitSha і URL. Закривай Issue через `gh` CLI лише після AC, deployment, smoke та рішення щодо Wiki. Потім синхронізуй Project через CLI/API; без потрібних прав поверни Blocked і збережи відкладену синхронізацію. Не використовуй вебінтерфейс.
 
-Після повторного розгортання заново перевір сайт і документацію. Зміна рішення щодо Wiki або його обґрунтування скидає фінальну синхронізацію Project до Pending. Навіть для перенесеного журналу повторно звір фактичний стан дошки після рішення щодо Wiki. Якщо значення вже правильні, достатньо зафіксувати результат перевірки в журналі.
+## Контекст репозиторію
 
-Після перевірки сайту [wiki-publisher](../.codex/agents/wiki-publisher.toml) зіставляє реліз із [посібником і Roadmap](https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki). Наприклад, новий статус на сторінці роботи потребує перевірки інструкцій відповідної ролі. Внутрішня оптимізація без впливу на описану поведінку отримує Not Applicable з причиною. Якщо оновлення потрібне, агент перевіряє адреси й вміст опублікованих сторінок і повертає SHA окремого репозиторію Wiki. За помилки доступу чи конфлікту робота залишається незавершеною. Повторний запуск перевіряє вже опубліковане без повторного розгортання сайту. Докладні команди містить [wiki-publication](../.agents/skills/wiki-publication/SKILL.md).
+- Репозиторій — [DiplomaManagementSystem](https://github.com/bpashkovskyi-nung/DiplomaManagementSystem). У шаблоні [GitHub Issue](../.github/ISSUE_TEMPLATE/requirement.md) зберігай мету, вимоги, дії, спостережувані результати, винятки й маркер задачі.
+- На час аудиту 13 грудня 2026 року main мав `protected=false`, правил гілок не виявлено. Це спостереження, а не гарантія незмінності; оновлюй його через CLI/API перед діями, що залежать від налаштувань GitHub.
+- Стек — .NET 10, ASP.NET Core MVC, EF Core та PostgreSQL 16. Орієнтуйся на [README](../README.md), [coding style](coding-style.md) і наближені проєктні приклади. Для integration tests потрібна одноразова PostgreSQL БД; не використовуй production-дані.
+- [CI](../.github/workflows/ci.yml) містить build, format, unit та integration тести й aggregate coverage gate. Під час первинного аудиту базова гілка мала помилки Format та Integration Test + Coverage; це не є результатом перевірки поточного commitSha.
+- Сайт — [diploma.ksm.if.ua](https://diploma.ksm.if.ua), health endpoint — [/healthchecks](https://diploma.ksm.if.ua/healthchecks). Під час початкового аудиту Web Deploy повернув HTTP 401, а підтверджений deployment pipeline та окремий staging не були знайдені. Перед реальним релізом звір поточний авторизований профіль, ціль і план відновлення; не виводь секрети.
+- GitHub Project №1 може вимагати додатковий `read:project` або `project` scope. Якщо CLI не має доступу, не змінюй права самостійно, поверни Blocked.
 
-## Аудит на 13 грудня 2026 року
+## Історія початкового налаштування
 
-- [Публічний репозиторій](https://github.com/bpashkovskyi-nung/DiplomaManagementSystem), origin через HTTPS, main на `6e773c2`. Наявні назви feature/…, англійські коміти з дієсловом. Формальної політики назв не знайдено. Для наступних змін діє git-branching. Початкове встановлення має окрему гілку без номера Issue. Раніше в репозиторії не було AGENTS.md, проєктних агентів, навичок чи GitHub-шаблонів.
-- На момент читання 0 відкритих Issue, 0 відкритих PR, немає milestones. Типи Task, Bug, Feature. Labels bug, documentation, duplicate, enhancement, good first issue, help wanted, invalid, question, wontfix. Шаблони — [.github/ISSUE_TEMPLATE/requirement.md](../.github/ISSUE_TEMPLATE/requirement.md) і [.github/pull_request_template.md](../.github/pull_request_template.md).
-- GitHub MCP підтвердив доступ до репозиторію, CLI авторизований через keyring. Для Projects CLI повернув INSUFFICIENT_SCOPES. Читання потребує read:project, запис — project та відповідних прав на дошку. Дозволи не змінювались. У браузері видно приватний [Project №1](https://github.com/orgs/bpashkovskyi-nung/projects/1), Status з Backlog, Ready, In progress, In review, Done, а також Sub-issues progress, Size, Estimate. До полів Issue належать Priority (Urgent, High, Medium, Low), Start date і Target date. Доступ на запис не перевірявся.
-- Для main GitHub повернув protected=false, 0 rulesets і 0 активних правил гілки. Дозволені merge commit, squash, rebase. Оновлюй дані перед PR. Рішення Codex є правилами робочого процесу, без серверного захисту GitHub не примушує інших авторів їх виконувати.
-- .NET 10, ASP.NET Core MVC (Admin, Employee, Secretary, Student), Application, Domain, Infrastructure, EF Core, PostgreSQL 16, Google OAuth і Drive. Для локальної розробки дивись [README](../README.md), `docker compose up -d postgres` і `dotnet run --project src/DiplomaManagementSystem.Web` тільки з ізольованими налаштуваннями. Не копіюй виробничі секрети. xUnit 2, три модульні проєкти та Integration.Tests (WebApplicationFactory і Testcontainers). Окремого браузерного набору E2E й спеціального security job не виявлено.
-- [CI](../.github/workflows/ci.yml) запускається на push та PR до main/master. Команди наведено в [quality-gate](../.agents/skills/quality-gate/SKILL.md). Код перевіряють .editorconfig, Roslyn, Directory.Build.props, dotnet format, додатково доступний локальний Sonar. Coverlet і ReportGenerator перевіряють об’єднане покриття рядків від 90%. На базовому [запуску CI](https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/actions/runs/48554502983) впали Format та Integration Test + Coverage, coverage пропущено. Це результат бази, а не перевірка гілки встановлення.
-- У GitHub відсутні environments та записи deployments. Автоматичного CD й окремого staging не виявлено. Локально є ігнорований профіль IIS Web Deploy для [сайту](https://diploma.ksm.if.ua), попередня спроба отримала HTTP 401. Причину не підтверджено. Для релізу потрібна успішна авторизація Web Deploy. Прапорець резервування увімкнено, але доступна копія і процедура відновлення не підтверджені. У Program.cs налаштовано [/healthchecks](https://diploma.ksm.if.ua/healthchecks) з перевіркою ApplicationDbContext. Після випуску потрібна також перевірка конкретного сценарію за AC.
+Початковий аудит також перевіряв шаблон Pull Request, статус захисту default branch, конфігурацію CI та доступність Wiki. Попередня версія процесу містила гілки, PR і merge. На прохання власника процес змінено на Issue, поточну гілку, коміти з `Refs #N` і прямий push. Файл PR-шаблону може лишатися для ручних дій, але агентський цикл його не використовує.
 
-## Перевірка після додавання Wiki
-
-Перевірено схему конфігурації, TOML усіх 9 агентів і 12 навичок через quick_validate. Окремий агент Luna у Desktop прочитав інструкції wiki-publisher і розібрав три сценарії без публікації. Для змін самого процесу оновлення Wiki не потрібне. Для нового статусу в інтерфейсі слід звірити сторінки відповідної ролі. За невдалих smoke tests публікацію заблоковано. Доступ до читання репозиторію Wiki перевірено, право запису не перевірялося.
-
-Ізольований тест журналу перевіряє, що незавершена Wiki блокує завершення задачі, а обґрунтований пропуск дозволяє його. Також перевірено сумісність зі старим журналом і скидання застарілого рішення при зміні версії.
-
-## Перевірка початкового встановлення до додавання Wiki
-
-Основну конфігурацію перевірено за офіційною JSON Schema. У восьми TOML перевірено синтаксис, імена, обов’язкові поля, модель і зусилля. Усі 11 навичок пройшли quick_validate зі skill-creator. Перевірено YAML шаблону Issue. Ізольована самоперевірка журналу пройшла 41 перевірку, зокрема відмову на четвертій спробі, скидання застарілих результатів при зміні SHA та відмову зливати зміни після невдалого CI. Для повторення перевірок журналу достатньо PowerShell 7 і Git.
-
-Сухий прогін у Desktop виконав окремий оркестратор Luna з вісьмома окремими нативними субагентами Luna. API сесії приймав модель і зусилля, інструкції кожної ролі агент читав зі свого TOML явно. Вимоги та Git передали відсутність продуктового Issue, тому розробка й QA не переходили до реальних операцій. Реліз і розгортання зафіксували відсутність перевіреного PR, CI та злиття. Під час перевірки локальних файлів рецензент виявив дві прогалини в обліку SHA. Для них додані звірка бази PR та перевірки журналу. Автоматичне підхоплення ролей у новій сесії CLI не підтверджено.
-
-Локальний codex-cli 0.153.0 з авторизацією через ChatGPT повернув model_not_in_accessible_catalog на запуск із gpt-6-luna. Для цього клієнта потрібен доступ до моделі. Перемикання на іншу модель не передбачено. Наявність моделі в іншому клієнті перевіряй окремо. У режимі dry-run агент аналізує навіть недоступні стадії як умовні переходи. Не трактуй такий аналіз як результат реального QA, схвалення PR чи підтвердження production.
+Початковий workflow-state мав схему v1 і 17 кроків, пізніше тимчасово отримав Wiki як 18-й крок. Схема v2 замінює ті етапи на Issue-to-commit. Попередні результати dry-run, CI та review описують лише початкову конфігурацію і не є доказом для конкретного коміту.

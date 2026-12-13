@@ -1,10 +1,14 @@
 ---
 name: github-issue
-description: Формалізує запит і знаходить або створює GitHub Issue для реалізації в цьому репозиторії.
+description: Перевіряє або створює GitHub Issue та пов’язує його з комітами поточної гілки.
 ---
 
-Вхід — текст користувача, ключ задачі, наявний номер, посилання на код. Звір origin через `gh repo view --json nameWithOwner,defaultBranchRef`. Перевір збережений номер через `gh issue view N --json number,url,state,title,body`. Для нового запиту переглянь `gh issue list --state open --limit 100 --json number,title,body,url`, продовж пагінацію через API за потреби. Шукай також закриті Issue за ключем і змістом. Зістав роль, сценарій, очікування й межі, а не лише назву.
+Вхід — запит, стабільний key, наявний номер і фактична гілка. Звір origin через `gh repo view --json nameWithOwner,defaultBranchRef`. Перевір наявний Issue через `gh issue view N --json number,url,state,title,body`. Для нової роботи переглянь відкриті й закриті Issues за ключовими словами та маркером `<!-- sdlc:KEY -->`. Не створюй дублікатів.
 
-Заповни тіло з .github/ISSUE_TEMPLATE/requirement.md без YAML, познач припущення окремо, додай стабільний маркер `<!-- sdlc:KEY -->`. Для кожного AC вкажи початкові умови, дію та спостережуваний результат. Перевір `gh label list`, `gh api repos/bpashkovskyi-nung/DiplomaManagementSystem/milestones` і `gh api orgs/bpashkovskyi-nung/issue-types` (Task, Bug, Feature). Застосовуй лише наявні доречні значення. Повтори пошук перед записом. Використай GitHub MCP create_issue або один раз `gh issue create --title "…" --body-file FILE` з потрібними labels. Для наявного збігу збережи авторський текст, доповнюй лише узгоджені частини. Синхронізуй через github-project.
+Для нового Issue заповни [.github/ISSUE_TEMPLATE/requirement.md](../../.github/ISSUE_TEMPLATE/requirement.md) без YAML. Включи контекст, мету, вимоги, початкові умови, дію, спостережуваний результат, винятки та маркер `<!-- sdlc:KEY -->`. Перевір доступні labels, milestones і issue types та застосуй лише доречні. Повтори пошук безпосередньо перед створенням. У dry-run не створюй записів.
 
-Вихід — підтверджені читанням номер, URL, AC, обсяг, обмеження, стан Project. Без однозначного збігу між кількома кандидатами, за помилки читання чи невизначеного результату запису зупини створення, звір маркер через API. Не дублюй закриту задачу після merge.
+Перед комітом передай номер Issue commit-manager. Кожне повідомлення коміту містить `Refs #N`, щоб GitHub зафіксував згадку Issue. Після коміту перевір `git show --format=fuller --stat SHA` і повідомлення через `gh api repos/OWNER/REPO/commits/SHA`. Підтверди точний SHA, перелік файлів і `Refs #N`, тоді передай commitSha незалежному reviewer. Не використовуй `Fixes` або `Closes`: Issue закриває github-issue через CLI лише після deployment, smoke tests і рішення щодо Wiki.
+
+Закривай Issue через `gh issue close N --reason completed` лише після завершення AC та підтвердженого deployment і документації. Потім перечитай Issue та Project. Не змінюй Issue за невідомого результату запису, доки не перевіриш поточний стан.
+
+Поверни номер, URL, AC, межі, статус, номер і SHA пов’язаного коміту, Project та блокери.
