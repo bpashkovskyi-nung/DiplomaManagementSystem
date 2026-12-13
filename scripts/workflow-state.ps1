@@ -20,7 +20,7 @@ param(
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
     [string] $BaseSha,
 
-    [ValidateSet('develop', 'prepare', 'merge', 'deploy', 'done')]
+    [ValidateSet('develop', 'prepare', 'merge', 'deploy', 'wiki', 'done')]
     [string] $Gate,
 
     [switch] $DryRun
@@ -80,6 +80,7 @@ $stepDefinitions = @(
     @{ id = 'merge-completed'; title = 'Merge виконано' },
     @{ id = 'deployment-completed'; title = 'Deployment виконано' },
     @{ id = 'smoke-tests-passed'; title = 'Smoke Tests пройдено' },
+    @{ id = 'wiki-updated'; title = 'GitHub Wiki оновлено або не потребує змін' },
     @{ id = 'github-project-updated'; title = 'GitHub Project оновлено' }
 )
 $knownSteps = @($stepDefinitions | ForEach-Object { $_.id })
@@ -100,6 +101,17 @@ $stateDirectory = Join-Path $gitCommonDir 'codex-sdlc'
 $statePath = Join-Path $stateDirectory "$Key.json"
 $now = [DateTime]::UtcNow.ToString('o')
 
+function New-WorkflowStepState($Definition) {
+    [ordered]@{
+        id = $Definition.id
+        title = $Definition.title
+        status = 'Pending'
+        evidence = $null
+        revision = $null
+        updatedAt = $null
+    }
+}
+
 if (Test-Path -LiteralPath $statePath -PathType Leaf) {
     try {
         $state = Get-Content -LiteralPath $statePath -Raw -Encoding UTF8 | ConvertFrom-Json -AsHashtable
@@ -107,9 +119,19 @@ if (Test-Path -LiteralPath $statePath -PathType Leaf) {
     catch {
         throw "Не вдалося прочитати стан '$statePath': $($_.Exception.Message)"
     }
+    $legacySteps = @($knownSteps | Where-Object { $_ -cne 'wiki-updated' })
+    $storedStepIds = $state.steps.id -join ','
+    $legacyJournal = $storedStepIds -ceq ($legacySteps -join ',')
     if ($state.schemaVersion -ne 1 -or $state.key -cne $Key -or
-        ($state.steps.id -join ',') -cne ($knownSteps -join ',')) {
+        ($storedStepIds -cne ($knownSteps -join ',') -and -not $legacyJournal)) {
         throw "Файл стану '$statePath' має неочікувану структуру; попередні дані не змінено."
+    }
+    if ($legacyJournal) {
+        $wikiDefinition = $stepDefinitions | Where-Object id -eq 'wiki-updated'
+        $state.steps = foreach ($item in $state.steps) {
+            if ($item.id -eq 'github-project-updated') { New-WorkflowStepState $wikiDefinition }
+            $item
+        }
     }
 }
 else {
@@ -121,18 +143,7 @@ else {
         revision = $null
         headSha = $null
         baseSha = $null
-        steps = @(
-            foreach ($definition in $stepDefinitions) {
-                [ordered]@{
-                    id = $definition.id
-                    title = $definition.title
-                    status = 'Pending'
-                    evidence = $null
-                    revision = $null
-                    updatedAt = $null
-                }
-            }
-        )
+        steps = @($stepDefinitions | ForEach-Object { New-WorkflowStepState $_ })
         blockers = @()
     }
 }
@@ -142,22 +153,23 @@ if ($Gate) {
     if ($Gate -ne 'develop' -and (-not $Revision -or $state.revision -ine $Revision)) {
         throw 'Передай -Revision з поточним SHA дерева, що збігається із журналом.'
     }
-    if ($Gate -in @('merge', 'deploy', 'done') -and
+    if ($Gate -in @('merge', 'deploy', 'wiki', 'done') -and
         (-not $HeadSha -or $state.headSha -ine $HeadSha -or $state.baseSha -ine $BaseSha)) {
         throw 'Для цього переходу потрібні підтверджені SHA версії PR та його бази.'
     }
     $required = @('issue-created', 'branch-created')
     $optional = @('unit-tests-written', 'integration-tests-written', 'github-approvals-received',
-        'issue-added-to-project', 'github-project-updated')
+        'issue-added-to-project', 'github-project-updated', 'wiki-updated')
     if ($Gate -ne 'develop') {
         $required += @('implementation-completed', 'code-review-passed', 'unit-tests-written',
             'integration-tests-written', 'tests-executed')
     }
-    if ($Gate -in @('merge', 'deploy', 'done')) {
+    if ($Gate -in @('merge', 'deploy', 'wiki', 'done')) {
         $required += @('pull-request-created', 'issue-linked-to-pr', 'ci-passed',
             'independent-review-completed', 'github-approvals-received')
     }
-    if ($Gate -in @('deploy', 'done')) { $required += 'merge-completed' }
+    if ($Gate -in @('deploy', 'wiki', 'done')) { $required += 'merge-completed' }
+    if ($Gate -in @('wiki', 'done')) { $required += @('deployment-completed', 'smoke-tests-passed') }
     if ($Gate -eq 'done') { $required = $knownSteps }
     $missing = foreach ($item in $state.steps) {
         if ($item.id -notin $required) { continue }
@@ -183,24 +195,27 @@ if ($PSBoundParameters.ContainsKey('Blocker')) {
     $blockerEntry[0].updatedAt = $now
 }
 
+function Reset-WorkflowSteps([string[]] $Ids) {
+    foreach ($entry in $state.steps) {
+        if ($entry.id -cnotin $Ids) { continue }
+        $entry.status = 'Pending'
+        $entry.evidence = $null
+        $entry.revision = $null
+        $entry.updatedAt = $now
+    }
+}
+
 $revisionChanged = $Revision -and $state.revision -ine $Revision
 $prChanged = $HeadSha -and ($state.headSha -ine $HeadSha -or $state.baseSha -ine $BaseSha)
 if ($revisionChanged -or $prChanged) {
     $staleStepIds = @(
         'ci-passed', 'independent-review-completed', 'github-approvals-received',
-        'merge-completed', 'deployment-completed', 'smoke-tests-passed', 'github-project-updated'
+        'merge-completed', 'deployment-completed', 'smoke-tests-passed', 'wiki-updated', 'github-project-updated'
     )
     if ($revisionChanged -or ($state.baseSha -and $state.baseSha -ine $BaseSha)) {
         $staleStepIds += @('code-review-passed', 'tests-executed')
     }
-    foreach ($stepState in $state.steps) {
-        if ($stepState.id -cin $staleStepIds) {
-            $stepState.status = 'Pending'
-            $stepState.evidence = $null
-            $stepState.revision = $null
-            $stepState.updatedAt = $now
-        }
-    }
+    Reset-WorkflowSteps $staleStepIds
     if ($revisionChanged) { $state.revision = $Revision.ToLowerInvariant() }
     $state.headSha = if ($HeadSha) { $HeadSha.ToLowerInvariant() } else { $null }
     $state.baseSha = if ($BaseSha) { $BaseSha.ToLowerInvariant() } else { $null }
@@ -208,6 +223,24 @@ if ($revisionChanged -or $prChanged) {
 
 if ($PSBoundParameters.ContainsKey('Step')) {
     $stepState = @($state.steps | Where-Object { $_.id -ceq $Step } | Select-Object -First 1)[0]
+    $resolved = $Status -in @('Completed', 'Not Applicable')
+    if ($Step -eq 'wiki-updated' -and $resolved) {
+        $prerequisites = @('merge-completed', 'deployment-completed', 'smoke-tests-passed')
+        foreach ($entry in $state.steps) {
+            if ($entry.id -in $prerequisites -and ($entry.status -cne 'Completed' -or [string]::IsNullOrWhiteSpace($entry.evidence))) {
+                throw "Рішення щодо Wiki неможливе без підтвердження $($entry.id)."
+            }
+        }
+    }
+    if ($Step -eq 'github-project-updated' -and $resolved) {
+        $wiki = $state.steps | Where-Object id -eq 'wiki-updated'
+        if ($wiki.status -cnotin @('Completed', 'Not Applicable') -or [string]::IsNullOrWhiteSpace($wiki.evidence)) {
+            throw 'Перед завершенням синхронізації Project потрібне рішення щодо Wiki.'
+        }
+    }
+    if ($Step -eq 'wiki-updated' -and ($stepState.status -cne $Status -or $stepState.evidence -cne $Evidence)) {
+        Reset-WorkflowSteps @('github-project-updated')
+    }
     $stepState.status = $Status
     if ($PSBoundParameters.ContainsKey('Evidence')) {
         $stepState.evidence = $Evidence
@@ -217,6 +250,13 @@ if ($PSBoundParameters.ContainsKey('Step')) {
     }
     $stepState.revision = $state.revision
     $stepState.updatedAt = $now
+    if ($Status -cne 'Completed') {
+        switch ($Step) {
+            'merge-completed' { Reset-WorkflowSteps @('deployment-completed', 'smoke-tests-passed', 'wiki-updated', 'github-project-updated') }
+            'deployment-completed' { Reset-WorkflowSteps @('smoke-tests-passed', 'wiki-updated', 'github-project-updated') }
+            'smoke-tests-passed' { Reset-WorkflowSteps @('wiki-updated', 'github-project-updated') }
+        }
+    }
 }
 
 $shouldWrite = -not $DryRun -and (
