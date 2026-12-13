@@ -1,3 +1,6 @@
+using System.Collections.Concurrent;
+
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Application.Storage.Contracts;
 
@@ -43,6 +46,8 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
 
         builder.ConfigureTestServices(services =>
         {
+            services.AddIntegrationTestEmailSender();
+
             services.RemoveAll<IFileStorageService>();
             services.AddSingleton<IFileStorageService, TestLocalFileStorageService>();
 
@@ -56,6 +61,33 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
                     IntegrationTestAuthHandler.SchemeName,
                     _ => { });
         });
+    }
+}
+
+internal sealed class IntegrationTestEmailSender : IEmailSender
+{
+    private readonly ConcurrentQueue<EmailMessage> _messages = new();
+
+    public IReadOnlyCollection<EmailMessage> Messages => _messages.ToArray();
+
+    public Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        _messages.Enqueue(message);
+        return Task.CompletedTask;
+    }
+}
+
+internal static class IntegrationTestEmailSenderRegistration
+{
+    public static IServiceCollection AddIntegrationTestEmailSender(this IServiceCollection services)
+    {
+        services.RemoveAll<IEmailSender>();
+        services.AddSingleton<IntegrationTestEmailSender>();
+        services.AddSingleton<IEmailSender>(provider =>
+            provider.GetRequiredService<IntegrationTestEmailSender>());
+
+        return services;
     }
 }
 

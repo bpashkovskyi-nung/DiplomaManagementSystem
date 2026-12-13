@@ -116,6 +116,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         services.AddSingleton<IConfiguration>(configuration);
         services.AddApplication();
         services.AddInfrastructure(configuration);
+        services.AddIntegrationTestEmailSender();
         services.AddSingleton(_departmentContext);
         services.AddScoped<DiplomaManagementSystem.Application.Departments.Contracts.IDepartmentContext>(
             _ => _departmentContext);
