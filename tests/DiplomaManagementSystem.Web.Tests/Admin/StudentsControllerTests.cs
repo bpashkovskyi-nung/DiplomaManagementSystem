@@ -156,6 +156,15 @@ public sealed class StudentsControllerTests
     }
 
     [Fact]
+    public async Task EditGet_WhenStudentIsMissing_ReturnsNotFound()
+    {
+        NotFoundResult result = Assert.IsType<NotFoundResult>(
+            await CreateController(new(), new()).Edit(Guid.NewGuid(), CancellationToken.None));
+
+        Assert.NotNull(result);
+    }
+
+    [Fact]
     public async Task EditPost_WhenServiceRejects_RedisplaysFormWithError()
     {
         Guid studentId = Guid.NewGuid();
@@ -229,6 +238,24 @@ public sealed class StudentsControllerTests
     }
 
     [Fact]
+    public async Task Details_WhenStudentIsMissing_ReturnsNotFound()
+    {
+        NotFoundResult result = Assert.IsType<NotFoundResult>(
+            await CreateController(new(), new()).Details(Guid.NewGuid(), CancellationToken.None));
+
+        Assert.NotNull(result);
+    }
+
+    [Fact]
+    public async Task DeleteGet_WhenStudentIsMissing_ReturnsNotFound()
+    {
+        NotFoundResult result = Assert.IsType<NotFoundResult>(
+            await CreateController(new(), new()).Delete(Guid.NewGuid(), CancellationToken.None));
+
+        Assert.NotNull(result);
+    }
+
+    [Fact]
     public async Task DeleteConfirmed_WhenDeletionFails_RedisplaysDetailsAndError()
     {
         Guid studentId = Guid.NewGuid();
@@ -256,6 +283,17 @@ public sealed class StudentsControllerTests
         Assert.Equal(studentId, model.Id);
         Assert.True(model.HasDiploma);
         Assert.Equal("Student has a diploma.", Assert.Single(controller.ModelState[string.Empty]!.Errors).ErrorMessage);
+    }
+
+    [Fact]
+    public async Task DeleteConfirmed_WhenStudentDisappearsAfterFailure_ReturnsNotFound()
+    {
+        FakeStudentAdminService students = new() { DeleteError = new DomainException("Student was removed.") };
+
+        NotFoundResult result = Assert.IsType<NotFoundResult>(
+            await CreateController(students, new()).DeleteConfirmed(Guid.NewGuid(), CancellationToken.None));
+
+        Assert.NotNull(result);
     }
 
     [Fact]

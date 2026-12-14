@@ -148,6 +148,58 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
             _service.SetLimitAsync(new SetEmployeeWorkloadLimitDto(sessionId, groupId, Guid.NewGuid(), 1, null)));
     }
 
+    [Fact]
+    public async Task SetLimitsBatchAsync_UpsertsLimitsForEachGroup()
+    {
+        (Guid sessionId, Guid firstGroupId) = await SeedSessionWithGroupAsync();
+        var secondGroupId = Guid.NewGuid();
+        _dbContext.StudyGroups.Add(new StudyGroup
+        {
+            Id = secondGroupId,
+            Name = "КН-42",
+            DefenceSessionId = sessionId,
+            SpecialtyId = _specialtyId,
+            StudyForm = "очної форми навчання",
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        await _dbContext.SaveChangesAsync();
+        Guid employeeId = await SeedEmployeeAsync("Марія Коваль");
+
+        await _service.SetLimitsBatchAsync(new SetEmployeeWorkloadLimitsBatchDto(
+            sessionId,
+            [
+                new SetEmployeeWorkloadLimitItemDto(firstGroupId, employeeId, 2, 1),
+                new SetEmployeeWorkloadLimitItemDto(secondGroupId, employeeId, 4, 3),
+            ]));
+
+        List<EmployeeGroupWorkloadLimit> limits = await _dbContext.EmployeeGroupWorkloadLimits
+            .Where(limit => limit.EmployeeId == employeeId)
+            .ToListAsync();
+        Assert.Equal(2, limits.Count);
+        EmployeeGroupWorkloadLimit first = Assert.Single(limits, limit => limit.StudyGroupId == firstGroupId);
+        EmployeeGroupWorkloadLimit second = Assert.Single(limits, limit => limit.StudyGroupId == secondGroupId);
+        Assert.Equal(2, first.MaxSupervisorStudents);
+        Assert.Equal(1, first.MaxReviewerStudents);
+        Assert.Equal(4, second.MaxSupervisorStudents);
+        Assert.Equal(3, second.MaxReviewerStudents);
+    }
+
+    [Fact]
+    public async Task SetLimitsBatchAsync_WhenGroupBelongsToAnotherSession_Throws()
+    {
+        (Guid sessionId, _) = await SeedSessionWithGroupAsync();
+        (Guid otherSessionId, Guid otherGroupId) = await SeedSessionWithGroupAsync();
+        Guid employeeId = await SeedEmployeeAsync("Марія Коваль");
+
+        await Assert.ThrowsAsync<DomainException>(() =>
+            _service.SetLimitsBatchAsync(new SetEmployeeWorkloadLimitsBatchDto(
+                sessionId,
+                [new SetEmployeeWorkloadLimitItemDto(otherGroupId, employeeId, 2, 0)])));
+
+        Assert.Equal(otherSessionId, (await _dbContext.StudyGroups.FindAsync(otherGroupId))!.DefenceSessionId);
+        Assert.False(await _dbContext.EmployeeGroupWorkloadLimits.AnyAsync());
+    }
+
     private async Task<(Guid SessionId, Guid GroupId)> SeedSessionWithGroupAsync()
     {
         var sessionId = Guid.NewGuid();

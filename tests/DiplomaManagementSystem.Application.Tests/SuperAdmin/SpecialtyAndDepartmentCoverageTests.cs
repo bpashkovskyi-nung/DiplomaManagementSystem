@@ -73,6 +73,74 @@ public sealed class SpecialtyAdminServiceCoverageTests : IDisposable
     }
 
     [Fact]
+    public async Task GetActiveOptionsForSessionAsync_WhenSessionMissing_Throws()
+    {
+        await Assert.ThrowsAsync<DomainException>(() =>
+            _service.GetActiveOptionsForSessionAsync(Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task GetByIdAndGetForEditAsync_ReturnMappedSpecialty()
+    {
+        (Guid departmentId, Guid specialtyId) = await OrganizationTestData.SeedDepartmentWithSpecialtyAsync(
+            _dbContext,
+            specialtyCode: "321",
+            specialtyName: "Програмна інженерія");
+        Specialty specialty = await _dbContext.Specialties.SingleAsync(item => item.Id == specialtyId);
+        specialty.EducationalProgram = "Розробка ПЗ";
+        await _dbContext.SaveChangesAsync();
+
+        SpecialtyListItemDto? item = await _service.GetByIdAsync(specialtyId);
+        SpecialtyFormDto? form = await _service.GetForEditAsync(specialtyId);
+
+        Assert.NotNull(item);
+        Assert.Equal("321", item.Code);
+        Assert.Equal(0, item.StudyGroupCount);
+        Assert.NotNull(form);
+        Assert.Equal(departmentId, form.DepartmentId);
+        Assert.Equal("Розробка ПЗ", form.EducationalProgram);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenUnused_RemovesSpecialty()
+    {
+        Guid departmentId = await OrganizationTestData.SeedDepartmentAsync(_dbContext);
+        Guid specialtyId = await _service.CreateAsync(new SpecialtyFormDto(null, departmentId, "456", "Для видалення"));
+
+        await _service.DeleteAsync(specialtyId);
+
+        Assert.Null(await _dbContext.Specialties.FindAsync(specialtyId));
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WhenUsedByGroup_Throws()
+    {
+        (Guid departmentId, Guid specialtyId) = await OrganizationTestData.SeedDepartmentWithSpecialtyAsync(_dbContext);
+        var sessionId = Guid.NewGuid();
+        _dbContext.DefenceSessions.Add(new DefenceSession
+        {
+            Id = sessionId,
+            Year = 2026,
+            Type = DefenceSessionType.Bachelor,
+            Status = DefenceSessionStatus.Active,
+            DepartmentId = departmentId,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        _dbContext.StudyGroups.Add(new StudyGroup
+        {
+            Id = Guid.NewGuid(),
+            Name = "КН-41",
+            DefenceSessionId = sessionId,
+            SpecialtyId = specialtyId,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        await _dbContext.SaveChangesAsync();
+
+        await Assert.ThrowsAsync<DomainException>(() => _service.DeleteAsync(specialtyId));
+        Assert.True(await _dbContext.Specialties.AnyAsync(item => item.Id == specialtyId));
+    }
+
+    [Fact]
     public async Task UpdateAsync_ChangesCodeAndName()
     {
         Guid departmentId = await OrganizationTestData.SeedDepartmentAsync(_dbContext);

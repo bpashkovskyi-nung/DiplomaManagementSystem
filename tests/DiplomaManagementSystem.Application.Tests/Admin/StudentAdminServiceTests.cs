@@ -104,7 +104,57 @@ public sealed class StudentAdminServiceTests : IDisposable
         Assert.Null(await _dbContext.Users.FindAsync(studentId));
     }
 
-    private async Task<Guid> SeedSessionAsync(DefenceSessionType type = DefenceSessionType.Bachelor)
+    [Fact]
+    public async Task ReadMethods_MapStudentAndActiveSessionOptions()
+    {
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
+        Guid studentId = await SeedStudentAsync("Student Read", "read@student.test", sessionId, groupId);
+
+        StudentFormDto? form = await _service.GetForEditAsync(studentId);
+        StudentDetailsDto? details = await _service.GetDetailsAsync(studentId);
+        IReadOnlyList<StudentSessionOptionDto> sessions = await _service.GetSessionOptionsAsync();
+        IReadOnlyList<StudentGroupOptionDto> groups = await _service.GetGroupOptionsAsync(sessionId);
+
+        Assert.NotNull(form);
+        Assert.Equal("Student Read", form.FullName);
+        Assert.Equal(sessionId, form.DefenceSessionId);
+        Assert.Equal(groupId, form.StudyGroupId);
+        Assert.NotNull(details);
+        Assert.Equal("КН-41", details.StudyGroupName);
+        Assert.False(details.HasDiploma);
+        Assert.Contains(sessions, option => option.Id == sessionId);
+        Assert.Equal(groupId, Assert.Single(groups).Id);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenSessionIsArchived_Throws()
+    {
+        Guid sessionId = await SeedSessionAsync(status: DefenceSessionStatus.Archived);
+        Guid groupId = await SeedGroupAsync(sessionId, "КН-41");
+        Guid studentId = await SeedStudentAsync("Student Read", "read@student.test", sessionId, groupId);
+
+        await Assert.ThrowsAsync<DomainException>(() => _service.UpdateAsync(
+            studentId,
+            new StudentFormDto(studentId, "Student Updated", "updated@student.test", sessionId, groupId)));
+    }
+
+    [Fact]
+    public async Task UpdateAsync_WhenGroupBelongsToAnotherSession_Throws()
+    {
+        Guid sessionId = await SeedSessionAsync();
+        Guid groupId = await SeedGroupAsync(sessionId, "КН-41");
+        Guid otherSessionId = await SeedSessionAsync(DefenceSessionType.Master);
+        Guid otherGroupId = await SeedGroupAsync(otherSessionId, "КН-42");
+        Guid studentId = await SeedStudentAsync("Student Read", "read@student.test", sessionId, groupId);
+
+        await Assert.ThrowsAsync<DomainException>(() => _service.UpdateAsync(
+            studentId,
+            new StudentFormDto(studentId, "Student Updated", "updated@student.test", sessionId, otherGroupId)));
+    }
+
+    private async Task<Guid> SeedSessionAsync(
+        DefenceSessionType type = DefenceSessionType.Bachelor,
+        DefenceSessionStatus status = DefenceSessionStatus.Active)
     {
         var sessionId = Guid.NewGuid();
         _dbContext.DefenceSessions.Add(new DefenceSession
@@ -112,7 +162,7 @@ public sealed class StudentAdminServiceTests : IDisposable
             Id = sessionId,
             Year = 2026,
             Type = type,
-            Status = DefenceSessionStatus.Active,
+            Status = status,
             DepartmentId = _departmentId,
             CreatedAt = DateTimeOffset.UtcNow,
         });

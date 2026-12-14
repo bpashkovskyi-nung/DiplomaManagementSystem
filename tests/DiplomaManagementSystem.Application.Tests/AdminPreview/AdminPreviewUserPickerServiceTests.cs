@@ -87,6 +87,63 @@ public sealed class AdminPreviewUserPickerServiceTests : IDisposable
         Assert.Empty(users);
     }
 
+    [Fact]
+    public async Task GetUsersAsync_ForStudents_MapsSessionAndOptionalGroupWithinDepartment()
+    {
+        (Guid departmentId, Guid otherDepartmentId, _, _) = await SeedTwoDepartmentsAsync();
+        _departmentContext.CurrentDepartmentId = departmentId;
+        DateTimeOffset now = DateTimeOffset.UtcNow;
+        DefenceSession otherSession = await _dbContext.DefenceSessions
+            .SingleAsync(session => session.DepartmentId == otherDepartmentId);
+        var sessionId = Guid.NewGuid();
+        _dbContext.DefenceSessions.Add(new DefenceSession
+        {
+            Id = sessionId,
+            Year = 2026,
+            Type = DefenceSessionType.Bachelor,
+            Semester = 1,
+            Status = DefenceSessionStatus.Active,
+            DepartmentId = departmentId,
+            CreatedAt = now,
+        });
+        var specialtyId = Guid.NewGuid();
+        _dbContext.Specialties.Add(new Specialty
+        {
+            Id = specialtyId,
+            DepartmentId = departmentId,
+            Code = "123",
+            Name = "Спеціальність",
+            IsActive = true,
+            CreatedAt = now,
+        });
+        var groupId = Guid.NewGuid();
+        _dbContext.StudyGroups.Add(new StudyGroup
+        {
+            Id = groupId,
+            Name = "КН-41",
+            DefenceSessionId = sessionId,
+            SpecialtyId = specialtyId,
+            CreatedAt = now,
+        });
+        ApplicationUser groupedStudent = CreateStudent("Студент з групою", "grouped@student.test", sessionId, groupId);
+        ApplicationUser noGroupStudent = CreateStudent("Студент без групи", "solo@student.test", sessionId, null);
+        ApplicationUser otherDepartmentStudent = CreateStudent(
+            "Студент іншої кафедри",
+            "other@student.test",
+            otherSession.Id,
+            null);
+        _dbContext.Users.AddRange(groupedStudent, noGroupStudent, otherDepartmentStudent);
+        await _dbContext.SaveChangesAsync();
+
+        IReadOnlyList<AdminPreviewUserOption> users =
+            await _service.GetUsersAsync(UserKind.Student, CancellationToken.None);
+
+        Assert.Equal(2, users.Count);
+        Assert.DoesNotContain(users, user => user.Id == otherDepartmentStudent.Id);
+        Assert.Equal("2026 — Бакалавр (сем. 1) · КН-41", users.Single(user => user.Id == groupedStudent.Id).Subtitle);
+        Assert.Equal("2026 — Бакалавр (сем. 1)", users.Single(user => user.Id == noGroupStudent.Id).Subtitle);
+    }
+
     private async Task<(Guid DepartmentA, Guid DepartmentB, Guid EmployeeAId, Guid EmployeeBId)> SeedTwoDepartmentsAsync()
     {
         DateTimeOffset now = DateTimeOffset.UtcNow;
@@ -195,6 +252,21 @@ public sealed class AdminPreviewUserPickerServiceTests : IDisposable
             UserKind = UserKind.Employee,
             CreatedAt = DateTimeOffset.UtcNow,
             EmailConfirmed = true,
+        };
+
+    private static ApplicationUser CreateStudent(string fullName, string email, Guid sessionId, Guid? groupId) =>
+        new()
+        {
+            Id = Guid.NewGuid(),
+            UserName = email,
+            Email = email,
+            NormalizedEmail = email.ToUpperInvariant(),
+            NormalizedUserName = email.ToUpperInvariant(),
+            FullName = fullName,
+            UserKind = UserKind.Student,
+            DefenceSessionId = sessionId,
+            StudyGroupId = groupId,
+            CreatedAt = DateTimeOffset.UtcNow,
         };
 
     public void Dispose()
