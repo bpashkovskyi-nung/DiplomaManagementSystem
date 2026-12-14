@@ -16,9 +16,14 @@
         {
             <partial name="_WorkflowProgress" model="Model.WorkflowProgress"/>
         }
-        <section class="workflow-progress-history mt-4" aria-label="Історія роботи">
-            <h3 class="h6 mb-3">Історія подій</h3>
-            <partial name="_StudentTimeline" model="Model.Timeline"/>
-        </section>
+        <details class="workflow-progress-history mt-4" aria-label="Історія подій">
+            <summary class="workflow-progress-history__summary">
+                <span class="workflow-progress-history__title">Історія подій</span>
+                <span class="workflow-progress-history__count">@Model.Timeline.Count</span>
+            </summary>
+            <div class="workflow-progress-history__content">
+                <partial name="_StudentTimeline" model="Model.Timeline"/>
+            </div>
+        </details>
     </div>
 </div>

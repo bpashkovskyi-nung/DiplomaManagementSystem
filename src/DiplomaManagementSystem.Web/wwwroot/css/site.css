@@ -291,6 +291,64 @@ body {
   font-weight: 600;
 }
 
+.workflow-progress-history {
+  border-top: 1px solid var(--bs-border-color);
+  padding-top: 0.75rem;
+}
+
+.workflow-progress-history__summary {
+  align-items: center;
+  color: var(--bs-secondary-color);
+  cursor: pointer;
+  display: flex;
+  gap: 0.6rem;
+  list-style: none;
+  min-height: 2.5rem;
+}
+
+.workflow-progress-history__summary::-webkit-details-marker {
+  display: none;
+}
+
+.workflow-progress-history__summary::before {
+  border-bottom: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  content: "";
+  flex: 0 0 0.45rem;
+  height: 0.45rem;
+  transform: rotate(-45deg);
+  width: 0.45rem;
+}
+
+.workflow-progress-history[open] .workflow-progress-history__summary::before {
+  transform: rotate(45deg);
+}
+
+.workflow-progress-history__summary:focus-visible {
+  border-radius: 0.25rem;
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 3px;
+}
+
+.workflow-progress-history__title {
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.workflow-progress-history__count {
+  background: var(--bs-tertiary-bg);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  line-height: 1;
+  padding: 0.3rem 0.5rem;
+}
+
+.workflow-progress-history__content {
+  border-left: 2px solid var(--bs-border-color);
+  margin: 0.5rem 0 0 0.2rem;
+  padding: 0.5rem 0 0.25rem 1rem;
+}
+
 .student-timeline {
   list-style: none;
   margin: 0;

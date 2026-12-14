@@ -131,6 +131,13 @@ public sealed class StudentDiplomaEndpointTests(PostgreSqlFixture fixture)
         Assert.Equal(1, refreshedHtml.Split("workflow-progress-card", StringSplitOptions.None).Length - 1);
         Assert.Contains("Хід роботи", decodedHtml, StringComparison.Ordinal);
         Assert.DoesNotContain("Прогрес підготовки", decodedHtml, StringComparison.Ordinal);
+        Assert.Contains(
+            "<details class=\"workflow-progress-history mt-4\" aria-label=\"Історія подій\">",
+            refreshedHtml,
+            StringComparison.Ordinal);
+        Assert.Contains("<summary class=\"workflow-progress-history__summary\">", refreshedHtml, StringComparison.Ordinal);
+        Assert.Matches("<span class=\"workflow-progress-history__count\">[0-9]+</span>", refreshedHtml);
+        Assert.Contains("<ol class=\"student-timeline\">", refreshedHtml, StringComparison.Ordinal);
         Assert.Contains("workflow-step--upcoming", refreshedHtml, StringComparison.Ordinal);
         Assert.Contains("Очікується", decodedHtml, StringComparison.Ordinal);
         Assert.Contains("student-timeline__file", refreshedHtml, StringComparison.Ordinal);
