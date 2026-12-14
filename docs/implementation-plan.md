@@ -1,6 +1,6 @@
 # Implementation Plan — v1
 
-ASP.NET Core MVC + PostgreSQL + .NET 10.  
+ASP.NET Core MVC + PostgreSQL + .NET 11.\
 Бізнес-вимоги: [wiki](https://github.com/bpashkovskyi/diploma-management-system/wiki).  
 Модель: [domain-model.md](domain-model.md).  
 Імена: [naming-glossary.md](naming-glossary.md).
@@ -15,7 +15,7 @@ ASP.NET Core MVC + PostgreSQL + .NET 10.
 |-----------|--------|
 | Web | ASP.NET Core **MVC** + **Areas** |
 | DB | PostgreSQL 16+ |
-| ORM | EF Core 10 + Npgsql |
+| ORM | EF Core 11 + Npgsql |
 | Auth | Google OAuth 2.0 |
 | Files | Google Drive API (v2, реалізовано) |
 | Deploy | Docker на Linux |
@@ -306,7 +306,7 @@ UI: завантаження документа + фіксація кроку; �
 
 ```yaml
 services:
-  app:       # .NET 10
+  app:       # .NET 11
   postgres:  # volume
   nginx:     # reverse proxy
 ```
