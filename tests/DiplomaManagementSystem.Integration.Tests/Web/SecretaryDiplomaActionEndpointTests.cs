@@ -31,6 +31,13 @@ public sealed class SecretaryDiplomaActionEndpointTests(PostgreSqlFixture fixtur
         HttpResponseMessage detailsPage = await client.GetAsync($"/Secretary/Diplomas/Details/{scenario.DiplomaId}");
         detailsPage.EnsureSuccessStatusCode();
         string html = await detailsPage.Content.ReadAsStringAsync();
+        string decodedHtml = WebUtility.HtmlDecode(html);
+        Assert.Equal(1, html.Split("workflow-progress-card", StringSplitOptions.None).Length - 1);
+        Assert.Contains("Хід роботи", decodedHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Прогрес підготовки", decodedHtml, StringComparison.Ordinal);
+        Assert.Contains("workflow-step--upcoming", html, StringComparison.Ordinal);
+        Assert.Contains("Очікується", decodedHtml, StringComparison.Ordinal);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Завідувач затвердив тему");
         string token = AntiforgeryTokenParser.Parse(html);
 
         FormUrlEncodedContent form = new(new Dictionary<string, string>

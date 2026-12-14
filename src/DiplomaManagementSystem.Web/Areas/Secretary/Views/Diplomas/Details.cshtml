@@ -1,3 +1,4 @@
+@using DiplomaManagementSystem.Web.Models.Shared
 @model DiplomaDetailsViewModel
 @{
     ViewData["Title"] = DefenceWorkLabel.SingularCapitalized(Model.SessionType) + " — " + Model.StudentFullName;
@@ -13,12 +14,8 @@
 
 <div class="row g-4 align-items-start">
     <div class="@(hasActions ? "col-lg-8" : "col-12")">
-        <div class="card student-timeline-card">
-            <div class="card-header">Хід роботи</div>
-            <div class="card-body">
-                <partial name="~/Views/Shared/_StudentTimeline.cshtml" model="Model.Timeline"/>
-            </div>
-        </div>
+        <partial name="~/Views/Shared/_DiplomaWorkProgress.cshtml"
+                 model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
     </div>
     @if (hasActions)
     {

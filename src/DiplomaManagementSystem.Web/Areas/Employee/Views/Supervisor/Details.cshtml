@@ -1,5 +1,6 @@
 @model DiplomaDetailsViewModel
 @using DiplomaManagementSystem.Web.Areas.Secretary.Models
+@using DiplomaManagementSystem.Web.Models.Shared
 @{
     ViewData["Title"] = DefenceWorkLabel.SingularCapitalized(Model.SessionType) + " — " + Model.StudentFullName;
 }
@@ -11,12 +12,8 @@
 
 @await Component.InvokeAsync("EmployeeRoleNav", new { activeRole = EmployeeRoleArea.Supervisor })
 
-<div class="card mb-4">
-    <div class="card-header">Хід роботи</div>
-    <div class="card-body">
-        <partial name="_StudentTimeline" model="Model.Timeline"/>
-    </div>
-</div>
+<partial name="_DiplomaWorkProgress"
+         model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
 
 @if (Model.CanSupervisorEditTopic)
 {

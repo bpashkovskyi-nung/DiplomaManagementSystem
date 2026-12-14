@@ -93,7 +93,7 @@ public static class UkrainianDisplay
         DiplomaLifecycleStatus.WorkInProgressByStudent => "bg-primary",
         DiplomaLifecycleStatus.DocumentsInProgress => "bg-info",
         DiplomaLifecycleStatus.ReadyForAdmission => "bg-success",
-        DiplomaLifecycleStatus.Admitted => "bg-dark",
+        DiplomaLifecycleStatus.Admitted => "bg-success",
         _ => "bg-secondary",
     };
 

@@ -32,4 +32,18 @@ public sealed class DisplayLocalizationTests
         Assert.Equal("Бакалавр", UkrainianDisplay.FormatDefenceSessionType(DefenceSessionType.Bachelor));
         Assert.Equal("Робота студента", UkrainianDisplay.FormatDiplomaDocumentKind(DiplomaDocumentKind.StudentWork));
     }
+
+    [Theory]
+    [InlineData(DiplomaLifecycleStatus.AwaitingSupervisor, "bg-secondary")]
+    [InlineData(DiplomaLifecycleStatus.SupervisorConfirmed, "bg-info")]
+    [InlineData(DiplomaLifecycleStatus.TopicInReview, "bg-warning text-dark")]
+    [InlineData(DiplomaLifecycleStatus.TopicApproved, "bg-primary")]
+    [InlineData(DiplomaLifecycleStatus.WorkInProgressByStudent, "bg-primary")]
+    [InlineData(DiplomaLifecycleStatus.DocumentsInProgress, "bg-info")]
+    [InlineData(DiplomaLifecycleStatus.ReadyForAdmission, "bg-success")]
+    [InlineData(DiplomaLifecycleStatus.Admitted, "bg-success")]
+    public void LifecycleBadgeClass_MapsStatusToExpectedColor(DiplomaLifecycleStatus status, string expectedClass)
+    {
+        Assert.Equal(expectedClass, UkrainianDisplay.LifecycleBadgeClass(status));
+    }
 }

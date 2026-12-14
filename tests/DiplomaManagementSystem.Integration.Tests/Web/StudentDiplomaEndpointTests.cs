@@ -122,6 +122,19 @@ public sealed class StudentDiplomaEndpointTests(PostgreSqlFixture fixture)
         Assert.Single(bundle.StudentWorkVersions);
         Assert.Equal(DiplomaLifecycleStatus.WorkInProgressByStudent, diploma.State!.LifecycleStatus);
         Assert.Null(diploma.State.CurrentAdmissionStep);
+
+        HttpResponseMessage refreshedIndexResponse = await client.GetAsync("/Student/Diploma");
+        refreshedIndexResponse.EnsureSuccessStatusCode();
+        string refreshedHtml = await refreshedIndexResponse.Content.ReadAsStringAsync();
+        string decodedHtml = WebUtility.HtmlDecode(refreshedHtml);
+
+        Assert.Equal(1, refreshedHtml.Split("workflow-progress-card", StringSplitOptions.None).Length - 1);
+        Assert.Contains("Хід роботи", decodedHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Прогрес підготовки", decodedHtml, StringComparison.Ordinal);
+        Assert.Contains("workflow-step--upcoming", refreshedHtml, StringComparison.Ordinal);
+        Assert.Contains("Очікується", decodedHtml, StringComparison.Ordinal);
+        Assert.Contains("student-timeline__file", refreshedHtml, StringComparison.Ordinal);
+        Assert.Contains(bundle.StudentWorkVersions.Single().FileName, decodedHtml, StringComparison.Ordinal);
     }
 
     [Fact]

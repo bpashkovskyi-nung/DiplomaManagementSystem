@@ -26,12 +26,8 @@ else
 
     <div class="row g-4 align-items-start">
         <div class="@(HasStudentActions(Model) ? "col-lg-8" : "col-12")">
-            <div class="card student-timeline-card">
-                <div class="card-header">Хід роботи</div>
-                <div class="card-body">
-                    <partial name="_StudentTimeline" model="Model.Timeline"/>
-                </div>
-            </div>
+            <partial name="_DiplomaWorkProgress"
+                     model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
         </div>
         @if (HasStudentActions(Model))
         {

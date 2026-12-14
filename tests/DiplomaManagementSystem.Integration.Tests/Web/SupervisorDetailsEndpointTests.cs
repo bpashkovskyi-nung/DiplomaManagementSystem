@@ -33,6 +33,28 @@ public sealed class SupervisorDetailsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
         Assert.DoesNotContain("Допустити до захисту", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
         Assert.DoesNotContain("Призначити рецензента", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
+        AssertUnifiedWorkProgress(html);
+    }
+
+    [Fact]
+    public async Task GetDepartmentDetails_RendersUnifiedWorkflowAndTimeline()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
+            .SeedFullScenarioAsync();
+
+        await using AsyncServiceScope setupScope = fixture.CreateProvider().CreateAsyncScope();
+        await WorkflowScenarioRunner.RunTopicApprovalAsync(setupScope.ServiceProvider, scenario);
+
+        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+        HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.HeadId);
+
+        HttpResponseMessage response = await client.GetAsync($"/Employee/Diplomas/Details/{scenario.DiplomaId}");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string html = await response.Content.ReadAsStringAsync();
+        AssertUnifiedWorkProgress(html);
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Завідувач затвердив тему");
     }
 
     [Fact]
@@ -51,5 +73,17 @@ public sealed class SupervisorDetailsEndpointTests(PostgreSqlFixture fixture)
         HttpResponseMessage response = await client.GetAsync($"/Employee/Supervisor/Details/{scenario.DiplomaId}");
 
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+    }
+
+    private static void AssertUnifiedWorkProgress(string html)
+    {
+        string decodedHtml = WebUtility.HtmlDecode(html);
+
+        Assert.Equal(1, html.Split("workflow-progress-card", StringSplitOptions.None).Length - 1);
+        Assert.Contains("Хід роботи", decodedHtml, StringComparison.Ordinal);
+        Assert.DoesNotContain("Прогрес підготовки", decodedHtml, StringComparison.Ordinal);
+        Assert.Contains("workflow-step--upcoming", html, StringComparison.Ordinal);
+        Assert.Contains("Очікується", decodedHtml, StringComparison.Ordinal);
+        Assert.Contains("role=\"progressbar\"", html, StringComparison.Ordinal);
     }
 }

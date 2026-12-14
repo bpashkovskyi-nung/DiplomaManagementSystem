@@ -99,6 +99,7 @@ public sealed class DiplomasController(
             StudentEmail = timeline.StudentEmail,
             StudyGroupName = timeline.StudyGroupName,
             SessionLabel = timeline.SessionLabel,
+            WorkflowProgress = WorkflowProgressMapper.Map(timeline.WorkflowProgress),
             Timeline = StudentDiplomaViewModelMapper.MapTimeline(timeline.Timeline),
         };
 

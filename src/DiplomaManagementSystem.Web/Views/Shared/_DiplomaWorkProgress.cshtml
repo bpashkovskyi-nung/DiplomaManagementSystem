@@ -1,0 +1,24 @@
+@model DiplomaWorkProgressViewModel
+
+<div class="card mb-4 workflow-progress-card">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h2 class="h5 mb-0">Хід роботи</h2>
+        @if (Model.WorkflowProgress is not null)
+        {
+            <span class="text-muted small">
+                @Model.WorkflowProgress.CompletedSteps з @Model.WorkflowProgress.TotalSteps етапів
+                (@Model.WorkflowProgress.ProgressPercent%)
+            </span>
+        }
+    </div>
+    <div class="card-body">
+        @if (Model.WorkflowProgress is not null)
+        {
+            <partial name="_WorkflowProgress" model="Model.WorkflowProgress"/>
+        }
+        <section class="workflow-progress-history mt-4" aria-label="Історія роботи">
+            <h3 class="h6 mb-3">Історія подій</h3>
+            <partial name="_StudentTimeline" model="Model.Timeline"/>
+        </section>
+    </div>
+</div>
