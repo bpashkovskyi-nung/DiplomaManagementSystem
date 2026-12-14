@@ -15,7 +15,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DepartmentHeadTopicEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostApproveTopic_RedirectsAndApprovesTopic()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

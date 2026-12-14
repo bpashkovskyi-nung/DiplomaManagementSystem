@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class EmployeeHomeEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetHome_AfterTopicSubmitted_ShowsExpectedTileTitles()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

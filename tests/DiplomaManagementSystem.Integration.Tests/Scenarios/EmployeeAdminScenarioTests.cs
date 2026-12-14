@@ -9,7 +9,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class EmployeeAdminScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task CreateAsync_GetDetailsAndUpdateAsync_PersistChanges()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -43,7 +43,7 @@ public sealed class EmployeeAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(updatedEmail, details.Email);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAllAsync_IncludesSeededEmployees()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

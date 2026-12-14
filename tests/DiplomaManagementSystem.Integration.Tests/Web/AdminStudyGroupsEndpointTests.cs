@@ -11,7 +11,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminStudyGroupsEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetCreate_ShowsFormWithSpecialtyOptions()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -31,7 +31,7 @@ public sealed class AdminStudyGroupsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Спеціальність");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostCreate_CreatesGroupAndRedirectsToSessionDetails()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -76,7 +76,7 @@ public sealed class AdminStudyGroupsEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains(groups, group => group.Name == groupName);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostDelete_RemovesEmptyGroup()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingSupervisorStudentsAsync_WhenStudentSelected_ReturnsOne()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -36,7 +36,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingSupervisorTopicsAsync_WhenTopicSubmitted_ReturnsOne()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -52,7 +52,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task HasAnySupervisorDiplomasAsync_AfterTopicApproval_ReturnsTrue()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -68,7 +68,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.True(hasDiplomas);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingHeadTopicsAsync_WhenSupervisorApproved_ReturnsOne()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -92,7 +92,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingHeadTopicsAsync_WhenSessionIdsEmpty_ReturnsZero()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -106,7 +106,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(0, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingSupervisorFeedbackAsync_WhenWorkReady_ReturnsOne()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -122,7 +122,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingFormattingReviewAsync_WhenSupervisorFeedbackComplete_ReturnsOne()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -138,7 +138,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingFormattingReviewAsync_WhenSessionIdsEmpty_ReturnsZero()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -152,7 +152,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(0, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingAntiPlagiarismAsync_WhenFormattingComplete_ReturnsOne()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -168,7 +168,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingAntiPlagiarismAsync_WhenSessionIdsEmpty_ReturnsZero()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -182,7 +182,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(0, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CountPendingReviewerAssignmentsAsync_WhenReviewerAssigned_ReturnsOne()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -198,7 +198,7 @@ public sealed class EmployeeHomeQueriesScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task HasAnyReviewerDiplomasAsync_AfterAssignment_ReturnsTrue()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

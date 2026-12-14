@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AuthorizationScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task AssignReviewer_WithoutApprovedTopic_ThrowsDomainException()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -37,7 +37,7 @@ public sealed class AuthorizationScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(scenario.ReviewerId, details.Assignments.ReviewerId);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task FormattingReviewer_CompletesSupervisorCheckpoint_ThrowsNotSupervisor()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

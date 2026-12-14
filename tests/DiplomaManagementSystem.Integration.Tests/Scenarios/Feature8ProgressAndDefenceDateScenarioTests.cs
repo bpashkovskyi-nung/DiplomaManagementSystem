@@ -22,7 +22,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     private static readonly DateOnly DefenceDateOptionB = new(2026, 6, 27);
 
     // TC-INT-F8-001
-    [SkippableFact]
+    [Fact]
     public async Task SecretarySavesMilestonesAndDefenceDates_PersistsAndReturnsInPage()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -55,7 +55,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     }
 
     // TC-INT-F8-002
-    [SkippableFact]
+    [Fact]
     public async Task SupervisorSetsActualPercent_ForOwnStudent_PersistsProgress()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -97,7 +97,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     }
 
     // TC-INT-F8-003
-    [SkippableFact]
+    [Fact]
     public async Task DepartmentProgressReport_GroupsBySupervisor()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -139,7 +139,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     }
 
     // TC-INT-F8-004
-    [SkippableFact]
+    [Fact]
     public async Task StudentRequestsDefenceDate_AfterAdmit_SecondRequestFails()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -168,7 +168,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     }
 
     // TC-INT-F8-005
-    [SkippableFact]
+    [Fact]
     public async Task SupervisorCannotRequestDate_WhenStudentAlreadyRequested()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -192,7 +192,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     }
 
     // TC-INT-F8-006
-    [SkippableFact]
+    [Fact]
     public async Task SaveDefenceDates_CannotRemoveProtectedDateOption()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -222,7 +222,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     }
 
     // TC-INT-F8-007
-    [SkippableFact]
+    [Fact]
     public async Task ConfirmDefenceDate_DifferentFromPreferred_Succeeds()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -254,7 +254,7 @@ public sealed class Feature8ProgressAndDefenceDateScenarioTests(PostgreSqlFixtur
     }
 
     // TC-INT-F8-008
-    [SkippableFact]
+    [Fact]
     public async Task PreferenceQueue_AfterStudentRequest_ShowsRequesterAndPreferredDate()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

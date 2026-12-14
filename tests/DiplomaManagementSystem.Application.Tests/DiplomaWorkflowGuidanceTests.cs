@@ -731,6 +731,56 @@ public sealed class DiplomaWorkflowGuidanceTests
         Assert.Null(reason);
     }
 
+    [Fact]
+    public void AssignReviewer_WhenNoEmployees_ReturnsAdminMessage()
+    {
+        string? reason = DiplomaWorkflowGuidance.BuildAssignReviewerBlockedReason(
+            showSection: true,
+            supervisorConfirmed: true,
+            hasEmployees: false,
+            reviewAssignmentStatus: ReviewAssignmentStatus.NotAssigned);
+
+        Assert.Equal(WorkflowGuidanceMessages.NoEmployeesAdmin, reason);
+    }
+
+    [Fact]
+    public void OverrideAdmissionStep_WhenSessionIsArchived_ReturnsArchivedMessage()
+    {
+        string? reason = DiplomaWorkflowGuidance.BuildOverrideAdmissionStepBlockedReason(
+            showSection: true,
+            sessionActive: false,
+            admissionReviewStarted: true,
+            new Diploma(),
+            attempts: []);
+
+        Assert.Equal(WorkflowUkrainianLabels.SecretaryOverrideArchivedBlocked, reason);
+    }
+
+    [Fact]
+    public void SelectSupervisor_WhenSessionIsArchived_ReturnsArchivedMessage()
+    {
+        string? reason = DiplomaWorkflowGuidance.BuildSelectSupervisorBlockedReason(
+            showSection: true,
+            sessionActive: false,
+            supervisorStatus: SupervisorAssignmentStatus.Pending,
+            hasEmployees: false);
+
+        Assert.Equal(WorkflowGuidanceMessages.SessionArchivedActions, reason);
+    }
+
+    [Fact]
+    public void SubmitTopic_WhenSupervisorRequestIsPending_ReturnsWaitingMessage()
+    {
+        string? reason = DiplomaWorkflowGuidance.BuildSubmitTopicBlockedReason(
+            showSection: true,
+            sessionActive: true,
+            supervisorStatus: SupervisorAssignmentStatus.Pending,
+            topicVersions: [],
+            supervisorId: Guid.NewGuid());
+
+        Assert.Equal(WorkflowGuidanceMessages.TopicAwaitSupervisor, reason);
+    }
+
     private static DiplomaTopicVersion CreateApprovedTopic() => new()
     {
         VersionNumber = 1,

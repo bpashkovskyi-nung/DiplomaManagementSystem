@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DocumentAttemptLinkScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task CheckpointUpload_LinksDocumentToAdmissionStepAttempt()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

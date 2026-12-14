@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretarySessionEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostSelect_RedirectsToDashboardAndSetsSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -8,7 +8,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class TopicApprovalScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task SupervisorFlow_TopicApprovedByHead()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

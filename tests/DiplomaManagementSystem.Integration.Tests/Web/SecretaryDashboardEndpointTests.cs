@@ -7,7 +7,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryDashboardEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDashboard_WithSessionCookie_ReturnsSuccess()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -30,7 +30,7 @@ public sealed class SecretaryDashboardEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("2026", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDiplomaDetails_WithSessionCookie_ReturnsSuccess()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -13,7 +13,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdmissionCheckpointEdgeScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task SupervisorFeedback_WithoutDocument_ThrowsDomainException()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -36,7 +36,7 @@ public sealed class AdmissionCheckpointEdgeScenarioTests(PostgreSqlFixture fixtu
         Assert.Contains("порожній", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task FormattingBeforeSupervisorFeedback_ThrowsDomainException()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -58,7 +58,7 @@ public sealed class AdmissionCheckpointEdgeScenarioTests(PostgreSqlFixture fixtu
         Assert.Contains("current admission step", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task FindWritableAsync_WhenAttemptTracked_ReturnsAttempt()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

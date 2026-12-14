@@ -13,7 +13,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminPreviewEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostSetSecretaryMode_RedirectsToSelectUser()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -43,7 +43,7 @@ public sealed class AdminPreviewEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("mode=Secretary", location, StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostSetUser_RedirectsToSecretaryDashboard()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -107,7 +107,7 @@ public sealed class AdminPreviewEndpointTests(PostgreSqlFixture fixture)
             StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task SelectUser_AfterEnterDepartment_ShowsOnlyScopedEmployees()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

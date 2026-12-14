@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryDiplomaActionEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostAssignReviewer_RedirectsAndAssignsReviewer()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -60,7 +60,7 @@ public sealed class SecretaryDiplomaActionEndpointTests(PostgreSqlFixture fixtur
         Assert.Equal(ReviewAssignmentStatus.Assigned, details.Assignments.ReviewAssignmentStatus);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostAddComment_RedirectsAndAddsComment()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -98,7 +98,7 @@ public sealed class SecretaryDiplomaActionEndpointTests(PostgreSqlFixture fixtur
             comment => comment.Body.Contains("HTTP-тесту", StringComparison.Ordinal));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostOverrideSupervisor_RedirectsAndChangesSupervisor()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -42,6 +42,43 @@ public sealed class DiplomaStatusNotificationPublisherTests
     }
 
     [Fact]
+    public async Task Publish_WhenRecipientIsMissingOrHasNoEmail_DoesNotSend()
+    {
+        FakeEmailSender sender = new();
+        FakeUserDisplayQueries users = new();
+        users.Users[StudentId] = CreateUser(StudentId, "  ", "Студент");
+        DiplomaStatusNotificationPublisher publisher = CreatePublisher(
+            sender,
+            mail => mail.Enabled = true,
+            users);
+
+        await publisher.PublishAsync(new DiplomaStatusNotification(
+            DiplomaStatusNotificationKind.SupervisorConfirmed,
+            DiplomaId,
+            SessionId,
+            StudentId));
+
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
+    public async Task Publish_WhenNotificationHasNoRecipients_DoesNotSend()
+    {
+        FakeEmailSender sender = new();
+        DiplomaStatusNotificationPublisher publisher = CreatePublisher(
+            sender,
+            mail => mail.Enabled = true);
+
+        await publisher.PublishAsync(new DiplomaStatusNotification(
+            DiplomaStatusNotificationKind.SupervisorSelected,
+            DiplomaId,
+            SessionId,
+            StudentId));
+
+        Assert.Empty(sender.Sent);
+    }
+
+    [Fact]
     public async Task Publish_SupervisorSelected_SendsToSupervisor_WithAdminBcc()
     {
         FakeEmailSender sender = new();
@@ -272,6 +309,99 @@ public sealed class DiplomaStatusNotificationPublisherTests
         EmailMessage message = Assert.Single(sender.Sent);
         Assert.Equal(["secretary@nung.edu.ua"], message.To);
         Assert.Contains("Запрошена дата: 12.06.2026", message.Body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(DiplomaStatusNotificationKind.SupervisorRejected, "керівника відхилено", "відхилив(ла) запит на керівництво")]
+    [InlineData(DiplomaStatusNotificationKind.TopicRejectedBySupervisor, "тему відхилено керівником", "відхилив(ла) тему")]
+    [InlineData(DiplomaStatusNotificationKind.TopicRejectedByHead, "тему відхилено завідувачем", "Завідувач кафедри відхилив тему")]
+    public async Task Publish_RejectionKinds_SendReasonToStudent(
+        DiplomaStatusNotificationKind kind,
+        string subjectText,
+        string bodyText)
+    {
+        (FakeEmailSender sender, DiplomaStatusNotificationPublisher publisher) = CreateWorkflowPublisher();
+
+        await publisher.PublishAsync(new DiplomaStatusNotification(
+            kind,
+            DiplomaId,
+            SessionId,
+            StudentId,
+            SupervisorId: SupervisorId,
+            Detail: "Потрібно виправити формулювання"));
+
+        EmailMessage message = Assert.Single(sender.Sent);
+        Assert.Contains("student@nung.edu.ua", message.To);
+        if (kind == DiplomaStatusNotificationKind.TopicRejectedByHead)
+        {
+            Assert.Contains("supervisor@nung.edu.ua", message.To);
+            Assert.Equal(2, message.To.Count);
+        }
+        else
+        {
+            Assert.Equal(1, message.To.Count);
+        }
+
+        Assert.Contains(subjectText, message.Subject, StringComparison.Ordinal);
+        Assert.Contains(bodyText, message.Body, StringComparison.Ordinal);
+        Assert.Contains("Причина: Потрібно виправити формулювання", message.Body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(AdmissionStep.SupervisorFeedback, "supervisor@nung.edu.ua")]
+    [InlineData(AdmissionStep.FormattingReview, "formatting@nung.edu.ua")]
+    [InlineData(AdmissionStep.AntiPlagiarismClearance, "antiplagiarism@nung.edu.ua")]
+    [InlineData(AdmissionStep.ExternalReview, "reviewer@nung.edu.ua")]
+    public async Task Publish_AdmissionCorrectionSubmitted_NotifiesCurrentActor(
+        AdmissionStep step,
+        string recipient)
+    {
+        (FakeEmailSender sender, DiplomaStatusNotificationPublisher publisher) = CreateWorkflowPublisher();
+
+        await publisher.PublishAsync(new DiplomaStatusNotification(
+            DiplomaStatusNotificationKind.AdmissionCorrectionSubmitted,
+            DiplomaId,
+            SessionId,
+            StudentId,
+            SupervisorId: SupervisorId,
+            ReviewerId: ReviewerId,
+            AdmissionStep: step));
+
+        EmailMessage message = Assert.Single(sender.Sent);
+        Assert.Contains(recipient, message.To);
+        Assert.Contains("виправлену роботу", message.Body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Publish_SupervisorOverridden_NotifiesDistinctPreviousSupervisor()
+    {
+        Guid previousSupervisorId = Guid.NewGuid();
+        FakeEmailSender sender = new();
+        FakeUserDisplayQueries users = new();
+        users.Users[StudentId] = CreateUser(StudentId, "student@nung.edu.ua", "Студент");
+        users.Users[SupervisorId] = CreateUser(SupervisorId, "supervisor@nung.edu.ua", "Новий керівник");
+        users.Users[previousSupervisorId] = CreateUser(previousSupervisorId, "previous@nung.edu.ua", "Попередній керівник");
+        users.StudentDisplays[StudentId] = new StudentDisplayInfo("Студент", "КН-23-1");
+        DiplomaStatusNotificationPublisher publisher = CreatePublisher(
+            sender,
+            mail => mail.Enabled = true,
+            users);
+
+        await publisher.PublishAsync(new DiplomaStatusNotification(
+            DiplomaStatusNotificationKind.SupervisorOverridden,
+            DiplomaId,
+            SessionId,
+            StudentId,
+            SupervisorId: SupervisorId,
+            PreviousSupervisorId: previousSupervisorId,
+            Detail: "Перерозподіл навантаження"));
+
+        EmailMessage message = Assert.Single(sender.Sent);
+        Assert.Equal(3, message.To.Count);
+        Assert.Contains("student@nung.edu.ua", message.To);
+        Assert.Contains("supervisor@nung.edu.ua", message.To);
+        Assert.Contains("previous@nung.edu.ua", message.To);
+        Assert.Contains("Підстава: Перерозподіл навантаження", message.Body, StringComparison.Ordinal);
     }
 
     private static async Task<EmailMessage> PublishCheckpointAsync(AdmissionStep step, bool reviewerAssigned)

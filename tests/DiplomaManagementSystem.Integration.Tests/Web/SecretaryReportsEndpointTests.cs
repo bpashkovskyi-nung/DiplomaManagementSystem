@@ -9,7 +9,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryReportsEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetAdmittedReport_WithSessionCookie_ReturnsAdmittedStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -31,7 +31,7 @@ public sealed class SecretaryReportsEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("Student One", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAdmittedCsv_WithSessionCookie_ReturnsCsvWithStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

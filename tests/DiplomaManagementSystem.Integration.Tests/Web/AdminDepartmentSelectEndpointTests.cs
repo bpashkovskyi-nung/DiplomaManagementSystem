@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminDepartmentSelectEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetSelect_WhenMultipleDepartments_ShowsSelectionForm()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -32,7 +32,7 @@ public sealed class AdminDepartmentSelectEndpointTests(PostgreSqlFixture fixture
         IntegrationTestHtmlAssertions.AssertContainsText(html, "кафедр");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostSelect_SetsDepartmentAndRedirectsToHome()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

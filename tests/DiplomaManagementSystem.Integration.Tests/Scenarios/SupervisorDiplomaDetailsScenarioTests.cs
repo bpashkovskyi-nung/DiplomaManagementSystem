@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SupervisorDiplomaDetailsScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDetailsAsync_AfterTopicApproved_ReturnsReadOnlyDiplomaCard()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -41,7 +41,7 @@ public sealed class SupervisorDiplomaDetailsScenarioTests(PostgreSqlFixture fixt
         Assert.Contains(details.History.TopicVersions, version => version.Status == TopicVersionStatus.Approved);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDetailsAsync_ForAnotherSupervisor_ReturnsNull()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

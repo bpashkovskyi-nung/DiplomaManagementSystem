@@ -11,7 +11,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetSupervisorStudents_ShowsSupervisorWorkflowNavigation()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -39,7 +39,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetSupervisorCheckpoints_ShowsUnifiedCheckpointQueue()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -64,7 +64,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             EmployeePageTitles.ApproveTopicNav);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetReviewerAssignments_ShowsStudyGroupInTable()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -92,7 +92,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAntiPlagiarismPending_ShowsUnifiedCheckpointQueue()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -117,7 +117,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain(EmployeePageTitles.ConfirmStudentRequestNav, html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetFormattingPending_ShowsUnifiedCheckpointQueueWithoutFileField()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -147,7 +147,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain("name=\"Document\"", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDepartmentHeadPendingTopics_ShowsHomeNavigation()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -179,7 +179,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetSecretaryDiplomas_ShowsDocumentsNavigation()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -202,7 +202,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetSecretaryTopicOrder_ShowsDocumentsNavigation()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -224,7 +224,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             SecretaryPageTitles.AdmittedReport);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAdminHome_ShowsSessionsAndCabinetLinks()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -244,7 +244,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("Нова сесія", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAdminEmployees_ShowsGlobalNavigation()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -265,7 +265,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAdminEmployeeWorkloadLimits_ShowsSessionNavigation()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

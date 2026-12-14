@@ -7,7 +7,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class EmailSenderIsolationTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task WebFactory_InterceptsEmailWithoutUsingProductionSender()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -25,7 +25,7 @@ public sealed class EmailSenderIsolationTests(PostgreSqlFixture fixture)
         Assert.Equal(message, Assert.Single(testSender.Messages));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task DirectProvider_InterceptsEmailWithoutUsingProductionSender()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

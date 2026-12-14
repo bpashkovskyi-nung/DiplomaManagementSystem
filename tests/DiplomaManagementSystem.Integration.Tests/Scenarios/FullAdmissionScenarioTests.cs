@@ -8,7 +8,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class FullAdmissionScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task FullFlow_CheckpointsToAdmit()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

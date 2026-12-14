@@ -8,7 +8,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryDashboardScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDashboard_ReturnsBucketsForSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

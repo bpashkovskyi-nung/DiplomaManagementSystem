@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DocumentDownloadEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDownload_Authenticated_ReturnsStoredFileBytes()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -45,7 +45,7 @@ public sealed class DocumentDownloadEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("test document content"u8.ToArray(), body);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDownload_Unauthenticated_RedirectsToLogin()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -69,7 +69,7 @@ public sealed class DocumentDownloadEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("/Account/Login", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDownload_MissingFile_ReturnsNotFound()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class TopicApprovalCommentScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task ApproveTopic_WithOptionalComments_PersistsApprovalComments()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

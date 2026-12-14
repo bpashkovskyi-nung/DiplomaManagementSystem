@@ -9,7 +9,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdmittedReportScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetReport_AfterAdmission_ReturnsAdmittedStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

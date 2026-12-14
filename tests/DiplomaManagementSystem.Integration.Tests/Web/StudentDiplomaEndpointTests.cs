@@ -3,6 +3,7 @@ using System.Net.Http.Headers;
 
 using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
+using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Student.Contracts;
 using DiplomaManagementSystem.Application.Student.Dtos;
 using DiplomaManagementSystem.Domain.Enums;
@@ -15,7 +16,73 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class StudentDiplomaEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
+    public async Task GetAndPostSubmitTopic_WhenSupervisorConfirmed_ValidatesThenSubmitsTopic()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        ServiceProvider provider = fixture.CreateProvider();
+        try
+        {
+            IntegrationScenario scenario = await new IntegrationScenarioBuilder(provider).SeedFullScenarioAsync();
+            await using (AsyncServiceScope setupScope = provider.CreateAsyncScope())
+            {
+                IServiceProvider services = setupScope.ServiceProvider;
+                IStudentDiplomaService studentService = services.GetRequiredService<IStudentDiplomaService>();
+                await studentService.SelectSupervisorAsync(
+                    scenario.StudentId,
+                    new SelectSupervisorDto(scenario.DiplomaId, scenario.SupervisorId),
+                    CancellationToken.None);
+                await services.GetRequiredService<ISupervisorWorkflowService>().ConfirmStudentAsync(
+                    scenario.SupervisorId,
+                    scenario.DiplomaId,
+                    CancellationToken.None);
+            }
+
+            await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+            HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.StudentId);
+
+            HttpResponseMessage formResponse = await client.GetAsync("/Student/Diploma/SubmitTopic");
+            Assert.Equal(HttpStatusCode.OK, formResponse.StatusCode);
+            string html = await formResponse.Content.ReadAsStringAsync();
+            string token = AntiforgeryTokenParser.Parse(html);
+
+            FormUrlEncodedContent invalidForm = new(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token,
+                ["DiplomaId"] = scenario.DiplomaId.ToString(),
+                ["Title"] = " ",
+            });
+            HttpResponseMessage invalidResponse = await client.PostAsync("/Student/Diploma/SubmitTopic", invalidForm);
+            Assert.Equal(HttpStatusCode.OK, invalidResponse.StatusCode);
+            string invalidHtml = await invalidResponse.Content.ReadAsStringAsync();
+            Assert.Contains("field-validation-error", invalidHtml, StringComparison.OrdinalIgnoreCase);
+
+            HttpResponseMessage freshFormResponse = await client.GetAsync("/Student/Diploma/SubmitTopic");
+            string freshToken = AntiforgeryTokenParser.Parse(await freshFormResponse.Content.ReadAsStringAsync());
+            FormUrlEncodedContent validForm = new(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = freshToken,
+                ["DiplomaId"] = scenario.DiplomaId.ToString(),
+                ["Title"] = "Комп'ютерні мережі",
+            });
+            HttpResponseMessage validResponse = await client.PostAsync("/Student/Diploma/SubmitTopic", validForm);
+
+            Assert.Equal(HttpStatusCode.Redirect, validResponse.StatusCode);
+            Assert.Contains("/Student/Diploma", validResponse.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+            await using AsyncServiceScope verifyScope = factory.Services.CreateAsyncScope();
+            MyDiplomaDto diploma = await verifyScope.ServiceProvider
+                .GetRequiredService<IStudentDiplomaService>()
+                .GetMyDiplomaAsync(scenario.StudentId, CancellationToken.None);
+            Assert.Contains(diploma.History.TopicVersions, version =>
+                version.Title == "Комп'ютерні мережі" && version.Status == TopicVersionStatus.PendingSupervisor);
+        }
+        finally
+        {
+            await provider.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task PostUploadWork_RedirectsAndStoresDocument()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -57,7 +124,7 @@ public sealed class StudentDiplomaEndpointTests(PostgreSqlFixture fixture)
         Assert.Null(diploma.State.CurrentAdmissionStep);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostDeclareWorkReady_RedirectsAndStartsAdmissionReview()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

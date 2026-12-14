@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Admin;
 [Collection(nameof(IntegrationCollection))]
 public sealed class StudyGroupAdminScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task DuplicateGroupNameInSession_Throws()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -33,7 +33,7 @@ public sealed class StudyGroupAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains("already in use", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task UpdateAsync_ChangesGroupName()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -63,7 +63,7 @@ public sealed class StudyGroupAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal($"КН-UPD-{suffix}", item.Name);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task DeleteAsync_WhenEmpty_RemovesGroup()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

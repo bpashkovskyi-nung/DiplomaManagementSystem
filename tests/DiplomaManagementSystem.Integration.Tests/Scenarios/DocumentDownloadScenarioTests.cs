@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DocumentDownloadScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task UploadStudentWork_ExposesLocalFileViewUrlAndStoredFile()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

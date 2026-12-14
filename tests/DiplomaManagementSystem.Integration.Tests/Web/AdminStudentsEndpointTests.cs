@@ -7,7 +7,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminStudentsEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetIndex_ShowsStudentsForSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -26,7 +26,7 @@ public sealed class AdminStudentsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Student One");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostCreate_AddsStudentAndRedirectsToList()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

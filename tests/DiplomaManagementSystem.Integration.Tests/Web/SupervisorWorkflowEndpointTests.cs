@@ -12,7 +12,66 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SupervisorWorkflowEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
+    public async Task PostSubmitTopic_ValidatesAndSubmitsTopicAsSupervisor()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        ServiceProvider provider = fixture.CreateProvider();
+        try
+        {
+            IntegrationScenario scenario = await new IntegrationScenarioBuilder(provider).SeedFullScenarioAsync();
+            await using (AsyncServiceScope setupScope = provider.CreateAsyncScope())
+            {
+                IServiceProvider services = setupScope.ServiceProvider;
+                IStudentDiplomaService studentService = services.GetRequiredService<IStudentDiplomaService>();
+                await studentService.SelectSupervisorAsync(
+                    scenario.StudentId,
+                    new SelectSupervisorDto(scenario.DiplomaId, scenario.SupervisorId),
+                    CancellationToken.None);
+                await services.GetRequiredService<DiplomaManagementSystem.Application.Employee.Contracts.ISupervisorWorkflowService>()
+                    .ConfirmStudentAsync(scenario.SupervisorId, scenario.DiplomaId, CancellationToken.None);
+            }
+
+            await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+            HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.SupervisorId);
+            HttpResponseMessage detailsResponse = await client.GetAsync($"/Employee/Supervisor/Details?id={scenario.DiplomaId}");
+            detailsResponse.EnsureSuccessStatusCode();
+            string token = AntiforgeryTokenParser.Parse(await detailsResponse.Content.ReadAsStringAsync());
+
+            FormUrlEncodedContent invalidForm = new(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = token,
+                ["DiplomaId"] = scenario.DiplomaId.ToString(),
+                ["Title"] = " ",
+            });
+            HttpResponseMessage invalidResponse = await client.PostAsync("/Employee/Supervisor/SubmitTopic", invalidForm);
+            Assert.Equal(HttpStatusCode.Redirect, invalidResponse.StatusCode);
+            Assert.Contains("/Employee/Supervisor/Details", invalidResponse.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+
+            HttpResponseMessage refreshedDetails = await client.GetAsync($"/Employee/Supervisor/Details?id={scenario.DiplomaId}");
+            string freshToken = AntiforgeryTokenParser.Parse(await refreshedDetails.Content.ReadAsStringAsync());
+            FormUrlEncodedContent validForm = new(new Dictionary<string, string>
+            {
+                ["__RequestVerificationToken"] = freshToken,
+                ["DiplomaId"] = scenario.DiplomaId.ToString(),
+                ["Title"] = "Тема керівника",
+            });
+            HttpResponseMessage validResponse = await client.PostAsync("/Employee/Supervisor/SubmitTopic", validForm);
+            Assert.Equal(HttpStatusCode.Redirect, validResponse.StatusCode);
+
+            await using AsyncServiceScope verifyScope = factory.Services.CreateAsyncScope();
+            MyDiplomaDto diploma = await verifyScope.ServiceProvider.GetRequiredService<IStudentDiplomaService>()
+                .GetMyDiplomaAsync(scenario.StudentId, CancellationToken.None);
+            Assert.Contains(diploma.History.TopicVersions, version =>
+                version.Title == "Тема керівника" && version.Status == TopicVersionStatus.PendingHead);
+        }
+        finally
+        {
+            await provider.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task PostConfirm_RedirectsAndConfirmsStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -62,7 +121,7 @@ public sealed class SupervisorWorkflowEndpointTests(PostgreSqlFixture fixture)
         Assert.Equal(SupervisorAssignmentStatus.Confirmed, diploma.Assignments.SupervisorAssignmentStatus);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostApproveTopic_RedirectsAndApprovesTopic()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

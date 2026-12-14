@@ -3,13 +3,16 @@ using DiplomaManagementSystem.Application.Admin.EmployeeWorkloadLimits.Dtos;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Identity.Contracts;
+using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Application.Student.Contracts;
 using DiplomaManagementSystem.Application.Student.Dtos;
 using DiplomaManagementSystem.Domain;
+using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
+using DiplomaManagementSystem.Domain.Services;
 using DiplomaManagementSystem.Integration.Tests.Support;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +22,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task ConfirmSupervisor_WhenLimitReached_Throws()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -48,7 +51,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         Assert.Equal(EmployeeWorkloadLimitMessages.SupervisorLimitReached, exception.Message);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task ConfirmSupervisor_WhenBelowLimit_Succeeds()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -74,7 +77,60 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         Assert.Equal(SupervisorAssignmentStatus.Confirmed, diploma.Assignments.SupervisorAssignmentStatus);
     }
 
-    [SkippableFact]
+    [Fact]
+    public async Task ConfirmSupervisor_WhenLimitIsReached_AutoRejectsOtherPendingStudentsInGroup()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        ServiceProvider provider = fixture.CreateProvider();
+        try
+        {
+            IntegrationScenario scenario = await new IntegrationScenarioBuilder(provider).SeedFullScenarioAsync();
+            await using AsyncServiceScope scope = provider.CreateAsyncScope();
+            IServiceProvider services = scope.ServiceProvider;
+            await SetSupervisorLimitAsync(services, scenario, maxSupervisorStudents: 1);
+
+            IUserProvisioningService provisioning = services.GetRequiredService<IUserProvisioningService>();
+            ApplicationUser overflowStudent = await provisioning.CreateStudentAsync(
+                "Overflow Student",
+                $"overflow.{Guid.NewGuid():N}@test.local",
+                scenario.SessionId,
+                scenario.GroupId,
+                CancellationToken.None);
+            IApplicationDbContext dbContext = services.GetRequiredService<IApplicationDbContext>();
+            IReadOnlyList<Diploma> overflowDiplomas = new DiplomaCreationService().CreateForStudents(
+                [new DiplomaStudentCandidate(overflowStudent.Id, UserKind.Student)],
+                scenario.SessionId,
+                new HashSet<Guid>());
+            dbContext.Diplomas.AddRange(overflowDiplomas);
+            await dbContext.SaveChangesAsync();
+
+            IStudentDiplomaService studentService = services.GetRequiredService<IStudentDiplomaService>();
+            await studentService.SelectSupervisorAsync(
+                scenario.StudentId,
+                new SelectSupervisorDto(scenario.DiplomaId, scenario.SupervisorId),
+                CancellationToken.None);
+            Guid overflowDiplomaId = overflowDiplomas.Single().Id;
+            await studentService.SelectSupervisorAsync(
+                overflowStudent.Id,
+                new SelectSupervisorDto(overflowDiplomaId, scenario.SupervisorId),
+                CancellationToken.None);
+
+            ISupervisorWorkflowService supervisorWorkflow = services.GetRequiredService<ISupervisorWorkflowService>();
+            await supervisorWorkflow.ConfirmStudentAsync(scenario.SupervisorId, scenario.DiplomaId, CancellationToken.None);
+
+            MyDiplomaDto overflowAfter = await studentService.GetMyDiplomaAsync(overflowStudent.Id, CancellationToken.None);
+            Assert.Equal(SupervisorAssignmentStatus.Rejected, overflowAfter.Assignments.SupervisorAssignmentStatus);
+            Assert.Contains(
+                overflowAfter.History.Comments,
+                comment => comment.Body == EmployeeWorkloadLimitMessages.SupervisorAutoRejectedDueToLimit);
+        }
+        finally
+        {
+            await provider.DisposeAsync();
+        }
+    }
+
+    [Fact]
     public async Task SelectSupervisor_WhenLimitReached_Throws()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -96,7 +152,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         Assert.Equal(EmployeeWorkloadLimitMessages.SupervisorNotAvailableForStudent, exception.Message);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task OverrideSupervisor_WhenLimitReached_Throws()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -122,7 +178,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         Assert.Equal(EmployeeWorkloadLimitMessages.SupervisorLimitReached, exception.Message);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task OverrideSupervisor_WhenBelowLimit_Succeeds()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -149,7 +205,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         Assert.Equal(SupervisorAssignmentStatus.Confirmed, details.Assignments.SupervisorAssignmentStatus);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task AssignReviewer_WhenLimitReached_Throws()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -173,7 +229,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         Assert.Equal(EmployeeWorkloadLimitMessages.ReviewerLimitReached, exception.Message);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task AssignReviewer_WhenBelowLimit_Succeeds()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -198,7 +254,7 @@ public sealed class EmployeeWorkloadLimitScenarioTests(PostgreSqlFixture fixture
         Assert.Equal(ReviewAssignmentStatus.Assigned, details.Assignments.ReviewAssignmentStatus);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Admin_SetAndClearLimits_UpdatesPage()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

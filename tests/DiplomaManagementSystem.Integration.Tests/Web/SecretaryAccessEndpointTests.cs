@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryAccessEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDashboard_WithInaccessibleSessionCookie_RedirectsToSelectSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

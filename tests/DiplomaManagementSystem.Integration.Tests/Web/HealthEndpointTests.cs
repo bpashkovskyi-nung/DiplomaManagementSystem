@@ -3,7 +3,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class HealthEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task Health_ReturnsOk()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class ReviewerStudentsEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetStudents_AfterReviewerAssigned_ShowsStudentInList()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

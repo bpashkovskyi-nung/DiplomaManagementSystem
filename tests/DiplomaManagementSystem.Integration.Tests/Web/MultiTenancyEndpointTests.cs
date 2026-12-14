@@ -9,7 +9,7 @@ public sealed class MultiTenancyEndpointTests(PostgreSqlFixture fixture)
 {
     private static int NextUniqueYear() => Random.Shared.Next(3000, 3999);
 
-    [SkippableFact]
+    [Fact]
     public async Task AdminDefenceSessions_AreIsolatedByDepartment()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -39,7 +39,7 @@ public sealed class MultiTenancyEndpointTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain(otherSessionMarker, defaultHtml, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task SuperAdmin_EnterDepartment_GrantsAdminAccessViaCookie()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -70,7 +70,7 @@ public sealed class MultiTenancyEndpointTests(PostgreSqlFixture fixture)
         adminResponse.EnsureSuccessStatusCode();
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task DualRoleUser_CanAccessBothSuperAdminAndAdminAreas()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

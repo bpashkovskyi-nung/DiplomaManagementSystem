@@ -9,7 +9,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DocumentUploadScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task UploadWork_InvalidFileType_ThrowsDomainException()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

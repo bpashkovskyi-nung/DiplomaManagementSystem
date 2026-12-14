@@ -8,7 +8,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetCreate_ShowsForm()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -24,7 +24,7 @@ public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Нова сесія захисту");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostCreate_AddsSessionAndRedirectsToHome()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -61,7 +61,7 @@ public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(homeHtml, year.ToString());
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDetails_ShowsSessionDetails()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -81,7 +81,7 @@ public sealed class AdminDefenceSessionsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Редагувати");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostEdit_UpdatesSessionAndRedirectsToDetails()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

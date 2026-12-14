@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryOverrideAdmissionStepScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task OverrideAdmissionStep_WritesAuditAndAdvancesLifecycle()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -11,7 +11,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 public sealed class SessionSetupEndpointTests(PostgreSqlFixture fixture)
 {
     // TC-INT-F8-HTTP-001
-    [SkippableFact]
+    [Fact]
     public async Task PostSaveMilestones_RedirectsAndPersistsMilestones()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -62,7 +62,7 @@ public sealed class SessionSetupEndpointTests(PostgreSqlFixture fixture)
     }
 
     // TC-INT-F8-HTTP-002
-    [SkippableFact]
+    [Fact]
     public async Task PostSaveMilestones_InvalidCount_ShowsErrorAndDoesNotPersist()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -99,7 +99,7 @@ public sealed class SessionSetupEndpointTests(PostgreSqlFixture fixture)
     }
 
     // TC-INT-F8-HTTP-003
-    [SkippableFact]
+    [Fact]
     public async Task PostSaveDefenceDates_RedirectsAndPersistsDates()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetList_FilterByLifecycle_ReturnsMatchingDiploma()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -36,7 +36,7 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains(page.Items, item => item.Id == scenario.DiplomaId);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetList_SearchByStudentName_ReturnsMatchingDiploma()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -61,7 +61,7 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains(page.Items, item => item.Id == scenario.DiplomaId);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetList_ComboFilterLifecycleAndAdmissionStep_ReturnsMatchingDiploma()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -87,7 +87,7 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains(page.Items, item => item.Id == scenario.DiplomaId);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetList_WhenSessionNotFound_ReturnsNull()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -103,7 +103,7 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
         Assert.Null(page);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetList_FilterByStudyGroup_ReturnsMatchingDiploma()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -128,7 +128,7 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain(page.Items, item => item.StudyGroupName != scenario.StudyGroupName);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetList_FilterByAdmissionStatus_ReturnsNotAdmittedOnly()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

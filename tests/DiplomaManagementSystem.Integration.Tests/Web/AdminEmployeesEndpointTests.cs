@@ -7,7 +7,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminEmployeesEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetIndex_ShowsEmployees()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -26,7 +26,7 @@ public sealed class AdminEmployeesEndpointTests(PostgreSqlFixture fixture)
         Assert.NotEqual(Guid.Empty, scenario.SupervisorId);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostCreate_AddsEmployeeAndRedirectsToIndex()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -65,7 +65,7 @@ public sealed class AdminEmployeesEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(indexHtml, email);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDetails_ShowsEmployee()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -83,7 +83,7 @@ public sealed class AdminEmployeesEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Supervisor One");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostEdit_UpdatesEmployeeAndRedirectsToDetails()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -7,7 +7,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminStudentsDetailsEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDetails_ShowsStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -25,7 +25,7 @@ public sealed class AdminStudentsDetailsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Student One");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDelete_ShowsConfirmation()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -43,7 +43,7 @@ public sealed class AdminStudentsDetailsEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Student Without Diploma");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostDelete_RemovesStudentWithoutDiploma()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

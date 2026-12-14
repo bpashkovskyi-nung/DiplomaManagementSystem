@@ -13,7 +13,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminAnnualRolesEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetIndex_ShowsAnnualRolesPage()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -33,7 +33,7 @@ public sealed class AdminAnnualRolesEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Секретар");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostSaveRoles_UpdatesRoleAssignment()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -66,7 +66,7 @@ public sealed class AdminAnnualRolesEndpointTests(PostgreSqlFixture fixture)
         IntegrationTestHtmlAssertions.AssertContainsText(resultHtml, "Reviewer One");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostSaveCommission_PersistsExternalRoster()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -121,7 +121,7 @@ public sealed class AdminAnnualRolesEndpointTests(PostgreSqlFixture fixture)
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminHomeAndDepartmentEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetAdminHome_ShowsPage()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -135,7 +135,7 @@ public sealed class AdminHomeAndDepartmentEndpointTests(PostgreSqlFixture fixtur
         response.EnsureSuccessStatusCode();
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDepartmentSelect_WhenSingleDepartment_RedirectsToHome()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -156,7 +156,7 @@ public sealed class AdminHomeAndDepartmentEndpointTests(PostgreSqlFixture fixtur
 [Collection(nameof(IntegrationCollection))]
 public sealed class SuperAdminOrganizationImportEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetIndex_ShowsImportForm()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -172,7 +172,7 @@ public sealed class SuperAdminOrganizationImportEndpointTests(PostgreSqlFixture 
         IntegrationTestHtmlAssertions.AssertContainsText(html, "JSON");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostImport_CreatesFacultiesAndDepartments()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

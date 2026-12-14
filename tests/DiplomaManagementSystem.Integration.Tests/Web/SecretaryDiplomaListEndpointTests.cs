@@ -5,7 +5,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryDiplomaListEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDiplomaList_WithSessionCookie_ReturnsSuccessAndShowsStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -23,7 +23,7 @@ public sealed class SecretaryDiplomaListEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("Student One", html, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDiplomaList_WithSearchFilter_ReturnsMatchingStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

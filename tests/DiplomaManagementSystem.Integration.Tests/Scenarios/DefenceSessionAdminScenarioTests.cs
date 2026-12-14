@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DefenceSessionAdminScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDetailsAsync_ReturnsGroupsAndDiplomaCount()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -33,7 +33,7 @@ public sealed class DefenceSessionAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, group.StudentCount);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAllAsync_IncludesSeededSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -54,7 +54,7 @@ public sealed class DefenceSessionAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.True(item.DiplomaCount >= 1);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task UpdateAsync_OnActiveSession_UpdatesFields()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -77,7 +77,7 @@ public sealed class DefenceSessionAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(2, form.Semester);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task UpdateAsync_OnArchivedSession_Throws()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -11,7 +11,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task SupervisorHome_AfterTopicSubmitted_ShowsPendingTopicReview()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -41,7 +41,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, studentsCard.PendingCount);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task SupervisorHome_AtTopicStage_ShowsSupervisorFeedbackCardEvenWhenQueueEmpty()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -63,7 +63,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal("Checkpoints", feedbackCard.Action);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task DepartmentHeadHome_AfterSupervisorApproval_ShowsPendingTopic()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -96,7 +96,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal("PendingTopics", headCard.Action);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task FormattingReviewerHome_AfterSupervisorFeedback_ShowsPendingCheckpoint()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -124,7 +124,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, formattingCard.PendingCount);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task ReviewerHome_AfterAssignment_ShowsPendingAssignment()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -170,7 +170,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, reviewerStudentsCard.PendingCount);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task AntiPlagiarismOfficerHome_AfterFormattingReview_ShowsPendingCheckpoint()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

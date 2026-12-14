@@ -9,7 +9,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SubmitTopicWithoutSupervisorScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task SubmitTopic_BeforeSupervisorConfirmed_ThrowsDomainException()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

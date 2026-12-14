@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DiplomaWorkflowInvariantScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task SaveChanges_ApprovedTopicWithoutSupervisor_ThrowsDomainException()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -50,7 +50,7 @@ public sealed class DiplomaWorkflowInvariantScenarioTests(PostgreSqlFixture fixt
         Assert.Contains("confirmed supervisor", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task WorkflowScenario_ApproveTopicWithConfirmedSupervisor_SavesSuccessfully()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

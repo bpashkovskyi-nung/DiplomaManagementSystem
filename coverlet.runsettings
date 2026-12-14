@@ -8,6 +8,8 @@
           <Exclude>[*]DiplomaManagementSystem.Infrastructure.Persistence.Migrations.*</Exclude>
           <ExcludeByFile>**/Migrations/**</ExcludeByFile>
           <ExcludeByAttribute>Obsolete,GeneratedCodeAttribute,CompilerGeneratedAttribute</ExcludeByAttribute>
+          <!-- Keep the coverage baseline stable while Coverlet updates evolve record auto-property instrumentation. -->
+          <SkipAutoProps>true</SkipAutoProps>
         </Configuration>
       </DataCollector>
     </DataCollectors>

@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class ImportEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostStudentImport_ReturnsSuccessWithImportedCount()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

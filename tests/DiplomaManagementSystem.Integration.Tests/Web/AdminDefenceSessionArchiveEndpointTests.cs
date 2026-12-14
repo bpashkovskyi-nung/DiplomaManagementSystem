@@ -7,7 +7,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AdminDefenceSessionArchiveEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostCreate_WithInvalidYear_RedisplaysForm()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -37,7 +37,7 @@ public sealed class AdminDefenceSessionArchiveEndpointTests(PostgreSqlFixture fi
         IntegrationTestHtmlAssertions.AssertContainsText(html, "між 2000 та 2100", ignoreCase: true);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostArchive_ArchivesSessionAndShowsOnDetails()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

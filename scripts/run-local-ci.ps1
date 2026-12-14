@@ -70,7 +70,7 @@ try {
     )
 
     Invoke-DotNetStep 'Install Coverage Tool' @(
-        'tool', 'install', '--tool-path', $toolPath, 'dotnet-reportgenerator-globaltool', '--version', '5.5.10'
+        'tool', 'install', '--tool-path', $toolPath, 'dotnet-reportgenerator-globaltool', '--version', '5.6.3'
     )
     [void](New-Item -ItemType Directory -Path $mergedCoverage -Force)
     $reportGenerator = Join-Path $toolPath 'reportgenerator.exe'

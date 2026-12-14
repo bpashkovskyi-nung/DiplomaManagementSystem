@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SupervisorDetailsEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetDetails_AfterTopicApproved_ReturnsReadOnlyDiplomaCard()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -35,7 +35,7 @@ public sealed class SupervisorDetailsEndpointTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain("Призначити рецензента", WebUtility.HtmlDecode(html), StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDetails_ForAnotherSupervisor_ReturnsNotFound()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

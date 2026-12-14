@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SpecialtyMigrationScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task AfterMigrate_EachDepartmentHasSpecialtyAndEachGroupHasAcademicFields()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

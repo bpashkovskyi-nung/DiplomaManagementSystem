@@ -13,7 +13,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AntiPlagiarismCheckpointEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostComplete_RedirectsAndAdvancesAdmissionStep()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

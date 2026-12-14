@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DepartmentHeadTopicRejectionScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task HeadRejectsTopic_TopicMarkedRejected()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

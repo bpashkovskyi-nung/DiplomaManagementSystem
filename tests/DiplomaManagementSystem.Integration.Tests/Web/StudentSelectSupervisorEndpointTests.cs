@@ -11,7 +11,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class StudentSelectSupervisorEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostSelectSupervisor_RedirectsAndAssignsSupervisor()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

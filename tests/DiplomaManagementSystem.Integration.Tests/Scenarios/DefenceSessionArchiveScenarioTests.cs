@@ -11,7 +11,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DefenceSessionArchiveScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task ArchiveAsync_SetsArchivedStatusAndWritesAuditLog()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

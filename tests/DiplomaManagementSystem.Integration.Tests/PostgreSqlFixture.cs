@@ -40,7 +40,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
     internal IntegrationTestDepartmentContext DepartmentContext => _departmentContext;
 
-    public async Task InitializeAsync()
+    public async ValueTask InitializeAsync()
     {
         string? externalConnection = Environment.GetEnvironmentVariable(ExternalConnectionEnvironmentVariable);
         if (!string.IsNullOrWhiteSpace(externalConnection))
@@ -53,8 +53,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
 
         try
         {
-            _container = new PostgreSqlBuilder()
-                .WithImage("postgres:16-alpine")
+            _container = new PostgreSqlBuilder("postgres:16-alpine")
                 .WithDatabase("diploma_test")
                 .WithUsername("test")
                 .WithPassword("test")
@@ -82,7 +81,7 @@ public sealed class PostgreSqlFixture : IAsyncLifetime
         await IntegrationDepartmentHelper.EnsureDefaultDepartmentContextAsync(scope.ServiceProvider);
     }
 
-    public async Task DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         if (_container is not null)
         {
@@ -195,6 +194,6 @@ internal static class IntegrationTestGuards
 {
     public static void RequireDatabase(PostgreSqlFixture fixture)
     {
-        Skip.IfNot(fixture.IsAvailable, fixture.SkipReason);
+        Assert.SkipUnless(fixture.IsAvailable, fixture.SkipReason);
     }
 }

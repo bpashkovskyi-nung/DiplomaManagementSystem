@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Admin;
 [Collection(nameof(IntegrationCollection))]
 public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task StudentImport_CreatesStudentsAndDiplomas()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -42,7 +42,7 @@ public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(2, (await studentAdminService.GetAllAsync(sessionId)).Count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task EmployeeImport_CreatesEmployees()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -67,7 +67,7 @@ public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(initialCount + 2, (await employeeAdminService.GetAllAsync()).Count);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task StudentImport_PartialFailure_ImportsValidRowsOnly()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -94,7 +94,7 @@ public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
         Assert.Single(await studentAdminService.GetAllAsync(sessionId));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task StudentImport_DuplicateEmail_SkipsSecondRow()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -123,7 +123,7 @@ public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
         Assert.Single(await studentAdminService.GetAllAsync(sessionId));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task StudentImport_WhenSessionNotFound_ReturnsError()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -141,7 +141,7 @@ public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains("не знайдено", result.Errors[0], StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task StudentImport_WhenSessionArchived_ReturnsError()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -169,7 +169,7 @@ public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains("архів", result.Errors[0], StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task StudentImport_UnsupportedFileFormat_ReturnsError()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -187,7 +187,7 @@ public sealed class ImportScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains("формат", result.Errors[0], StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task EmployeeImport_UnsupportedFileFormat_ReturnsError()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

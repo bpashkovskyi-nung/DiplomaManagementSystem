@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class DefaultOrganizationSeedScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task AfterMigrate_DefaultFacultyAndDepartmentExist()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

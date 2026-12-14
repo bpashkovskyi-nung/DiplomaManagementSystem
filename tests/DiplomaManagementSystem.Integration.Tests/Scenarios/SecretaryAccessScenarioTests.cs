@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryAccessScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task CanAccessSessionAsync_WhenSecretaryAssigned_ReturnsTrue()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -30,7 +30,7 @@ public sealed class SecretaryAccessScenarioTests(PostgreSqlFixture fixture)
         Assert.True(canAccess);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task CanAccessSessionAsync_WhenSessionNotAssigned_ReturnsFalse()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -54,7 +54,7 @@ public sealed class SecretaryAccessScenarioTests(PostgreSqlFixture fixture)
         Assert.False(canAccess);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetAccessibleSessionsAsync_IncludesAssignedSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -71,7 +71,7 @@ public sealed class SecretaryAccessScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains(sessions, session => session.Id == scenario.SessionId);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task IsSecretaryAsync_ForStudent_ReturnsFalse()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

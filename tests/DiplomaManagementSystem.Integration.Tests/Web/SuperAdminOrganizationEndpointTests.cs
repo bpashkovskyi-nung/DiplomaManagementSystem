@@ -11,7 +11,73 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
+    public async Task PostCreateDepartment_WithInvalidFormReturnsFormWithoutCreatingDepartment()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        Guid superAdminId = await IntegrationSuperAdminHelper.CreateSuperAdminUserAsync(fixture.CreateProvider());
+        Guid facultyId = await IntegrationDepartmentHelper.GetDefaultFacultyIdAsync(fixture.CreateProvider());
+
+        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+        HttpClient client = IntegrationTestWebClient.CreateClient(factory, superAdminId);
+        HttpResponseMessage formPage = await client.GetAsync($"/SuperAdmin/Departments/Create?facultyId={facultyId}");
+        formPage.EnsureSuccessStatusCode();
+        string token = AntiforgeryTokenParser.Parse(await formPage.Content.ReadAsStringAsync());
+
+        FormUrlEncodedContent form = new(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token,
+            ["FacultyId"] = facultyId.ToString(),
+            ["Name"] = " ",
+        });
+        HttpResponseMessage response = await client.PostAsync("/SuperAdmin/Departments/Create", form);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        string html = await response.Content.ReadAsStringAsync();
+        IntegrationTestHtmlAssertions.AssertContainsText(html, "Назва обов'язкова.");
+    }
+
+    [Fact]
+    public async Task PostAddSpecialty_WithDuplicateCodeRedirectsWithoutAddingAnotherSpecialty()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        Guid superAdminId = await IntegrationSuperAdminHelper.CreateSuperAdminUserAsync(fixture.CreateProvider());
+        Guid departmentId = await IntegrationDepartmentHelper.GetDefaultDepartmentIdAsync(fixture.CreateProvider());
+        Guid facultyId = await IntegrationDepartmentHelper.GetDefaultFacultyIdAsync(fixture.CreateProvider());
+        string existingCode;
+        await using (AsyncServiceScope readScope = fixture.CreateProvider().CreateAsyncScope())
+        {
+            IApplicationDbContext dbContext = readScope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+            existingCode = await dbContext.Specialties.AsNoTracking()
+                .Where(specialty => specialty.DepartmentId == departmentId)
+                .Select(specialty => specialty.Code)
+                .FirstAsync();
+        }
+
+        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+        HttpClient client = IntegrationTestWebClient.CreateClient(factory, superAdminId);
+        HttpResponseMessage editPage = await client.GetAsync($"/SuperAdmin/Departments/Edit/{departmentId}");
+        editPage.EnsureSuccessStatusCode();
+        string token = AntiforgeryTokenParser.Parse(await editPage.Content.ReadAsStringAsync());
+        FormUrlEncodedContent form = new(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = token,
+            ["departmentId"] = departmentId.ToString(),
+            ["facultyId"] = facultyId.ToString(),
+            ["code"] = existingCode,
+            ["name"] = "Duplicate specialty",
+        });
+
+        HttpResponseMessage response = await client.PostAsync("/SuperAdmin/Departments/AddSpecialty", form);
+
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains($"/SuperAdmin/Departments/Edit/{departmentId}", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+        await using AsyncServiceScope verifyScope = factory.Services.CreateAsyncScope();
+        IApplicationDbContext verifyContext = verifyScope.ServiceProvider.GetRequiredService<IApplicationDbContext>();
+        Assert.Equal(1, await verifyContext.Specialties.CountAsync(specialty => specialty.DepartmentId == departmentId && specialty.Code == existingCode));
+    }
+
+    [Fact]
     public async Task GetFaculties_ShowsList()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -27,7 +93,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Факультет");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDepartments_WithFacultyId_ShowsDepartments()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -44,7 +110,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Кафедр");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostAddSpecialty_AddsSpecialtyToDepartment()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -91,7 +157,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         Assert.True(exists);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostCreateFaculty_AddsFacultyAndShowsOnIndex()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -127,7 +193,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         IntegrationTestHtmlAssertions.AssertContainsText(indexHtml, facultyName);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostEditFaculty_UpdatesFacultyName()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -183,7 +249,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         IntegrationTestHtmlAssertions.AssertContainsText(indexHtml, updatedName);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostAssignAdmin_AssignsDepartmentEmployeeAsAdmin()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -223,7 +289,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         IntegrationTestHtmlAssertions.AssertContainsText(redirectedHtml, "Supervisor One");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetCreateDepartment_ShowsForm()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -240,7 +306,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         IntegrationTestHtmlAssertions.AssertContainsText(formHtml, "Нова кафедра");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostCreateDepartment_AddsDepartmentToFaculty()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -274,7 +340,7 @@ public sealed class SuperAdminOrganizationEndpointTests(PostgreSqlFixture fixtur
         IntegrationTestHtmlAssertions.AssertContainsText(listHtml, departmentName);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostDeactivateSpecialty_WhenNoGroups_DeactivatesSpecialty()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

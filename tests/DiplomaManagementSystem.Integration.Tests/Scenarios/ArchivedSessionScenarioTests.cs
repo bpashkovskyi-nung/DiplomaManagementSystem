@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class ArchivedSessionScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task ArchivedSession_BlocksWrites()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -33,7 +33,7 @@ public sealed class ArchivedSessionScenarioTests(PostgreSqlFixture fixture)
                 CancellationToken.None));
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task ArchivedSession_BlocksStudentUpload()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -59,7 +59,7 @@ public sealed class ArchivedSessionScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains("archived", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task ArchivedSession_BlocksDeclareWorkReady()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

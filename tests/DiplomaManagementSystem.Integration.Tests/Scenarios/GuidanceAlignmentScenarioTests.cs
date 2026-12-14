@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class GuidanceAlignmentScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task AfterTopicApproval_DeclareWorkReadyBlockedReasonMatchesGuidance()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -45,7 +45,7 @@ public sealed class GuidanceAlignmentScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains("рецензента", diploma.Actions.DeclareWorkReadyBlockedReason, StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task BeforeTopicApproval_SecretaryAssignReviewerBlockedReasonMatchesGuidance()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -69,7 +69,7 @@ public sealed class GuidanceAlignmentScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(expected, details.Actions.AssignReviewerBlockedReason);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task AfterTopicApproval_SecretaryAdmitBlockedReasonMatchesGuidance()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -98,7 +98,7 @@ public sealed class GuidanceAlignmentScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(expected, details.Actions.AdmitBlockedReason);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task BeforeAdmissionReview_SecretaryOverrideStepBlockedReasonMatchesGuidance()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -127,7 +127,7 @@ public sealed class GuidanceAlignmentScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(expected, details.Actions.OverrideAdmissionStepBlockedReason);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task AfterPartialCheckpoints_SecretaryAdmitBlockedReasonMatchesGuidance()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

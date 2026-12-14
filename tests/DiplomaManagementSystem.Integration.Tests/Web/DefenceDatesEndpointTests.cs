@@ -15,7 +15,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 public sealed class DefenceDatesEndpointTests(PostgreSqlFixture fixture)
 {
     // TC-INT-F8-HTTP-004
-    [SkippableFact]
+    [Fact]
     public async Task GetPreferenceQueue_AfterStudentRequest_ShowsPreferredDate()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

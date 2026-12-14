@@ -8,7 +8,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class StudentAdminScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetAllAsync_FilteredBySession_ReturnsSeededStudent()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -27,7 +27,7 @@ public sealed class StudentAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(scenario.StudyGroupName, student.StudyGroupName);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDetailsAsync_ReturnsStudentWithDiplomaFlag()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -47,7 +47,7 @@ public sealed class StudentAdminScenarioTests(PostgreSqlFixture fixture)
         Assert.True(details.HasDiploma);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task UpdateAsync_ChangesStudentFullName()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

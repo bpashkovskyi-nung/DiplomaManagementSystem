@@ -13,7 +13,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 public sealed class DepartmentProgressReportEndpointTests(PostgreSqlFixture fixture)
 {
     // TC-INT-F8-HTTP-003
-    [SkippableFact]
+    [Fact]
     public async Task GetProgress_WithSelectedSession_ReturnsOkWithReport()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -45,7 +45,7 @@ public sealed class DepartmentProgressReportEndpointTests(PostgreSqlFixture fixt
     }
 
     // TC-INT-F8-HTTP-004
-    [SkippableFact]
+    [Fact]
     public async Task GetProgress_WithoutSessionQueryParameter_DefaultsToFirstAvailableSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -62,7 +62,7 @@ public sealed class DepartmentProgressReportEndpointTests(PostgreSqlFixture fixt
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.DepartmentProgressReport);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetDiplomas_AsEmployee_ReturnsSessionStatusList()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

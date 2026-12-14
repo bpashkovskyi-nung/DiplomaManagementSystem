@@ -13,7 +13,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SupervisorCheckpointEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task PostCompleteCheckpoint_RedirectsAndAdvancesAdmissionStep()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

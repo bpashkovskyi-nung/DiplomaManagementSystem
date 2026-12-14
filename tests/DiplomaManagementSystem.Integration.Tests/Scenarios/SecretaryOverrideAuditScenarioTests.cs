@@ -11,7 +11,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SecretaryOverrideAuditScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task OverrideSupervisor_WritesAuditLog()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

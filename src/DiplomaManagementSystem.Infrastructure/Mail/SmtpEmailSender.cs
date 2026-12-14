@@ -1,6 +1,7 @@
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Options;
 
+using MailKit;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 

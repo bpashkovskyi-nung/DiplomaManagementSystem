@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class SupervisorRejectStudentScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task SupervisorRejectsStudent_StudentCanSelectAnotherSupervisor()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

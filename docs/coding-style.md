@@ -89,7 +89,7 @@ CI виконує `dotnet format --verify-no-changes --severity error` на ко
 
 Повний `TreatWarningsAsErrors=true` **не** увімкнено. Підвищувати severity точково в follow-up PR.
 
-SDK pin: [`global.json`](../global.json) (`10.0.x`, `rollForward: latestFeature`).
+SDK pin: [`global.json`](../global.json) (`11.0.101`, `rollForward: latestPatch`).
 
 ---
 

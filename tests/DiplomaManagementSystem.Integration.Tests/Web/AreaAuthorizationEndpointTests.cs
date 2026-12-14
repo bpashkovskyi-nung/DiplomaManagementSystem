@@ -3,7 +3,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class AreaAuthorizationEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task Unauthenticated_StudentArea_RedirectsToLogin()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -16,7 +16,7 @@ public sealed class AreaAuthorizationEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("/Account/Login", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Student_CannotAccessSecretaryDashboard_RedirectsToAccessDenied()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -32,7 +32,7 @@ public sealed class AreaAuthorizationEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("/Account/AccessDenied", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task Secretary_WithoutSessionCookie_RedirectsToSelectSession()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

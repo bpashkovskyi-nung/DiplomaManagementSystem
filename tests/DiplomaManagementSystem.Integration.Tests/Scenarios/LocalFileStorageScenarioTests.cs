@@ -9,7 +9,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class LocalFileStorageScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task UploadFileAsync_DuplicateFileName_AppendsNumericSuffix()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

@@ -14,7 +14,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class EmployeeWorkloadLimitEndpointTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetWorkloadLimits_AsAdmin_ShowsPage()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -41,7 +41,7 @@ public sealed class EmployeeWorkloadLimitEndpointTests(PostgreSqlFixture fixture
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Supervisor One");
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task PostAssignReviewer_WhenReviewerLimitReached_ShowsError()
     {
         IntegrationTestGuards.RequireDatabase(fixture);

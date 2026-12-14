@@ -10,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 [Collection(nameof(IntegrationCollection))]
 public sealed class MyDiplomaReadScenarioTests(PostgreSqlFixture fixture)
 {
-    [SkippableFact]
+    [Fact]
     public async Task GetMyDiploma_AfterTopicApproval_ReturnsCompositeDto()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
@@ -39,7 +39,7 @@ public sealed class MyDiplomaReadScenarioTests(PostgreSqlFixture fixture)
         Assert.Contains("Head One", approvedTopicStep.Detail, StringComparison.Ordinal);
     }
 
-    [SkippableFact]
+    [Fact]
     public async Task GetMyDiploma_WithoutDiploma_ReturnsEmptyComposite()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
