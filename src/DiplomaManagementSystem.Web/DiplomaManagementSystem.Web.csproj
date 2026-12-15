@@ -23,6 +23,18 @@
     <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <DefaultItemExcludes>$(DefaultItemExcludes);App_Data/DataProtection-Keys/**</DefaultItemExcludes>
   </PropertyGroup>
+
+  <ItemGroup>
+    <MsDeploySkipRules Include="DataProtectionKeyDirectories">
+      <ObjectName>dirPath</ObjectName>
+      <AbsolutePath>(?i)(^|[\\/])App_Data[\\/]DataProtection-Keys([\\/]|$)</AbsolutePath>
+    </MsDeploySkipRules>
+    <MsDeploySkipRules Include="DataProtectionKeyFiles">
+      <ObjectName>filePath</ObjectName>
+      <AbsolutePath>(?i)(^|[\\/])App_Data[\\/]DataProtection-Keys([\\/]|$)</AbsolutePath>
+    </MsDeploySkipRules>
+  </ItemGroup>
 
 </Project>
