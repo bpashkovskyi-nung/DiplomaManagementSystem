@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Runtime.Versioning;
 using System.Security.AccessControl;
 using System.Security.Claims;
 using System.Security.Principal;
@@ -27,6 +28,109 @@ public sealed class PersistentDataProtectionTests : IDisposable
     private readonly string root = Path.Combine(
         OperatingSystem.IsWindows() ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) : Path.GetTempPath(),
         $"diploma-dp-{Guid.NewGuid():N}");
+
+    [Fact]
+    public void DefaultKeyPath_SameSite_IsStableAndUnderCommonData()
+    {
+        string commonData = Path.Combine(root, "common-data");
+        string contentRoot = Path.Combine(root, "site");
+
+        string first = DataProtectionConfiguration.GetDefaultKeyPath(commonData, contentRoot);
+        string second = DataProtectionConfiguration.GetDefaultKeyPath(commonData, contentRoot);
+
+        Assert.Equal(first, second);
+        Assert.Equal(commonData, Path.GetDirectoryName(first));
+        Assert.False(Directory.Exists(commonData));
+    }
+
+    [Fact]
+    public void DefaultKeyPath_EquivalentContentRoots_UseSameRing()
+    {
+        string commonData = Path.Combine(root, "common-data");
+        string contentRoot = Path.Combine(root, "site");
+        string equivalentRoot = Path.Combine(root, "unused", "..", "site") + Path.DirectorySeparatorChar;
+
+        string expected = DataProtectionConfiguration.GetDefaultKeyPath(commonData, contentRoot);
+
+        Assert.Equal(expected, DataProtectionConfiguration.GetDefaultKeyPath(commonData, equivalentRoot));
+        Assert.Equal(expected, DataProtectionConfiguration.GetDefaultKeyPath(commonData, contentRoot.ToUpperInvariant()));
+    }
+
+    [Fact]
+    public void DefaultKeyPath_DifferentSites_UseDifferentRings()
+    {
+        string commonData = Path.Combine(root, "common-data");
+
+        string first = DataProtectionConfiguration.GetDefaultKeyPath(commonData, Path.Combine(root, "site-one"));
+        string second = DataProtectionConfiguration.GetDefaultKeyPath(commonData, Path.Combine(root, "site-two"));
+
+        Assert.NotEqual(first, second);
+        Assert.Equal(commonData, Path.GetDirectoryName(first));
+        Assert.Equal(commonData, Path.GetDirectoryName(second));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData(" ")]
+    [InlineData("relative-common-data")]
+    public void DefaultKeyPath_InvalidCommonData_FailsClosed(string? commonData)
+    {
+        InvalidOperationException error = Assert.Throws<InvalidOperationException>(() =>
+            DataProtectionConfiguration.GetDefaultKeyPath(commonData!, Path.Combine(root, "site")));
+
+        Assert.Contains("CommonApplicationData", error.Message, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AncestorRights_VolumeRoot_ExcludesOnlyDelete(bool isVolumeRoot)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        FileSystemRights rights = DataProtectionConfiguration.GetUnsafeAncestorRights(isVolumeRoot);
+        FileSystemRights expected = FileSystemRights.DeleteSubdirectoriesAndFiles |
+                                    FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+        if (!isVolumeRoot)
+        {
+            expected |= FileSystemRights.Delete;
+        }
+
+        Assert.Equal(expected, rights);
+    }
+
+    [Theory]
+    [InlineData(@"C:\keys", true)]
+    [InlineData(@"z:/site/keys", true)]
+    [InlineData(@"C:\", true)]
+    [InlineData(@"\\server\share\keys", false)]
+    [InlineData(@"\\?\C:\keys", false)]
+    [InlineData(@"\\.\C:\keys", false)]
+    [InlineData(@"C:keys", false)]
+    [InlineData(@"\keys", false)]
+    [InlineData("relative/keys", false)]
+    [InlineData(@"C:\keys:stream", false)]
+    public void WindowsDrivePath_OnlyStandardAbsolutePaths_AreAccepted(string path, bool expected)
+    {
+        Assert.Equal(expected, DataProtectionConfiguration.IsStandardWindowsDrivePath(path));
+    }
+
+    [Fact]
+    public void Registration_WindowsLocalDrive_VerifiesAndPersistsKeys()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        string ring = Path.Combine(root, "keys");
+        using ServiceProvider provider = CreateProvider(ring);
+        Assert.NotEmpty(Directory.GetFiles(ring, "key-*.xml"));
+    }
 
     [Fact]
     public async Task Cookie_IndependentProvidersWithSharedRing_RemainsValid()
@@ -241,6 +345,7 @@ public sealed class PersistentDataProtectionTests : IDisposable
         Assert.Contains("accessible only", error.Message, StringComparison.Ordinal);
     }
 
+    [SupportedOSPlatform("windows")]
     private static void AddUntrustedReadPermission(string path)
     {
         FileInfo file = new(path);

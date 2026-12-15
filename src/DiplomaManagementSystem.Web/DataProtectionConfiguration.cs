@@ -1,6 +1,9 @@
+using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 using System.Security.AccessControl;
+using System.Security.Cryptography;
 using System.Security.Principal;
+using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 
@@ -25,16 +28,34 @@ internal static class DataProtectionConfiguration
             throw new InvalidOperationException("DataProtection:KeysPath must be an absolute path.");
         }
 
-        string path = configuredPath ?? Path.Combine(environment.ContentRootPath, "App_Data", "DataProtection-Keys");
-        DirectoryInfo directory = new(Path.GetFullPath(path));
-        if (configuredPath is not null && IsWithinContentRoot(directory.FullName, environment.ContentRootPath))
+        string path = configuredPath ?? (OperatingSystem.IsWindows()
+            ? GetDefaultKeyPath(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData),
+                environment.ContentRootPath)
+            : Path.Combine(environment.ContentRootPath, "App_Data", "DataProtection-Keys"));
+        if (OperatingSystem.IsWindows())
         {
-            throw new InvalidOperationException("A configured Data Protection key path must be outside the content root.");
+            VerifyLocalWindowsPath(path);
+        }
+
+        DirectoryInfo directory = new(Path.GetFullPath(path));
+        if ((configuredPath is not null || OperatingSystem.IsWindows()) &&
+            IsWithinContentRoot(directory.FullName, environment.ContentRootPath))
+        {
+            throw new InvalidOperationException("The Data Protection key path must be outside the content root.");
         }
 
         if (OperatingSystem.IsWindows())
         {
-            PrepareWindowsDirectory(directory);
+            try
+            {
+                PrepareWindowsDirectory(directory);
+            }
+            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+            {
+                throw new InvalidOperationException(
+                    "Data Protection key directory preparation failed. Check IIS identity access and directory ACLs.",
+                    exception);
+            }
         }
         else
         {
@@ -48,7 +69,16 @@ internal static class DataProtectionConfiguration
             directory.Create();
         }
 
-        VerifyWritable(directory);
+        try
+        {
+            VerifyWritable(directory);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            throw new InvalidOperationException(
+                "The Data Protection key directory is not writable. Check the process identity permissions.", exception);
+        }
+
         services.AddSingleton(new KeyRingDirectory(directory));
 
         IDataProtectionBuilder builder = services.AddDataProtection()
@@ -62,6 +92,51 @@ internal static class DataProtectionConfiguration
 
         return services;
     }
+
+    internal static string GetDefaultKeyPath(string commonData, string contentRoot)
+    {
+        if (string.IsNullOrWhiteSpace(commonData) || !Path.IsPathFullyQualified(commonData))
+        {
+            throw new InvalidOperationException("Windows CommonApplicationData is unavailable.");
+        }
+
+        string normalizedRoot = Path.TrimEndingDirectorySeparator(Path.GetFullPath(contentRoot)).ToUpperInvariant();
+        string rootHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalizedRoot)));
+        return Path.Combine(commonData, $"DiplomaManagementSystem-DataProtection-{rootHash}");
+    }
+
+    internal static bool IsStandardWindowsDrivePath(string path)
+    {
+        return path.Length >= 3 && char.IsAsciiLetter(path[0]) && path[1] == ':' &&
+               (path[2] == '\\' || path[2] == '/') &&
+               !path.Skip(2).Any(character => character < ' ' || character is ':' or '<' or '>' or '"' or '|' or '?' or '*');
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static void VerifyLocalWindowsPath(string path)
+    {
+        if (!IsStandardWindowsDrivePath(path) || new DriveInfo($"{path[0]}:\\").DriveType != DriveType.Fixed)
+        {
+            throw new InvalidOperationException(
+                "The Data Protection key path must use a standard local fixed drive path.");
+        }
+
+        // A substituted drive can report Fixed while hiding the actual path ancestors.
+        char[] target = new char[32768];
+        uint length = QueryDosDevice($"{path[0]}:", target, target.Length);
+        const string volumePrefix = @"\Device\HarddiskVolume";
+        int terminator = Array.IndexOf(target, '\0');
+        string device = terminator < 0 ? "" : new string(target, 0, terminator);
+        if (length == 0 || !device.StartsWith(volumePrefix, StringComparison.OrdinalIgnoreCase) ||
+            device.Length == volumePrefix.Length || !device[volumePrefix.Length..].All(char.IsAsciiDigit))
+        {
+            throw new InvalidOperationException("The Data Protection key drive must map directly to a local volume.");
+        }
+    }
+
+    [DllImport("kernel32.dll", EntryPoint = "QueryDosDeviceW", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern uint QueryDosDevice(string deviceName, [Out] char[] targetPath, int maxLength);
 
     private static bool IsWithinContentRoot(string path, string contentRoot)
     {
@@ -205,8 +280,6 @@ internal static class DataProtectionConfiguration
     [SupportedOSPlatform("windows")]
     private static void VerifyWindowsAncestors(DirectoryInfo directory, SecurityIdentifier[] trusted)
     {
-        const FileSystemRights dangerous = FileSystemRights.Delete | FileSystemRights.DeleteSubdirectoriesAndFiles |
-                                           FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
         for (DirectoryInfo? parent = directory.Parent; parent is not null; parent = parent.Parent)
         {
             parent.Refresh();
@@ -223,6 +296,7 @@ internal static class DataProtectionConfiguration
             DirectorySecurity security = parent.GetAccessControl(AccessControlSections.Access | AccessControlSections.Owner);
             IdentityReference? owner = security.GetOwner(typeof(SecurityIdentifier));
             bool unsafeOwner = owner is not SecurityIdentifier ownerSid || !trusted.Contains(ownerSid);
+            FileSystemRights dangerous = GetUnsafeAncestorRights(isVolumeRoot: parent.Parent is null);
             bool unsafeAccess = security.GetAccessRules(includeExplicit: true, includeInherited: true,
                     targetType: typeof(SecurityIdentifier))
                 .Cast<FileSystemAccessRule>()
@@ -237,6 +311,14 @@ internal static class DataProtectionConfiguration
                     "Provision the path under a protected directory.");
             }
         }
+    }
+
+    [SupportedOSPlatform("windows")]
+    internal static FileSystemRights GetUnsafeAncestorRights(bool isVolumeRoot)
+    {
+        const FileSystemRights dangerous = FileSystemRights.DeleteSubdirectoriesAndFiles |
+                                           FileSystemRights.ChangePermissions | FileSystemRights.TakeOwnership;
+        return isVolumeRoot ? dangerous : dangerous | FileSystemRights.Delete;
     }
 
     [SupportedOSPlatform("windows")]
