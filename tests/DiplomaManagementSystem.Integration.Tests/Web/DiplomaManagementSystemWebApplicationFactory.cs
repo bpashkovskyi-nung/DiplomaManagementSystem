@@ -1,10 +1,14 @@
 using System.Collections.Concurrent;
+using System.Xml.Linq;
 
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Application.Storage.Contracts;
+using DiplomaManagementSystem.Web;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.DataProtection.KeyManagement;
+using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -18,29 +22,19 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 public sealed class DiplomaManagementSystemWebApplicationFactory(
     string connectionString,
     bool skipDatabaseStartup = false,
-    string? sharedKeyRingPath = null,
-    bool enableCookieTestEndpoints = false)
+    bool enableCookieTestEndpoints = false,
+    bool skipApplicationStartup = false)
     : WebApplicationFactory<Program>
 {
-    private readonly string keyRingPath = sharedKeyRingPath ?? Path.Combine(
-        OperatingSystem.IsWindows()
-            ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
-            : Path.GetTempPath(),
-        $"diploma-integration-dp-{Guid.NewGuid():N}");
-
-    internal string KeyRingPath => keyRingPath;
-
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
-        builder.UseSetting("DataProtection:KeysPath", keyRingPath);
         builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
         builder.ConfigureAppConfiguration((_, configurationBuilder) =>
         {
             configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = connectionString,
-                ["DataProtection:KeysPath"] = keyRingPath,
                 ["Bootstrap:AdminEmail"] = string.Empty,
                 ["Features:MultiTenant"] = "true",
                 ["Authentication:Google:ClientId"] = "integration-test-client-id",
@@ -69,6 +63,14 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(
             }
 
             if (skipDatabaseStartup)
+            {
+                services.RemoveAll<IDataProtectionInitializer>();
+                services.AddSingleton<IDataProtectionInitializer, TestDataProtectionInitializer>();
+                services.PostConfigure<KeyManagementOptions>(options =>
+                    options.XmlRepository = new TestKeyRepository());
+            }
+
+            if (skipDatabaseStartup || skipApplicationStartup)
             {
                 ServiceDescriptor[] seeders = services.Where(descriptor =>
                     descriptor.ServiceType == typeof(IHostedService) &&
@@ -100,26 +102,30 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(
         });
     }
 
-    protected override void Dispose(bool disposing)
+}
+
+internal sealed class TestDataProtectionInitializer : IDataProtectionInitializer
+{
+    public void Initialize() { }
+}
+
+internal sealed class TestKeyRepository : IXmlRepository
+{
+    private readonly List<XElement> elements = [];
+
+    public IReadOnlyCollection<XElement> GetAllElements()
     {
-        base.Dispose(disposing);
-        if (disposing)
+        lock (elements)
         {
-            DeleteKeyRing();
+            return elements.Select(element => new XElement(element)).ToArray();
         }
     }
 
-    public override async ValueTask DisposeAsync()
+    public void StoreElement(XElement element, string friendlyName)
     {
-        await base.DisposeAsync();
-        DeleteKeyRing();
-    }
-
-    private void DeleteKeyRing()
-    {
-        if (sharedKeyRingPath is null && Directory.Exists(keyRingPath))
+        lock (elements)
         {
-            Directory.Delete(keyRingPath, recursive: true);
+            elements.Add(new XElement(element));
         }
     }
 }
