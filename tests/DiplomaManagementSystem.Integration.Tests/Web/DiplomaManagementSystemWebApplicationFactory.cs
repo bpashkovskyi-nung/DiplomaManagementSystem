@@ -11,21 +11,36 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 
 namespace DiplomaManagementSystem.Integration.Tests.Web;
 
-public sealed class DiplomaManagementSystemWebApplicationFactory(string connectionString)
+public sealed class DiplomaManagementSystemWebApplicationFactory(
+    string connectionString,
+    bool skipDatabaseStartup = false,
+    string? sharedKeyRingPath = null,
+    bool enableCookieTestEndpoints = false)
     : WebApplicationFactory<Program>
 {
+    private readonly string keyRingPath = sharedKeyRingPath ?? Path.Combine(
+        OperatingSystem.IsWindows()
+            ? Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)
+            : Path.GetTempPath(),
+        $"diploma-integration-dp-{Guid.NewGuid():N}");
+
+    internal string KeyRingPath => keyRingPath;
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("DataProtection:KeysPath", keyRingPath);
         builder.UseSetting("ConnectionStrings:DefaultConnection", connectionString);
         builder.ConfigureAppConfiguration((_, configurationBuilder) =>
         {
             configurationBuilder.AddInMemoryCollection(new Dictionary<string, string?>
             {
                 ["ConnectionStrings:DefaultConnection"] = connectionString,
+                ["DataProtection:KeysPath"] = keyRingPath,
                 ["Bootstrap:AdminEmail"] = string.Empty,
                 ["Features:MultiTenant"] = "true",
                 ["Authentication:Google:ClientId"] = "integration-test-client-id",
@@ -48,6 +63,28 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
         {
             services.AddIntegrationTestEmailSender();
 
+            if (enableCookieTestEndpoints)
+            {
+                services.AddSingleton<IStartupFilter, CookieTestStartupFilter>();
+            }
+
+            if (skipDatabaseStartup)
+            {
+                ServiceDescriptor[] seeders = services.Where(descriptor =>
+                    descriptor.ServiceType == typeof(IHostedService) &&
+                    descriptor.ImplementationType?.Name is "BootstrapAdminSeeder" or "DefaultOrganizationMigrator")
+                    .ToArray();
+                if (seeders.Length != 2)
+                {
+                    throw new InvalidOperationException("Database startup services were not isolated.");
+                }
+
+                foreach (ServiceDescriptor seeder in seeders)
+                {
+                    services.Remove(seeder);
+                }
+            }
+
             services.RemoveAll<IFileStorageService>();
             services.AddSingleton<IFileStorageService, TestLocalFileStorageService>();
 
@@ -61,6 +98,29 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
                     IntegrationTestAuthHandler.SchemeName,
                     _ => { });
         });
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            DeleteKeyRing();
+        }
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        DeleteKeyRing();
+    }
+
+    private void DeleteKeyRing()
+    {
+        if (sharedKeyRingPath is null && Directory.Exists(keyRingPath))
+        {
+            Directory.Delete(keyRingPath, recursive: true);
+        }
     }
 }
 
