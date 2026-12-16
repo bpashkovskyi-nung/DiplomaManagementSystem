@@ -8,5 +8,8 @@
 <li class="app-nav__group" aria-hidden="true">Студент</li>
 <li class="app-nav__item">
     <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Student", "Diploma", "Index") is not null ? " is-current" : "")"
-       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Student", "Diploma", "Index"))" asp-area="Student" asp-controller="Diploma" asp-action="Index">@label</a>
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Student", "Diploma", "Index"))" asp-area="Student" asp-controller="Diploma" asp-action="Index">
+        @await Html.PartialAsync("_NavIcon", "Diploma")
+        @label
+    </a>
 </li>

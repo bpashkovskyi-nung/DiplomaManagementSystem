@@ -447,21 +447,41 @@ body {
   margin-right: 0.75rem;
 }
 
-/* Application surfaces and navigation */
+/* Alma Mater palette: https://am.nung.edu.ua/am/normdoc/css/app.css */
 :root {
-  --app-ink: #192b43;
-  --app-muted: #52657b;
-  --app-line: #d9e2ec;
+  --am-900: #1a2350;
+  --am-800: #1e2a60;
+  --am-700: #253472;
+  --am-600: #2b3d84;
+  --am-500: #304090;
+  --am-400: #4a5aaa;
+  --am-300: #6472bc;
+  --am-200: #9ea8d8;
+  --am-100: #d0d5ef;
+  --am-50: #eceef8;
+  --am-accent: #c9a227;
+  --am-accent-light: #f0d070;
+  --app-ink: #212529;
+  --app-muted: #495057;
+  --app-line: #dee2e6;
   --app-surface: #fff;
-  --app-bg: #f3f6fa;
-  --app-accent: #245da8;
-  --app-accent-soft: #e8f0fc;
+  --app-bg: #f5f6f9;
+  --app-accent: var(--am-500);
+  --app-accent-soft: var(--am-50);
   --bs-body-color: var(--app-ink);
   --bs-body-bg: var(--app-bg);
   --bs-secondary-color: var(--app-muted);
-  --bs-primary: #245da8;
-  --bs-primary-rgb: 36, 93, 168;
+  --bs-primary: #304090;
+  --bs-primary-rgb: 48, 64, 144;
+  --bs-link-color: #304090;
+  --bs-link-color-rgb: 48, 64, 144;
+  --bs-link-hover-color: #1e2a60;
+  --bs-link-hover-color-rgb: 30, 42, 96;
   --bs-border-color: var(--app-line);
+  --bs-primary-bg-subtle: var(--am-50);
+  --bs-primary-border-subtle: var(--am-200);
+  --bs-primary-text-emphasis: var(--am-700);
+  --bs-body-font-family: 'Segoe UI', system-ui, sans-serif;
 }
 
 html { font-size: 16px; }
@@ -472,10 +492,11 @@ body {
   flex-direction: column;
   background: var(--app-bg);
   color: var(--app-ink);
+  font-family: 'Segoe UI', system-ui, sans-serif;
 }
 a { color: var(--app-accent); }
 :focus-visible {
-  outline: 3px solid #1b64bd;
+  outline: 2px solid var(--am-400);
   outline-offset: 3px;
 }
 .app-skip {
@@ -604,16 +625,16 @@ h3, h4, h5, h6 { font-weight: 600; }
 }
 .btn-sm { padding: .35rem .65rem; }
 .btn-primary {
-  --bs-btn-bg: #245da8;
-  --bs-btn-border-color: #245da8;
-  --bs-btn-hover-bg: #194b8d;
-  --bs-btn-hover-border-color: #194b8d;
-  --bs-btn-active-bg: #163e73;
-  --bs-btn-active-border-color: #163e73;
+  --bs-btn-bg: #304090;
+  --bs-btn-border-color: #304090;
+  --bs-btn-hover-bg: #253472;
+  --bs-btn-hover-border-color: #253472;
+  --bs-btn-active-bg: #1e2a60;
+  --bs-btn-active-border-color: #1e2a60;
 }
 .form-control, .form-select {
   background-color: white;
-  border-color: #b7c6d7;
+  border-color: #b8becb;
   border-radius: .55rem;
   color: var(--app-ink);
 }
@@ -625,8 +646,8 @@ h3, h4, h5, h6 { font-weight: 600; }
   vertical-align: middle;
 }
 .table > thead > tr > th {
-  background: #eaf0f7;
-  color: #354b65;
+  background: var(--am-50);
+  color: var(--am-700);
   font-size: .85rem;
   font-weight: 700;
 }
@@ -636,7 +657,7 @@ h3, h4, h5, h6 { font-weight: 600; }
 }
 .ux-action-panel, .ux-filter-panel, .ux-status-summary { padding: 1.15rem; margin-bottom: 1.25rem; }
 .ux-empty-state, .empty-state {
-  border: 1px dashed #b7c6d7;
+  border: 1px dashed var(--am-200);
   border-radius: .85rem;
   background: white;
   padding: 1.5rem;
@@ -728,7 +749,7 @@ h3, h4, h5, h6 { font-weight: 600; }
   .ux-action-panel .btn, .page-actions .btn { max-width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }
 
 .app-nav__group {
@@ -763,7 +784,7 @@ h3, h4, h5, h6 { font-weight: 600; }
 }
 .role-switcher__link:hover, .role-switcher__link.is-current {
   color: var(--app-accent);
-  border-color: #a7c2e7;
+  border-color: var(--am-200);
   background: var(--app-accent-soft);
 }
 .role-switcher__link.is-current { font-weight: 700; }
@@ -816,4 +837,360 @@ h3, h4, h5, h6 { font-weight: 600; }
   .page-actions > .btn, .page-actions > form { max-width: 100%; }
   .admin-session-chrome .nav-tabs { gap: .25rem; }
   .admin-session-chrome .nav-link { padding: .5rem .6rem; }
+}
+
+/* Alma Mater component styles adapted from the university application palette. */
+.btn-primary {
+  --bs-btn-color: #fff;
+  --bs-btn-hover-color: #fff;
+  --bs-btn-active-color: #fff;
+  --bs-btn-disabled-bg: var(--am-500);
+  --bs-btn-disabled-border-color: var(--am-500);
+}
+.btn-outline-primary {
+  --bs-btn-color: var(--am-500);
+  --bs-btn-border-color: var(--am-500);
+  --bs-btn-hover-bg: var(--am-500);
+  --bs-btn-hover-border-color: var(--am-500);
+  --bs-btn-active-bg: var(--am-700);
+  --bs-btn-active-border-color: var(--am-700);
+}
+.btn:focus-visible, .form-control:focus-visible, .form-select:focus-visible,
+.form-check-input:focus-visible {
+  outline: 2px solid var(--am-400);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 .2rem rgb(48 64 144 / 18%);
+}
+.form-control:focus, .form-select:focus, .form-check-input:focus {
+  border-color: var(--am-400);
+  box-shadow: 0 0 0 .2rem rgb(48 64 144 / 18%);
+}
+.form-check-input:checked {
+  background-color: var(--am-500);
+  border-color: var(--am-500);
+}
+.page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+  gap: .5rem;
+}
+.page-title { font-size: 1.25rem; font-weight: 700; margin: 0; }
+.table-sticky thead th {
+  position: sticky;
+  top: 0;
+  background: #fff;
+  z-index: 2;
+  box-shadow: 0 1px 0 #dee2e6;
+}
+.sub-table-wrap { max-height: 380px; overflow-y: auto; }
+.badge-active { --bs-badge-padding-x: .55em; }
+.action-create { background: #d1fae5; color: #065f46; }
+.action-update { background: var(--am-50); color: var(--am-700); }
+.action-delete { background: #fee2e2; color: #991b1b; }
+.seniority-card {
+  background: var(--am-50);
+  border-radius: .75rem;
+  padding: 1rem 1.25rem;
+}
+.seniority-num { font-size: 2rem; font-weight: 700; color: var(--am-500); }
+.skeleton {
+  background: linear-gradient(90deg, #f0f0f0 25%, #e0e0e0 50%, #f0f0f0 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+  border-radius: .35rem;
+}
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.dept-tree .accordion-button { font-size: .9rem; padding: .5rem .75rem; }
+.dept-tree .dept-item {
+  padding: .3rem .75rem .3rem 2rem;
+  font-size: .875rem;
+  border-bottom: 1px solid #f0f0f0;
+}
+.dept-item:last-child { border-bottom: none; }
+.dept-type-badge { font-size: .65rem; }
+.cursor-pointer { cursor: pointer; }
+.text-truncate-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.app-nav__link, .app-nav .nav-link {
+  transition: background-color .15s ease, color .15s ease;
+}
+.app-nav__link:hover, .app-nav .nav-link:hover {
+  background: var(--am-50);
+  color: var(--am-500);
+}
+.app-nav__link.is-current, .app-nav .nav-link.active {
+  background: var(--am-100);
+  color: var(--am-700);
+  font-weight: 600;
+}
+.module-chooser__grid, .app-module-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 1rem;
+}
+.module-card, .app-module-card {
+  display: flex;
+  align-items: center;
+  gap: .85rem;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--app-line);
+  border-radius: .75rem;
+  background: #fff;
+  color: var(--app-ink);
+  text-decoration: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.module-card:hover, .app-module-card:hover {
+  border-color: var(--am-300);
+  box-shadow: 0 .2rem .65rem rgb(48 64 144 / 12%);
+  color: var(--am-700);
+}
+.app-module-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  border-radius: .6rem;
+  background: var(--am-50);
+  color: var(--am-500);
+  font-size: 1.25rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+@media print {
+  .app-header, .app-sidebar, .app-footer, .app-menu-toggle, .app-skip { display: none !important; }
+  .app-shell, .app-shell--signed-in { display: block !important; }
+  .app-content { padding: 0 !important; }
+}
+
+.module-chooser__intro {
+  margin-bottom: 1.5rem;
+}
+.module-card {
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+.module-card__icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 2.75rem;
+  height: 2.75rem;
+  border-radius: .6rem;
+  background: var(--am-50);
+  color: var(--am-500);
+  font-size: 1.25rem;
+}
+.module-card__title {
+  color: var(--am-700);
+  font-weight: 600;
+  margin: 0 0 .35rem;
+}
+.module-card__description {
+  color: var(--app-muted);
+  font-size: .9rem;
+  margin: 0;
+}
+.module-card__action {
+  color: var(--am-500);
+  font-weight: 600;
+  margin-top: .5rem;
+}
+@media (max-width: 991.98px) {
+  .app-sidebar.offcanvas-lg {
+    --bs-offcanvas-width: 17rem;
+    background: var(--app-surface);
+    border-right: 1px solid var(--app-line);
+    padding: 0;
+  }
+}
+@media (min-width: 992px) {
+  .app-sidebar.offcanvas-lg .offcanvas-body {
+    display: block;
+    padding: 0;
+    overflow: visible;
+  }
+}
+
+/* University navigation uses a royal blue bar and a light sidebar. */
+.app-header {
+  background: var(--am-500);
+  border-bottom-color: var(--am-700);
+  color: #fff;
+  box-shadow: 0 .125rem .25rem rgb(26 35 80 / 14%);
+}
+.app-brand, .app-brand:hover, .app-account-name {
+  color: #fff;
+}
+.app-brand__mark {
+  background: var(--am-800);
+  border: 1px solid var(--am-200);
+  border-radius: .5rem;
+}
+.app-header .btn-outline-secondary, .app-menu-toggle {
+  color: #fff;
+  background: transparent;
+  border-color: var(--am-200);
+}
+.app-header .btn-outline-secondary:hover, .app-menu-toggle:hover {
+  color: var(--am-800);
+  background: #fff;
+  border-color: #fff;
+}
+.app-header .btn-primary {
+  --bs-btn-color: var(--am-800);
+  --bs-btn-bg: #fff;
+  --bs-btn-border-color: #fff;
+  --bs-btn-hover-color: var(--am-900);
+  --bs-btn-hover-bg: var(--am-50);
+  --bs-btn-hover-border-color: var(--am-50);
+}
+.app-header :focus-visible { outline-color: var(--am-accent-light); }
+
+/* Module selection follows the Alma Mater landing page. */
+.app-content:has(.module-chooser) {
+  background: var(--am-800);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: calc(100vh - 8rem);
+}
+.app-content:has(.module-chooser) > :not(main) {
+  width: 100%;
+  max-width: 68rem;
+}
+.app-content:has(.module-chooser) > main {
+  width: 100%;
+  max-width: 68rem;
+}
+.module-chooser {
+  color: #fff;
+  padding: clamp(1rem, 4vw, 3rem) 0;
+}
+.module-chooser__intro {
+  text-align: center;
+  margin: 0 0 2rem;
+}
+.module-chooser__logo {
+  display: inline-grid;
+  place-items: center;
+  color: #fff;
+  font-size: 3rem;
+  margin-bottom: .75rem;
+  line-height: 1;
+}
+.module-chooser__intro h1 {
+  color: #fff;
+  margin-bottom: .5rem;
+}
+.module-chooser__intro p {
+  color: rgb(255 255 255 / 80%);
+  margin: 0;
+}
+.module-chooser__grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1.5rem;
+}
+.module-chooser .module-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: .5rem;
+  padding: 1.5rem;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 1rem;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  transition: background-color .2s ease, transform .2s ease;
+}
+.module-chooser .module-card:hover, .module-chooser .module-card:focus-within {
+  background: rgb(255 255 255 / 18%);
+  transform: translateY(-4px);
+}
+.module-chooser .module-card__icon {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  flex: 0 0 2.75rem;
+  color: #fff;
+  background: transparent;
+  border-radius: 0;
+  font-size: 2rem;
+}
+.module-chooser .module-card__title {
+  color: #fff;
+  font-size: 1.25rem;
+  margin: .25rem 0 0;
+}
+.module-chooser .module-card__description {
+  color: rgb(255 255 255 / 80%);
+  margin: 0;
+}
+.module-chooser .module-card__action {
+  display: inline-block;
+  border: 0;
+  background: transparent;
+  padding: .25rem 0;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+.module-chooser .module-card__action:hover { text-decoration: underline; }
+.module-chooser .module-card__action:focus-visible { outline-color: var(--am-accent-light); }
+@media (max-width: 575.98px) {
+  .module-chooser__grid { gap: 1rem; }
+  .module-chooser .module-card { padding: 1.25rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .module-chooser .module-card,
+  .module-chooser .module-card:hover,
+  .module-chooser .module-card:focus-within {
+    transform: none;
+    transition: none;
+  }
+}
+@media print {
+  .app-content:has(.module-chooser), .module-chooser { background: #fff; color: #000; }
+}
+
+/* The module landing page spans the shell without role navigation. */
+.app-shell:has(.module-chooser) {
+  display: block;
+  max-width: none;
+}
+.app-shell:has(.module-chooser) > .app-sidebar,
+body:has(.module-chooser) .app-menu-toggle {
+  display: none !important;
+}
+.app-shell:has(.module-chooser) > .app-content {
+  width: 100%;
+}
+
+.module-chooser__grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+.module-chooser__grid > .module-card {
+  flex: 0 1 calc((100% - 4.5rem) / 4);
+  min-width: min(100%, 15rem);
+}
+@media (max-width: 575.98px) {
+  .module-chooser__grid > .module-card { flex-basis: 100%; }
 }

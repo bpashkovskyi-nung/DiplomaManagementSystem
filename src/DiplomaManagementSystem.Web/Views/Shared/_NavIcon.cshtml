@@ -1,0 +1,20 @@
+@model string
+@{
+    string icon = Model switch
+    {
+        "Home" => "house",
+        "ActivityLog" => "clock-history",
+        "Diploma" or "Diplomas" => "mortarboard",
+        "Reports" => "bar-chart",
+        "SessionSetup" => "calendar3",
+        "DefenceDates" => "calendar-event",
+        "Documents" => "file-earmark-text",
+        "Supervisor" => "person-workspace",
+        "DepartmentHead" => "people",
+        "Reviewer" => "clipboard-check",
+        "FormattingReview" => "file-check",
+        "AntiPlagiarism" => "shield-check",
+        _ => "chevron-right"
+    };
+}
+<i class="bi bi-@icon me-2" aria-hidden="true"></i>

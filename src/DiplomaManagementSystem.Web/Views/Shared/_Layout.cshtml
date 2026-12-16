@@ -1,6 +1,15 @@
 @{
     bool authenticated = User.Identity?.IsAuthenticated == true;
     string? area = ViewContext.RouteData.Values["area"]?.ToString();
+    string moduleName = area switch
+    {
+        "SuperAdmin" => "Адміністрування системи",
+        "Admin" => "Кафедра",
+        "Student" => "Студент",
+        "Employee" => "Викладач",
+        "Secretary" => "Секретар",
+        _ => "Система випускових робіт"
+    };
 }
 <!DOCTYPE html>
 <html lang="uk">
@@ -10,6 +19,7 @@
     <title>@ViewData["Title"] - Система випускових робіт</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css"/>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
     <link rel="stylesheet" href="~/DiplomaManagementSystem.Web.styles.css" asp-append-version="true"/>
 </head>
@@ -20,13 +30,14 @@
         <div class="app-header__brand">
             @if (authenticated)
             {
-                <button class="app-menu-toggle" type="button" data-bs-toggle="collapse"
-                        data-bs-target="#app-navigation" aria-controls="app-navigation"
-                        aria-expanded="false" aria-label="Меню навігації">☰</button>
+                <button class="app-menu-toggle d-lg-none" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#app-navigation" aria-controls="app-navigation" aria-label="Відкрити меню навігації">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
             }
-            <a class="app-brand" asp-area="" asp-controller="Home" asp-action="Index">
-                <span class="app-brand__mark" aria-hidden="true">D</span>
-                <span>Система випускових робіт</span>
+            <a class="app-brand" asp-area="" asp-controller="Home" asp-action="@(authenticated ? "Modules" : "Index")">
+                <span class="app-brand__mark" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+                <span>@moduleName</span>
             </a>
         </div>
         <div class="app-header__account">
@@ -36,15 +47,17 @@
                     @await Component.InvokeAsync("AdminPreview", new { part = "switcher" })
                     @await Component.InvokeAsync("ImpersonationDepartment")
                 </ul>
-                <span class="app-account-name">@User.Identity?.Name</span>
+                <span class="app-account-name"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>@User.Identity?.Name</span>
                 <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
                     @Html.AntiForgeryToken()
-                    <button class="btn btn-outline-secondary btn-sm" type="submit">Вийти</button>
+                    <button class="btn btn-outline-light btn-sm" type="submit">
+                        <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Вийти
+                    </button>
                 </form>
             }
             else
             {
-                <a class="btn btn-primary" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
+                <a class="btn btn-light" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
             }
         </div>
     </div>
@@ -52,16 +65,28 @@
 <div class="app-shell@(authenticated ? " app-shell--signed-in" : "")">
     @if (authenticated)
     {
-        <aside class="app-sidebar collapse" id="app-navigation">
-            <nav aria-label="Основна навігація">
-                <ul class="app-nav">
-                    @await Component.InvokeAsync("SuperAdminNav")
-                    @await Component.InvokeAsync("AdminNav")
-                    @await Component.InvokeAsync("StudentNav")
-                    @await Component.InvokeAsync("EmployeeNav")
-                    @await Component.InvokeAsync("SecretaryNav")
-                </ul>
-            </nav>
+        <aside class="app-sidebar offcanvas-lg offcanvas-start" id="app-navigation" tabindex="-1"
+               aria-labelledby="app-navigation-title">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title h5" id="app-navigation-title">Навігація</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Закрити меню"></button>
+            </div>
+            <div class="offcanvas-body">
+                <nav aria-label="Основна навігація">
+                    <ul class="app-nav">
+                        <li class="app-nav__item">
+                            <a class="app-nav__link" asp-area="" asp-controller="Home" asp-action="Modules">
+                                <i class="bi bi-grid me-2" aria-hidden="true"></i>Модулі
+                            </a>
+                        </li>
+                        @await Component.InvokeAsync("SuperAdminNav")
+                        @await Component.InvokeAsync("AdminNav")
+                        @await Component.InvokeAsync("StudentNav")
+                        @await Component.InvokeAsync("EmployeeNav")
+                        @await Component.InvokeAsync("SecretaryNav")
+                    </ul>
+                </nav>
+            </div>
         </aside>
     }
     <div class="app-content">

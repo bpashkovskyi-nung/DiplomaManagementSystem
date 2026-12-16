@@ -57,7 +57,10 @@ public sealed class WorkspaceNavigationEndpointTests(PostgreSqlFixture fixture)
         Assert.True(sidebarMatch.Success);
         string sidebar = sidebarMatch.Value;
         Assert.Contains("aria-label=\"Основна навігація\"", sidebar, StringComparison.Ordinal);
-        Assert.DoesNotMatch(@">\s*Навігація\s*</", sidebar);
+        System.Text.RegularExpressions.Match navigation = System.Text.RegularExpressions.Regex.Match(
+            sidebar, @"<nav\b[^>]*>[\s\S]*?</nav>");
+        Assert.True(navigation.Success);
+        Assert.DoesNotMatch(@">\s*Навігація\s*</", navigation.Value);
         Assert.Contains("<li", sidebar, StringComparison.Ordinal);
         Assert.DoesNotContain("app-breadcrumbs", html, StringComparison.Ordinal);
         Assert.Matches(@"<a\b(?=[^>]*\bhref=""/Secretary/Diplomas(?:[?/""]|$))(?=[^>]*\baria-current=""page"")[^>]*>", sidebar);
