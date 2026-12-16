@@ -2,8 +2,8 @@
 @using DiplomaManagementSystem.Web.Areas.Student.Models
 @model DiplomaDocumentsViewModel
 
-<div class="card mb-4">
-    <div class="card-header">Документи</div>
+<div class="card section-card mb-4">
+    <div class="card-header"><h2 class="h5 mb-0">Документи</h2></div>
     <div class="card-body">
         <h3 class="h6">Версії роботи</h3>
         @if (!Model.StudentWorkVersions.Any())
@@ -15,12 +15,12 @@
             <ul class="list-group mb-4">
                 @foreach (DiplomaDocumentItemViewModel document in Model.StudentWorkVersions.OrderByDescending(d => d.VersionNumber))
                 {
-                    <li class="list-group-item d-flex justify-content-between align-items-center gap-3">
+                    <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3">
                         <div>
                             <div>v@(document.VersionNumber) — @document.FileName</div>
                             <div class="text-muted small">@document.UploadedAt.ToLocalTime().ToString("g")</div>
                         </div>
-                        <a class="btn btn-sm btn-outline-primary" href="@document.ViewUrl" target="_blank" rel="noopener">Відкрити</a>
+                        <a class="btn btn-sm btn-outline-primary" href="@document.ViewUrl" aria-label="Відкрити версію @document.VersionNumber у новій вкладці" target="_blank" rel="noopener">Відкрити</a>
                     </li>
                 }
             </ul>
@@ -68,7 +68,7 @@
         </dl>
         @if (Model.LatestSupervisorFeedback is null || Model.LatestExternalReview is null)
         {
-            <div class="alert alert-info mt-3 mb-0">
+            <div class="alert alert-warning mt-3 mb-0">
                 Для допуску потрібні файл відгуку керівника та файл рецензії.
             </div>
         }

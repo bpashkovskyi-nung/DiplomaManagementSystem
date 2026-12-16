@@ -5,56 +5,53 @@
     EmployeeRoleSwitcherItemViewModel activeRole =
         Model.AvailableRoles.FirstOrDefault(role => role.IsActive) ?? Model.AvailableRoles[0];
 
-    <div class="employee-role-chrome mb-4" aria-label="Навігація кабінету викладача">
-        <div class="d-flex flex-wrap justify-content-between align-items-baseline gap-2 mb-2">
+    <section class="employee-role-chrome mb-4" aria-label="Навігація кабінету викладача">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <div>
-                <div class="text-muted small">@EmployeePageTitles.Home</div>
+                <div class="ux-eyebrow">Роль викладача</div>
                 <h2 class="h3 mb-0">@activeRole.Display</h2>
             </div>
-            <div class="d-flex flex-wrap align-items-center gap-3">
-                @if (Model.AvailableRoles.Count > 1)
-                {
-                    @foreach (EmployeeRoleSwitcherItemViewModel role in Model.AvailableRoles.Where(role => !role.IsActive))
-                    {
-                        <a class="small"
-                           asp-area="Employee"
-                           asp-controller="@role.Controller"
-                           asp-action="@role.Action">
-                            @role.Display
-                            @if (role.PendingTotal > 0)
-                            {
-                                <span class="badge text-bg-warning ms-1">@role.PendingTotal</span>
-                            }
-                        </a>
-                    }
-                }
-                <a class="small" asp-area="Employee" asp-controller="Home" asp-action="Index">← @EmployeePageTitles.Home</a>
-            </div>
+            <a class="btn btn-outline-secondary btn-sm" asp-area="Employee" asp-controller="Home" asp-action="Index">
+                До кабінету
+            </a>
         </div>
-
+        @if (Model.AvailableRoles.Count > 1)
+        {
+            <nav class="role-switcher" aria-label="Ролі викладача">
+                @foreach (EmployeeRoleSwitcherItemViewModel role in Model.AvailableRoles)
+                {
+                    <a class="role-switcher__link@(role.IsActive ? " is-current" : "")"
+                       asp-area="Employee" asp-controller="@role.Controller" asp-action="@role.Action"
+                       aria-current="@(role.IsActive ? "true" : null)">
+                        @role.Display
+                        @if (role.PendingTotal > 0)
+                        {
+                            <span class="badge text-bg-warning">@role.PendingTotal</span>
+                        }
+                    </a>
+                }
+            </nav>
+        }
         @if (Model.Submenu.Count > 0)
         {
-            <ul class="nav nav-tabs">
-                @foreach (EmployeeRoleSubmenuItemViewModel item in Model.Submenu)
-                {
-                    <li class="nav-item">
-                        <a class="nav-link@(item.IsActive ? " active" : string.Empty)"
-                           asp-area="Employee"
-                           asp-controller="@item.Controller"
-                           asp-action="@item.Action">
-                            @item.Text
-                            @if (item.CountsStudents)
-                            {
-                                <span class="text-muted ms-1">(@item.PendingCount)</span>
-                            }
-                            else if (item.PendingCount > 0)
-                            {
-                                <span class="badge text-bg-warning ms-1">@item.PendingCount</span>
-                            }
-                        </a>
-                    </li>
-                }
-            </ul>
+            <nav aria-label="Розділи ролі">
+                <ul class="nav nav-tabs">
+                    @foreach (EmployeeRoleSubmenuItemViewModel item in Model.Submenu)
+                    {
+                        <li class="nav-item">
+                            <a class="nav-link@(item.IsActive ? " active" : "")"
+                               asp-area="Employee" asp-controller="@item.Controller" asp-action="@item.Action"
+                               aria-current="@(item.IsActive ? "page" : null)">
+                                @item.Text
+                                @if (item.CountsStudents || item.PendingCount > 0)
+                                {
+                                    <span class="badge text-bg-light border">@item.PendingCount</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </nav>
         }
-    </div>
+    </section>
 }

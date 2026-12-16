@@ -29,7 +29,7 @@ else
     <div class="list-group mb-4">
         @foreach (var user in Model.Users)
         {
-            <form asp-controller="AdminPreview" asp-action="SetUser" method="post" class="list-group-item list-group-item-action p-0 border-0 mb-2">
+            <form asp-area="" asp-controller="AdminPreview" asp-action="SetUser" method="post" class="list-group-item list-group-item-action p-0 border-0 mb-2">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="userId" value="@user.Id"/>
                 <input type="hidden" name="returnUrl" value="@Model.ReturnUrl"/>
@@ -46,11 +46,11 @@ else
     </div>
 }
 
-<p class="mb-0">
-    <form asp-controller="AdminPreview" asp-action="Set" method="post" class="d-inline">
+<div class="mb-0">
+    <form asp-area="" asp-controller="AdminPreview" asp-action="Set" method="post" class="d-inline">
         @Html.AntiForgeryToken()
         <input type="hidden" name="mode" value="@AdminPreviewMode.Admin"/>
         <input type="hidden" name="returnUrl" value="@Model.ReturnUrl"/>
         <button type="submit" class="btn btn-outline-secondary">Скасувати перегляд</button>
     </form>
-</p>
+</div>

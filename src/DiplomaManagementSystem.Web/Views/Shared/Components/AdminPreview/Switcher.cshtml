@@ -9,7 +9,7 @@
         @foreach (var option in Model.Options)
         {
             <li>
-                <form asp-area="" asp-controller="AdminPreview" asp-action="Set" method="post" class="px-3 py-1">
+                <form asp-area="" asp-area="" asp-controller="AdminPreview" asp-action="Set" method="post" class="px-3 py-1">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="mode" value="@option.Mode"/>
                     <input type="hidden" name="returnUrl" value="@Model.ReturnUrl"/>

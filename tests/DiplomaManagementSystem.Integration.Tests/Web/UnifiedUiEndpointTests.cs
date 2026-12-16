@@ -36,7 +36,9 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             EmployeePageTitles.SubmitSupervisorFeedbackNav);
         Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
-        Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"table data-table align-middle\"", html, StringComparison.Ordinal);
+        Assert.Contains("<th scope=\"col\">", html, StringComparison.Ordinal);
+        Assert.Contains("<td data-label=", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -199,7 +201,9 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             DefenceWorkLabel.PluralCapitalized(DefenceSessionType.Bachelor),
             SecretaryPageTitles.TopicOrder,
             SecretaryPageTitles.AdmittedReport);
-        Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"table data-table align-middle\"", html, StringComparison.Ordinal);
+        Assert.Contains("<th scope=\"col\">", html, StringComparison.Ordinal);
+        Assert.Contains("<td data-label=", html, StringComparison.Ordinal);
     }
 
     [Fact]

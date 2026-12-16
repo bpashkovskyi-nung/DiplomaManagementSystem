@@ -15,27 +15,18 @@
 <partial name="_TempDataAlerts"/>
 <partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(Model.DefenceSessionId, Model.SessionLabel, AdminSessionTabs.Statuses)"/>
 
-<form method="get" class="row g-2 mb-4">
-    <input type="hidden" name="defenceSessionId" value="@Model.DefenceSessionId"/>
-    @if (Model.List.Filter.AwaitingAdmissionCorrection.HasValue)
-    {
-        <input type="hidden" name="awaitingAdmissionCorrection" value="@(Model.List.Filter.AwaitingAdmissionCorrection.Value ? "true" : "false")"/>
-    }
-    <div class="col-md-2">
-        <select class="form-select" name="lifecycleStatus" asp-items="Model.List.Filter.LifecycleStatuses"></select>
-    </div>
-    <div class="col-md-2">
-        <select class="form-select" name="currentAdmissionStep" asp-items="Model.List.Filter.AdmissionSteps"></select>
-    </div>
-    <div class="col-md-2">
-        <select class="form-select" name="studyGroupId" asp-items="Model.List.Filter.StudyGroups"></select>
-    </div>
-    <div class="col-md-4">
-        <input class="form-control" type="search" name="search" value="@Model.List.Filter.Search" placeholder="ПІБ або email"/>
-    </div>
-    <div class="col-md-1">
-        <button type="submit" class="btn btn-primary w-100">Фільтр</button>
-    </div>
+<form method="get" class="section-card row g-3 mb-4" aria-label="Фільтри робіт">
+        <input type="hidden" name="defenceSessionId" value="@Model.DefenceSessionId"/>
+        @if (Model.List.Filter.AwaitingAdmissionCorrection.HasValue)
+        {
+            <input type="hidden" name="awaitingAdmissionCorrection" value="@(Model.List.Filter.AwaitingAdmissionCorrection.Value ? "true" : "false")"/>
+        }
+        <div class="col-12"><h2 class="h5 mb-0">Фільтри</h2></div>
+        <partial name="_DiplomaListFilters" model="Model.List.Filter"/>
+        <div class="col-12 page-actions">
+            <button type="submit" class="btn btn-primary">Застосувати</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("Diplomas", new { defenceSessionId = Model.DefenceSessionId })">Скинути</a>
+        </div>
 </form>
 
 <partial name="_DiplomaListTable" model="table"/>

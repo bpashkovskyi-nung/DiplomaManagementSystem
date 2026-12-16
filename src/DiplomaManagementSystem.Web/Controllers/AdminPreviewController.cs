@@ -78,7 +78,7 @@ public sealed class AdminPreviewController(
         {
             Mode = normalizedMode,
             ModeDisplay = adminPreviewService.GetModeDisplayName(normalizedMode),
-            ReturnUrl = returnUrl ?? Url.Content("~/"),
+            ReturnUrl = ResolveReturnUrl(returnUrl, normalizedMode) ?? string.Empty,
             Users = users
                 .Select(user => new AdminPreviewUserListItemViewModel
                 {
@@ -112,21 +112,21 @@ public sealed class AdminPreviewController(
         if (user is null || user.UserKind != expectedKind)
         {
             TempData["Error"] = "Обрано недійсного користувача для цього режиму перегляду.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl });
+            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
         }
 
         Guid? scopedDepartmentId = departmentContext.CurrentDepartmentId;
         if (scopedDepartmentId is not Guid departmentId)
         {
             TempData["Error"] = "Оберіть кафедру перед impersonation.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl });
+            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
         }
 
         if (expectedKind == UserKind.Employee
             && !await userDisplayQueries.IsActiveDepartmentEmployeeAsync(userId, departmentId, cancellationToken))
         {
             TempData["Error"] = "Обрано викладача з іншої кафедри.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl });
+            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
         }
 
         if (expectedKind == UserKind.Student
@@ -138,14 +138,14 @@ public sealed class AdminPreviewController(
                 cancellationToken))
         {
             TempData["Error"] = "Обрано студента з іншої кафедри.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl });
+            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
         }
 
         if (mode == AdminPreviewMode.Secretary
             && !await secretaryAccessService.IsSecretaryAsync(userId, cancellationToken))
         {
             TempData["Error"] = "Обрано користувача без ролі секретаря для цього режиму перегляду.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl });
+            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
         }
 
         adminPreviewService.SetImpersonatedUserId(HttpContext, userId);

@@ -1,9 +1,14 @@
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Employee" asp-controller="Home" asp-action="Index">@EmployeePageTitles.Home</a>
+@using DiplomaManagementSystem.Web.Navigation
+<li class="app-nav__group" aria-hidden="true">Викладач</li>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Home", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Home", "Index"))" asp-area="Employee" asp-controller="Home" asp-action="Index">@EmployeePageTitles.Home</a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Employee" asp-controller="Diplomas" asp-action="Index">Дипломи кафедри</a>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Diplomas", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Diplomas", "Index"))" asp-area="Employee" asp-controller="Diplomas" asp-action="Index">Дипломи кафедри</a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Employee" asp-controller="Reports" asp-action="Progress">@EmployeePageTitles.DepartmentProgressReport</a>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Reports", "Progress") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Reports", "Progress"))" asp-area="Employee" asp-controller="Reports" asp-action="Progress">@EmployeePageTitles.DepartmentProgressReport</a>
 </li>

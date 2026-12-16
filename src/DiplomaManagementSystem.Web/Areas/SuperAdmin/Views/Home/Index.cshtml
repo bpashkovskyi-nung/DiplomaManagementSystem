@@ -3,27 +3,27 @@
     ViewData["Title"] = SuperAdminPageTitles.Home;
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<div class="ux-page-heading">
+    <div class="ux-eyebrow">Управління системою</div>
+    <h1>@ViewData["Title"]</h1>
+    <p class="text-muted">Розділи керування структурою університету.</p>
+</div>
 
 <partial name="_TempDataAlerts"/>
 
-<div class="row g-3">
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">@SuperAdminPageTitles.Faculties</h5>
-                <p class="card-text text-muted small">@Model.FacultyCount факультетів</p>
-                <a class="btn btn-primary btn-sm" asp-controller="Faculties" asp-action="Index">Керувати</a>
-            </div>
+<div class="role-card-grid">
+    <section class="card">
+        <div class="card-body">
+            <h2 class="h4">@SuperAdminPageTitles.Faculties</h2>
+            <p class="text-muted">Факультетів у системі: @Model.FacultyCount</p>
+            <a class="btn btn-primary" asp-area="SuperAdmin" asp-controller="Faculties" asp-action="Index">Керувати факультетами</a>
         </div>
-    </div>
-    <div class="col-md-6">
-        <div class="card h-100">
-            <div class="card-body">
-                <h5 class="card-title">@SuperAdminPageTitles.OrganizationImport</h5>
-                <p class="card-text text-muted small">JSON: факультети → кафедри</p>
-                <a class="btn btn-outline-primary btn-sm" asp-controller="OrganizationImport" asp-action="Index">Імпорт</a>
-            </div>
+    </section>
+    <section class="card">
+        <div class="card-body">
+            <h2 class="h4">@SuperAdminPageTitles.OrganizationImport</h2>
+            <p class="text-muted">Імпорт факультетів і кафедр із JSON.</p>
+            <a class="btn btn-outline-primary" asp-area="SuperAdmin" asp-controller="OrganizationImport" asp-action="Index">Імпорт</a>
         </div>
-    </div>
+    </section>
 </div>

@@ -1,6 +1,10 @@
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Admin" asp-controller="Home" asp-action="Index">@AdminPageTitles.Home</a>
+@using DiplomaManagementSystem.Web.Navigation
+<li class="app-nav__group" aria-hidden="true">Кафедра</li>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Admin", "Home", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Admin", "Home", "Index"))" asp-area="Admin" asp-controller="Home" asp-action="Index">@AdminPageTitles.Home</a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Admin" asp-controller="ActivityLog" asp-action="Index">@AdminPageTitles.ActivityLog</a>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Admin", "ActivityLog", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Admin", "ActivityLog", "Index"))" asp-area="Admin" asp-controller="ActivityLog" asp-action="Index">@AdminPageTitles.ActivityLog</a>
 </li>

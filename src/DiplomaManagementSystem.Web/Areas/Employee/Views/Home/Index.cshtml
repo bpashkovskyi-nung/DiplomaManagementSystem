@@ -3,105 +3,58 @@
     ViewData["Title"] = EmployeePageTitles.Home;
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<div class="ux-page-heading">
+    <div class="ux-eyebrow">Кабінет викладача</div>
+    <h1>@ViewData["Title"]</h1>
+    <p class="text-muted">Оберіть роль і потрібний розділ для роботи зі студентами.</p>
+</div>
 
 <partial name="_TempDataAlerts"/>
 
-<p class="mb-4">
-    <a asp-controller="Diplomas" asp-action="Index">Дипломи кафедри</a>
-</p>
+<div class="ux-action-panel mb-4">
+    <a class="btn btn-outline-primary" asp-area="Employee" asp-controller="Diplomas" asp-action="Index">
+        Дипломи кафедри
+    </a>
+</div>
 
 @if (!Model.Sections.Any())
 {
-    <div class="alert alert-info">
-        Для вашого облікового запису ще немає активних ролей. Хід робіт студентів доступний у розділі «Дипломи кафедри». Після призначення ролі тут з’являться відповідні дії.
+    <div class="ux-empty-state">
+        Активних ролей поки немає. Після призначення ролі тут з’являться відповідні дії.
     </div>
 }
 else
 {
-    <div class="employee-home">
-        @if (Model.Sections.Count > 1)
+    <div class="role-card-grid">
+        @foreach (EmployeeHomeSectionViewModel roleSection in Model.Sections)
         {
-            <ul class="nav nav-tabs employee-home-tabs mb-3" role="tablist">
-                @for (int i = 0; i < Model.Sections.Count; i++)
-                {
-                    EmployeeHomeSectionViewModel roleSection = Model.Sections[i];
-                    int pendingTotal = roleSection.Items.Sum(item => item.PendingCount);
-                    string tabId = $"role-tab-{i}";
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link@(i == 0 ? " active" : string.Empty)"
-                                id="@tabId"
-                                data-bs-toggle="tab"
-                                data-bs-target="#role-pane-@i"
-                                type="button"
-                                role="tab"
-                                aria-controls="role-pane-@i"
-                                aria-selected="@(i == 0 ? "true" : "false")">
-                            @roleSection.Title
-                            @if (pendingTotal > 0)
-                            {
-                                <span class="badge text-bg-warning ms-1">@pendingTotal</span>
-                            }
-                        </button>
-                    </li>
-                }
-            </ul>
-        }
-
-        <div class="tab-content">
-            @for (int i = 0; i < Model.Sections.Count; i++)
-            {
-                EmployeeHomeSectionViewModel roleSection = Model.Sections[i];
-                <div class="tab-pane fade@(i == 0 ? " show active" : string.Empty)"
-                     id="role-pane-@i"
-                     role="tabpanel"
-                     aria-labelledby="role-tab-@i"
-                     tabindex="0">
-                    @if (Model.Sections.Count == 1)
-                    {
-                        <h2 class="h5 mb-3">@roleSection.Title</h2>
-                    }
-
-                    @if (roleSection.StudentListLink is not null)
-                    {
-                        <p class="mb-3">
-                            <a asp-area="Employee"
-                               asp-controller="@roleSection.StudentListLink.Controller"
+            <section class="card">
+                <div class="card-body">
+                    <h2 class="h4 mb-3">@roleSection.Title</h2>
+                    <div class="list-group list-group-flush">
+                        @if (roleSection.StudentListLink is not null)
+                        {
+                            <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2"
+                               asp-area="Employee" asp-controller="@roleSection.StudentListLink.Controller"
                                asp-action="@roleSection.StudentListLink.Action">
                                 @roleSection.StudentListLink.Text
-                                <span class="text-muted">(@roleSection.StudentListLink.Count)</span>
+                                <span class="badge text-bg-light border">@roleSection.StudentListLink.Count</span>
                             </a>
-                        </p>
-                    }
-
-                    @if (roleSection.Items.Count == 0)
-                    {
-                        <p class="text-muted mb-0">Немає черг для цієї ролі.</p>
-                    }
-                    else
-                    {
-                        <div class="list-group employee-home-queue">
-                            @foreach (EmployeeHomeItemViewModel item in roleSection.Items)
-                            {
-                                <a class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-3"
-                                   asp-area="Employee"
-                                   asp-controller="@item.Controller"
-                                   asp-action="@item.Action">
-                                    <span>@item.RoleDisplay</span>
-                                    @if (item.PendingCount > 0)
-                                    {
-                                        <span class="badge text-bg-warning">@item.PendingCount</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge text-bg-light text-muted border">0</span>
-                                    }
-                                </a>
-                            }
-                        </div>
-                    }
+                        }
+                        @foreach (EmployeeHomeItemViewModel item in roleSection.Items)
+                        {
+                            <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2"
+                               asp-area="Employee" asp-controller="@item.Controller" asp-action="@item.Action">
+                                @item.RoleDisplay
+                                @if (item.PendingCount > 0)
+                                {
+                                    <span class="badge text-bg-warning">@item.PendingCount</span>
+                                }
+                            </a>
+                        }
+                    </div>
                 </div>
-            }
-        </div>
+            </section>
+        }
     </div>
 }

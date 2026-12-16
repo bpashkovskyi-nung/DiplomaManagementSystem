@@ -1,16 +1,23 @@
+@using DiplomaManagementSystem.Web.Navigation
 @model SecretaryNavViewModel
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Secretary" asp-controller="Diplomas" asp-action="Index">@Model.WorksLabel</a>
+<li class="app-nav__group" aria-hidden="true">Секретар</li>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "Diplomas", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "Diplomas", "Index"))" asp-area="Secretary" asp-controller="Diplomas" asp-action="Index">@Model.WorksLabel</a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Secretary" asp-controller="SessionSetup" asp-action="Index">@SecretaryPageTitles.SessionSetup</a>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "SessionSetup", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "SessionSetup", "Index"))" asp-area="Secretary" asp-controller="SessionSetup" asp-action="Index">@SecretaryPageTitles.SessionSetup</a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Secretary" asp-controller="DefenceDates" asp-action="Index">@SecretaryPageTitles.DefenceDatePreferences</a>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "DefenceDates", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "DefenceDates", "Index"))" asp-area="Secretary" asp-controller="DefenceDates" asp-action="Index">@SecretaryPageTitles.DefenceDatePreferences</a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Secretary" asp-controller="Documents" asp-action="TopicOrder">@SecretaryPageTitles.TopicOrder</a>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "Documents", "TopicOrder") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "Documents", "TopicOrder"))" asp-area="Secretary" asp-controller="Documents" asp-action="TopicOrder">@SecretaryPageTitles.TopicOrder</a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Secretary" asp-controller="Reports" asp-action="Admitted">@SecretaryPageTitles.AdmittedReport</a>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "Reports", "Admitted") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Secretary", "Reports", "Admitted"))" asp-area="Secretary" asp-controller="Reports" asp-action="Admitted">@SecretaryPageTitles.AdmittedReport</a>
 </li>

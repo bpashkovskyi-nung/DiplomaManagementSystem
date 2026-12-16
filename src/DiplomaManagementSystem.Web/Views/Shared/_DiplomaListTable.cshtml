@@ -1,64 +1,67 @@
 @using DiplomaManagementSystem.Web.Areas.Secretary.Models
 @model DiplomaManagementSystem.Web.Models.Shared.DiplomaListTableViewModel
 
-@{
-    int columnCount = Model.ShowSupervisorColumn ? 5 : 4;
+@if (!Model.Items.Any())
+{
+    <div class="empty-state" role="status">
+        <h2 class="h5">Робіт не знайдено</h2>
+        <p class="text-muted mb-0">Змініть умови пошуку або скиньте фільтри.</p>
+    </div>
 }
-
-<table class="table table-striped align-middle">
-    <thead>
-    <tr>
-        <th>Студент</th>
-        <th>Група</th>
-        @if (Model.ShowSupervisorColumn)
-        {
-            <th>Керівник</th>
-        }
-        <th>Тема</th>
-        <th>Статус</th>
-    </tr>
-    </thead>
-    <tbody>
-    @if (!Model.Items.Any())
-    {
-        <tr>
-            <td colspan="@columnCount" class="text-muted">Записів не знайдено.</td>
-        </tr>
-    }
-    @foreach (DiplomaListItemViewModel item in Model.Items)
-    {
-        <tr>
-            <td>
-                @if (Model.ShowDetailsLink)
+else
+{
+    <div class="table-responsive">
+        <table class="table data-table align-middle">
+            <caption class="visually-hidden">Перелік робіт</caption>
+            <thead>
+            <tr>
+                <th scope="col">Студент</th>
+                <th scope="col">Група</th>
+                @if (Model.ShowSupervisorColumn)
                 {
-                    <a asp-area="@Model.DetailsArea"
-                       asp-controller="@Model.DetailsController"
-                       asp-action="@Model.DetailsAction"
-                       asp-route-id="@item.Id">@item.StudentFullName</a>
+                    <th scope="col">Керівник</th>
                 }
-                else
-                {
-                    @item.StudentFullName
-                }
-                <small class="text-muted d-block">@item.StudentEmail</small>
-            </td>
-            <td>@item.StudyGroupName</td>
-            @if (Model.ShowSupervisorColumn)
+                <th scope="col">Тема</th>
+                <th scope="col">Статус</th>
+            </tr>
+            </thead>
+            <tbody>
+            @foreach (DiplomaListItemViewModel item in Model.Items)
             {
-                <td>@(item.SupervisorName ?? "—")</td>
+                <tr>
+                    <td data-label="Студент">
+                        @if (Model.ShowDetailsLink)
+                        {
+                            <a class="fw-semibold" asp-area="@Model.DetailsArea"
+                               asp-controller="@Model.DetailsController"
+                               asp-action="@Model.DetailsAction"
+                               asp-route-id="@item.Id">@item.StudentFullName</a>
+                        }
+                        else
+                        {
+                            <strong>@item.StudentFullName</strong>
+                        }
+                        <small class="text-muted d-block">@item.StudentEmail</small>
+                    </td>
+                    <td data-label="Група">@item.StudyGroupName</td>
+                    @if (Model.ShowSupervisorColumn)
+                    {
+                        <td data-label="Керівник">@(item.SupervisorName ?? "—")</td>
+                    }
+                    <td data-label="Тема">@(string.IsNullOrWhiteSpace(item.TopicTitle) ? "—" : item.TopicTitle)</td>
+                    <td data-label="Статус">
+                        @await Html.PartialAsync("~/Areas/Secretary/Views/Shared/_LifecycleBadge.cshtml", new LifecycleBadgeViewModel
+                        {
+                            Display = item.DetailedStatusDisplay ?? item.LifecycleDisplay,
+                            BadgeClass = SecretaryWorkflowStatusDisplay.ResolveBadgeClass(
+                                item.DetailedStatusKey,
+                                item.LifecycleStatus,
+                                item.CurrentAdmissionStep),
+                        })
+                    </td>
+                </tr>
             }
-            <td>@(string.IsNullOrWhiteSpace(item.TopicTitle) ? "—" : item.TopicTitle)</td>
-            <td>
-                @await Html.PartialAsync("~/Areas/Secretary/Views/Shared/_LifecycleBadge.cshtml", new LifecycleBadgeViewModel
-                {
-                    Display = item.DetailedStatusDisplay ?? item.LifecycleDisplay,
-                    BadgeClass = SecretaryWorkflowStatusDisplay.ResolveBadgeClass(
-                        item.DetailedStatusKey,
-                        item.LifecycleStatus,
-                        item.CurrentAdmissionStep),
-                })
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+            </tbody>
+        </table>
+    </div>
+}

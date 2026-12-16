@@ -5,7 +5,7 @@
     bool hasActions = HasSecretaryActions(Model);
 }
 
-<h1 class="mb-1">@Model.StudentFullName</h1>
+<header class="page-heading"><h1>@Model.StudentFullName</h1></header>
 <p class="text-muted mb-4">@Model.StudentEmail · @Model.StudyGroupName</p>
 
 <partial name="_TempDataAlerts"/>
@@ -13,18 +13,42 @@
 <partial name="_SecretaryNavLinks" model="SecretaryNavigation.DiplomaDetailsBack(Model.SessionType)"/>
 
 <div class="row g-4 align-items-start">
-    <div class="@(hasActions ? "col-lg-8" : "col-12")">
-        <partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
-        <partial name="~/Views/Shared/_DiplomaWorkProgress.cshtml"
-                 model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
-    </div>
     @if (hasActions)
     {
-        <div class="col-lg-4">
+        <div class="col-lg-4 order-lg-2"><section class="page-actions" aria-label="Доступні дії"><h2 class="h4 mb-3">Доступні дії</h2>
+                @if (Model.ShowAdmitSection && !Model.CanAdmit &&
+                     (Model.Documents.LatestSupervisorFeedback is null || Model.Documents.LatestExternalReview is null))
+                {
+                    <div class="alert alert-warning">
+                        <strong>Для допуску бракує документів</strong>
+                        <ul class="mb-0">
+                            @if (Model.Documents.LatestSupervisorFeedback is null)
+                            {
+                                <li>Відгук керівника</li>
+                            }
+                            @if (Model.Documents.LatestExternalReview is null)
+                            {
+                                <li>Рецензія</li>
+                            }
+                        </ul>
+                    </div>
+                }
+                @if (Model.ShowAssignReviewerSection && Model.CanAssignReviewer && Model.ReviewerPool.Count > 0)
+                {
+                    <p><a href="#assignReviewer">Наступна дія · Призначити рецензента</a></p>
+                }
+                else if (Model.ShowAdmitSection && Model.CanAdmit)
+                {
+                    <p><a href="#admit">Наступна дія · Допустити до захисту</a></p>
+                }
+                else if (Model.AdmissionStatus == DiplomaAdmissionStatus.Admitted && !Model.DefenceDate.HasValue)
+                {
+                    <p><a href="#defenceDateSection">Наступна дія · Підтвердити дату</a></p>
+                }
 
 @if (Model.ShowAssignReviewerSection)
 {
-    <div class="card mb-4">
+    <div class="card section-card mb-4" id="assignReviewer">
         <div class="card-header">Призначити рецензента</div>
         <div class="card-body">
             @if (Model.ReviewerId is not null)
@@ -39,7 +63,8 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="DiplomaId" value="@Model.Id"/>
                     <div class="col-md-8">
-                        <select class="form-select" name="ReviewerId" required>
+                        <label class="form-label" for="reviewerId">Рецензент</label>
+                        <select class="form-select" id="reviewerId" name="ReviewerId" required>
                             <option value="">— оберіть рецензента —</option>
                             @foreach (var employee in Model.ReviewerPool)
                             {
@@ -73,7 +98,7 @@
 
 @if (Model.ShowOverrideSupervisorSection)
 {
-    <div class="card mb-4">
+    <div class="card section-card mb-4">
         <div class="card-header">Змінити керівника</div>
         <div class="card-body">
             @if (Model.CanOverrideSupervisor)
@@ -82,7 +107,8 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="DiplomaId" value="@Model.Id"/>
                     <div class="col-md-4">
-                        <select class="form-select" name="SupervisorId" required>
+                        <label class="form-label" for="overrideSupervisorId">Керівник</label>
+                        <select class="form-select" id="overrideSupervisorId" name="SupervisorId" required>
                             <option value="">— оберіть викладача —</option>
                             @foreach (var supervisor in Model.EmployeePool)
                             {
@@ -91,7 +117,8 @@
                         </select>
                     </div>
                     <div class="col-md-5">
-                        <input class="form-control" name="Reason" placeholder="Причина зміни" required maxlength="500"/>
+                        <label class="form-label" for="overrideReason">Причина зміни</label>
+                        <input class="form-control" id="overrideReason" name="Reason" placeholder="Причина зміни" required maxlength="500"/>
                     </div>
                     <div class="col-md-3">
                         <button type="submit" class="btn btn-outline-warning w-100">Змінити</button>
@@ -108,7 +135,7 @@
 
 @if (Model.ShowAdmitSection)
 {
-    <div class="card mb-4 @(Model.CanAdmit ? "border-success" : null)">
+    <div id="admit" class="card section-card mb-4 @(Model.CanAdmit ? "border-success" : null)">
         <div class="card-header @(Model.CanAdmit ? "bg-success text-white" : null)">Допустити до захисту</div>
         <div class="card-body">
             @if (Model.CanAdmit)
@@ -132,7 +159,7 @@
 
 @if (Model.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
 {
-    <div class="card mb-4">
+    <div class="card section-card mb-4" id="defenceDateSection">
         <div class="card-header">Дата захисту</div>
         <div class="card-body">
             @if (Model.DefenceDate.HasValue)
@@ -147,8 +174,8 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="DiplomaId" value="@Model.Id"/>
                 <div class="col-md-4">
-                    <label class="form-label">@(Model.DefenceDate.HasValue ? "Змінити дату" : "Підтвердити дату")</label>
-                    <input class="form-control" type="date" name="DefenceDate" value="@(Model.DefenceDate?.ToString("yyyy-MM-dd"))" required/>
+                    <label class="form-label" for="defenceDate">@(Model.DefenceDate.HasValue ? "Змінити дату" : "Підтвердити дату")</label>
+                    <input class="form-control" type="date" id="defenceDate" name="DefenceDate" value="@(Model.DefenceDate?.ToString("yyyy-MM-dd"))" required/>
                 </div>
                 <div class="col-md-4">
                     <button type="submit" class="btn btn-primary">Зберегти дату</button>
@@ -161,7 +188,7 @@
 
 @if (Model.ShowOverrideAdmissionStepSection)
 {
-    <div class="card mb-4">
+    <div class="card section-card mb-4">
         <div class="card-header">@WorkflowUkrainianLabels.SecretaryOverrideAdmissionStepSection</div>
         <div class="card-body">
             @if (Model.CanOverrideAdmissionStep)
@@ -176,7 +203,8 @@
                         </p>
                     </div>
                     <div class="col-md-6">
-                        <select class="form-select" name="Outcome" required>
+                        <label class="form-label" for="outcome">Рішення</label>
+                        <select class="form-select" id="outcome" name="Outcome" required>
                             @foreach (var outcome in CheckpointOutcomeSelectList.Build())
                             {
                                 <option value="@outcome.Value">@outcome.Text</option>
@@ -184,7 +212,8 @@
                         </select>
                     </div>
                     <div class="col-12">
-                        <textarea class="form-control" name="Comment" rows="3" maxlength="2000" placeholder="Коментар до рішення (обов'язковий для «Не допущено»)"></textarea>
+                        <label class="form-label" for="overrideComment">Коментар</label>
+                        <textarea class="form-control" id="overrideComment" name="Comment" rows="3" maxlength="2000" placeholder="Коментар до рішення (обов'язковий для «Не допущено»)"></textarea>
                     </div>
                     <div class="col-12">
                         <button type="submit" class="btn btn-outline-warning">@WorkflowUkrainianLabels.SecretaryOverrideApplyButton</button>
@@ -201,7 +230,7 @@
 
 @if (Model.ShowAddCommentSection)
 {
-    <div class="card mb-4">
+    <div class="card section-card mb-4">
         <div class="card-header">Додати коментар</div>
         <div class="card-body">
             @if (Model.CanAddComment)
@@ -209,7 +238,8 @@
                 <form asp-action="AddComment" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="DiplomaId" value="@Model.Id"/>
-                    <textarea class="form-control mb-2" name="Body" rows="3" required maxlength="2000" placeholder="Текст коментаря"></textarea>
+                    <label class="form-label" for="commentBody">Текст коментаря</label>
+                    <textarea class="form-control mb-2" id="commentBody" name="Body" rows="3" required maxlength="2000" placeholder="Текст коментаря"></textarea>
                     <button type="submit" class="btn btn-primary">Додати</button>
                 </form>
             }
@@ -221,8 +251,13 @@
     </div>
 }
 
-        </div>
+        </section></div>
     }
+    <div class="@(hasActions ? "col-lg-8 order-lg-1" : "col-12")">
+        <partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
+        <partial name="~/Views/Shared/_DiplomaWorkProgress.cshtml"
+                 model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
+    </div>
 </div>
 
 @functions {

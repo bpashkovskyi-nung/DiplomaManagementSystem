@@ -8,7 +8,7 @@
         <a asp-area="SuperAdmin" asp-controller="Faculties" asp-action="Index">Факультети</a>
         (далі «Увійти в кафедру»).
         <span class="ms-2">
-            <form asp-controller="AdminPreview" asp-action="Set" method="post" class="d-inline">
+            <form asp-area="" asp-controller="AdminPreview" asp-action="Set" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="mode" value="@AdminPreviewMode.SuperAdmin"/>
                 <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">Повернутись до супер адміна</button>
@@ -35,13 +35,13 @@ else if (Model.IsActivePreview)
         @if (Model.RequiresUserSelection && Model.SelectUserMode is not null)
         {
             <span class="ms-2">
-                <a asp-controller="AdminPreview" asp-action="SelectUser" asp-route-mode="@Model.SelectUserMode" asp-route-returnUrl="@Model.ReturnUrl">
+                <a asp-area="" asp-controller="AdminPreview" asp-action="SelectUser" asp-route-mode="@Model.SelectUserMode" asp-route-returnUrl="@Model.ReturnUrl">
                     @(string.IsNullOrWhiteSpace(Model.ImpersonatedUserDisplay) ? "Обрати користувача" : "Змінити користувача")
                 </a>
             </span>
         }
         <span class="ms-2">
-            <form asp-controller="AdminPreview" asp-action="Set" method="post" class="d-inline">
+            <form asp-area="" asp-controller="AdminPreview" asp-action="Set" method="post" class="d-inline">
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="mode" value="@(Model.MultiTenantEnabled ? AdminPreviewMode.SuperAdmin : AdminPreviewMode.Admin)"/>
                 <button type="submit" class="btn btn-link btn-sm p-0 align-baseline">

@@ -1,4 +1,15 @@
-@using DiplomaManagementSystem.Web.AdminPreview
+@using DiplomaManagementSystem.Web.Navigation
+@{
+    bool authenticated = User.Identity?.IsAuthenticated == true;
+    string? area = ViewContext.RouteData.Values["area"]?.ToString();
+    string? areaLabel = AppNavigation.AreaLabel(area);
+    string? landingController = area switch
+    {
+        "Student" => "Diploma",
+        "Secretary" => "Diplomas",
+        _ => "Home",
+    };
+}
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -11,79 +22,87 @@
     <link rel="stylesheet" href="~/DiplomaManagementSystem.Web.styles.css" asp-append-version="true"/>
 </head>
 <body>
-<header>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-        <div class="container-fluid">
-            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">DMS</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1">
+<a class="app-skip" href="#main-content">Перейти до вмісту</a>
+<header class="app-header">
+    <div class="app-header__inner">
+        <div class="app-header__brand">
+            @if (authenticated)
+            {
+                <button class="app-menu-toggle" type="button" data-bs-toggle="collapse"
+                        data-bs-target="#app-navigation" aria-controls="app-navigation"
+                        aria-expanded="false" aria-label="Меню навігації">☰</button>
+            }
+            <a class="app-brand" asp-area="" asp-controller="Home" asp-action="Index">
+                <span class="app-brand__mark" aria-hidden="true">D</span>
+                <span>Система випускових робіт</span>
+            </a>
+        </div>
+        <div class="app-header__account">
+            @if (authenticated)
+            {
+                <ul class="app-account-list">
+                    @await Component.InvokeAsync("AdminPreview", new { part = "switcher" })
+                    @await Component.InvokeAsync("ImpersonationDepartment")
+                </ul>
+                <span class="app-account-name">@User.Identity?.Name</span>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-outline-secondary btn-sm" type="submit">Вийти</button>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-primary" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
+            }
+        </div>
+    </div>
+</header>
+<div class="app-shell@(authenticated ? " app-shell--signed-in" : "")">
+    @if (authenticated)
+    {
+        <aside class="app-sidebar collapse" id="app-navigation">
+            <nav aria-label="Основна навігація">
+                <div class="app-sidebar__label">Навігація</div>
+                <ul class="app-nav">
                     @await Component.InvokeAsync("SuperAdminNav")
                     @await Component.InvokeAsync("AdminNav")
                     @await Component.InvokeAsync("StudentNav")
                     @await Component.InvokeAsync("EmployeeNav")
                     @await Component.InvokeAsync("SecretaryNav")
                 </ul>
-                <ul class="navbar-nav align-items-center">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        @await Component.InvokeAsync("AdminPreview", new { part = "switcher" })
-                        @await Component.InvokeAsync("ImpersonationDepartment")
-                        <li class="nav-item">
-                            <span class="nav-link text-dark mb-0 py-2">@User.Identity.Name</span>
-                        </li>
-                        <li class="nav-item">
-                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-link nav-link py-2">Вийти</button>
-                            </form>
-                        </li>
-                    }
-                    else
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
-                        </li>
-                    }
-                </ul>
-            </div>
-        </div>
-    </nav>
-</header>
-<div class="container">
-    @await Component.InvokeAsync("AdminPreview", new { part = "banner" })
-    @if (ViewContext.RouteData.Values["area"]?.ToString() == "Secretary")
-    {
-        @await Component.InvokeAsync("SessionSelector")
+            </nav>
+        </aside>
     }
-    else if (ViewContext.RouteData.Values["area"]?.ToString() == "Admin")
-    {
-        @await Component.InvokeAsync("DepartmentSelector", new { areaName = "Admin" })
-    }
-    else if (ViewContext.RouteData.Values["area"]?.ToString() == "Employee")
-    {
-        @await Component.InvokeAsync("DepartmentSelector", new { areaName = "Employee" })
-    }
-    <main role="main" class="pb-3">
-        @RenderBody()
-    </main>
-</div>
-
-<footer class="border-top footer text-muted">
-    <div class="container py-2">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
-            <span>
-                &copy; @DateTime.UtcNow.Year Богдан Пашковський
-                (<a href="https://github.com/bpashkovskyi" target="_blank" rel="noopener noreferrer">@@bpashkovskyi</a>)
-            </span>
-            <a href="https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki"
-               target="_blank"
-               rel="noopener noreferrer">Документація</a>
-        </div>
+    <div class="app-content">
+        @if (areaLabel is not null)
+        {
+            <nav class="app-breadcrumbs" aria-label="Контекст сторінки">
+                <a asp-area="@area" asp-controller="@landingController" asp-action="Index">@areaLabel</a>
+                @if (ViewData["Title"] is string title && title != areaLabel)
+                {
+                    <span aria-hidden="true">/</span>
+                    <span aria-current="page">@title</span>
+                }
+            </nav>
+        }
+        @await Component.InvokeAsync("AdminPreview", new { part = "banner" })
+        @if (area == "Secretary")
+        {
+            @await Component.InvokeAsync("SessionSelector")
+        }
+        else if (area is "Admin" or "Employee")
+        {
+            @await Component.InvokeAsync("DepartmentSelector", new { areaName = area })
+        }
+        <main id="main-content" tabindex="-1">
+            @RenderBody()
+        </main>
     </div>
+</div>
+<footer class="app-footer">
+    <span>&copy; @DateTime.UtcNow.Year Богдан Пашковський</span>
+    <a href="https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki"
+       target="_blank" rel="noopener noreferrer">Документація</a>
 </footer>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
