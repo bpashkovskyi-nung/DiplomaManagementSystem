@@ -1,8 +1,10 @@
 @using DiplomaManagementSystem.Web.Navigation
+@using DiplomaManagementSystem.Web.Areas.Employee.Models
+@model IReadOnlyList<EmployeeSidebarGroup>
 <li class="app-nav__group" aria-hidden="true">Викладач</li>
 <li class="app-nav__item">
-    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Home", "Index") is not null ? " is-current" : "")"
-       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Home", "Index"))" asp-area="Employee" asp-controller="Home" asp-action="Index">@EmployeePageTitles.Home</a>
+    <a class="app-nav__link@(AppNavigation.IsCurrent(ViewContext, "Employee", "Home", "Index") ? " is-current" : "")"
+       aria-current="@(AppNavigation.IsCurrent(ViewContext, "Employee", "Home", "Index") ? "page" : null)" asp-area="Employee" asp-controller="Home" asp-action="Index">@EmployeePageTitles.Home</a>
 </li>
 <li class="app-nav__item">
     <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Diplomas", "Index") is not null ? " is-current" : "")"
@@ -12,3 +14,17 @@
     <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Reports", "Progress") is not null ? " is-current" : "")"
        aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Reports", "Progress"))" asp-area="Employee" asp-controller="Reports" asp-action="Progress">@EmployeePageTitles.DepartmentProgressReport</a>
 </li>
+@foreach (EmployeeSidebarGroup group in Model)
+{
+    <li class="app-nav__group" aria-hidden="true">@group.Title</li>
+    @foreach (EmployeeSidebarLink link in group.Links)
+    {
+        <li class="app-nav__item">
+            <a class="app-nav__link@(link.IsActive ? " is-current" : "")"
+               aria-current="@(link.IsActive ? "page" : null)"
+               asp-area="Employee" asp-controller="@link.Controller" asp-action="@link.Action">
+                @link.Text
+            </a>
+        </li>
+    }
+}

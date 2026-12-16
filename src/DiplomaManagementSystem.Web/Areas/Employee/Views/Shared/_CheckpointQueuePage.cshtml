@@ -11,10 +11,9 @@
     };
 }
 
-<h1 class="mb-4">@Model.Title</h1>
+<header class="page-heading"><h1>@Model.Title</h1></header>
 
 <partial name="_TempDataAlerts"/>
 
-@await Component.InvokeAsync("EmployeeRoleNav", new { activeRole = Model.RoleArea })
 
 <partial name="_PendingCheckpointList" model="listModel"/>

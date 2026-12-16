@@ -13,55 +13,56 @@ namespace DiplomaManagementSystem.Web.Tests.Navigation;
 public sealed class AreaNavigationTests
 {
     [Fact]
-    public void EmployeeRoleNavigation_BuildSupervisorPage_ShowsSupervisorSubmenuOnly()
+    public void EmployeeRoleNavigation_BuildSidebar_ShowsOnlyAssignedRolesAndActiveRoute()
     {
-        EmployeeHomeDto home = CreateMultiRoleHome();
+        IReadOnlyList<EmployeeSidebarGroup> groups = EmployeeRoleNavigationBuilder.BuildSidebar(
+            CreateMultiRoleHome(), "Supervisor", "Students");
 
-        EmployeeRoleNavViewModel nav = EmployeeRoleNavigationBuilder.Build(
-            home,
-            EmployeeRoleArea.Supervisor,
-            "Supervisor",
-            "Students");
-
-        Assert.Equal(EmployeeRoleArea.Supervisor, nav.ActiveRole);
-        Assert.Equal(2, nav.AvailableRoles.Count);
-        Assert.True(nav.AvailableRoles.Single(role => role.Area == EmployeeRoleArea.Supervisor).IsActive);
-        Assert.Equal(5, nav.Submenu.Count);
-        Assert.Equal(EmployeePageTitles.MyStudentsNav, nav.Submenu[0].Text);
-        Assert.True(nav.Submenu[0].IsActive);
-        Assert.Contains(nav.Submenu, item => item.Action == "Progress");
-        Assert.DoesNotContain(nav.Submenu, item => item.Controller == "AntiPlagiarism");
+        Assert.Equal(2, groups.Count);
+        Assert.Equal(EmployeePageTitles.SupervisorRole, groups[0].Title);
+        Assert.Equal(EmployeePageTitles.AntiPlagiarismRole, groups[1].Title);
+        Assert.Equal(5, groups[0].Links.Count);
+        EmployeeSidebarLink active = Assert.Single(groups.SelectMany(group => group.Links), link => link.IsActive);
+        Assert.Equal("Supervisor", active.Controller);
+        Assert.Equal("Students", active.Action);
+        Assert.True(active.CountsStudents);
+        Assert.DoesNotContain(groups.SelectMany(group => group.Links), link => link.Controller == "Reviewer");
+        Assert.DoesNotContain(groups.SelectMany(group => group.Links), link => link.Controller == "DepartmentHead");
     }
 
     [Fact]
-    public void EmployeeRoleNavigation_BuildAntiPlagiarismPage_HasNoCrossRoleSubmenu()
+    public void EmployeeRoleNavigation_BuildSidebar_SingleRoleDoesNotExposeOtherRoles()
     {
-        EmployeeHomeDto home = CreateMultiRoleHome();
+        IReadOnlyList<EmployeeSidebarGroup> groups = EmployeeRoleNavigationBuilder.BuildSidebar(
+            CreateSupervisorOnlyHome(), "AntiPlagiarism", "Pending");
 
-        EmployeeRoleNavViewModel nav = EmployeeRoleNavigationBuilder.Build(
-            home,
-            EmployeeRoleArea.AntiPlagiarism,
-            "AntiPlagiarism",
-            "Pending");
-
-        Assert.Equal(EmployeeRoleArea.AntiPlagiarism, nav.ActiveRole);
-        Assert.Empty(nav.Submenu);
-        Assert.Equal(2, nav.AvailableRoles.Count);
+        EmployeeSidebarGroup group = Assert.Single(groups);
+        Assert.Equal(EmployeePageTitles.SupervisorRole, group.Title);
+        Assert.Equal(3, group.Links.Count);
+        Assert.All(group.Links, link => Assert.Equal("Supervisor", link.Controller));
+        Assert.DoesNotContain(group.Links, link => link.IsActive);
     }
 
     [Fact]
-    public void EmployeeRoleNavigation_DetailsPage_HighlightsStudentsSubmenu()
+    public void EmployeeRoleNavigation_BuildSidebar_DetailsHighlightsStudentsWithoutDuplicateRoutes()
     {
         EmployeeHomeDto home = CreateSupervisorOnlyHome();
+        home = new EmployeeHomeDto([.. home.Roles, home.Roles[0]]);
+        IReadOnlyList<EmployeeSidebarGroup> groups = EmployeeRoleNavigationBuilder.BuildSidebar(
+            home, "Supervisor", "Details");
 
-        EmployeeRoleNavViewModel nav = EmployeeRoleNavigationBuilder.Build(
-            home,
-            EmployeeRoleArea.Supervisor,
-            "Supervisor",
-            "Details");
+        EmployeeSidebarGroup group = Assert.Single(groups);
+        Assert.Equal(3, group.Links.Count);
+        EmployeeSidebarLink active = Assert.Single(group.Links, link => link.IsActive);
+        Assert.Equal("Students", active.Action);
+        Assert.Equal(EmployeePageTitles.MyStudentsNav, active.Text);
+        Assert.Equal(group.Links.Count, group.Links.Select(link => (link.Controller, link.Action)).Distinct().Count());
+    }
 
-        EmployeeRoleSubmenuItemViewModel students = Assert.Single(nav.Submenu, item => item.Action == "Students");
-        Assert.True(students.IsActive);
+    [Fact]
+    public void EmployeeRoleNavigation_BuildSidebar_NoRoles_ReturnsNoGroups()
+    {
+        Assert.Empty(EmployeeRoleNavigationBuilder.BuildSidebar(new EmployeeHomeDto([]), "Home", "Index"));
     }
 
     [Fact]

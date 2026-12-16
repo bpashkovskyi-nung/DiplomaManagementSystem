@@ -3,58 +3,21 @@
     ViewData["Title"] = EmployeePageTitles.Home;
 }
 
-<div class="ux-page-heading">
-    <div class="ux-eyebrow">Кабінет викладача</div>
+<header class="page-heading">
     <h1>@ViewData["Title"]</h1>
-    <p class="text-muted">Оберіть роль і потрібний розділ для роботи зі студентами.</p>
-</div>
+    <p class="text-muted">Робота зі студентами та дипломними роботами кафедри.</p>
+</header>
 
 <partial name="_TempDataAlerts"/>
 
-<div class="ux-action-panel mb-4">
-    <a class="btn btn-outline-primary" asp-area="Employee" asp-controller="Diplomas" asp-action="Index">
-        Дипломи кафедри
-    </a>
-</div>
-
-@if (!Model.Sections.Any())
+@if (Model.Sections.Count == 0)
 {
-    <div class="ux-empty-state">
-        Активних ролей поки немає. Після призначення ролі тут з’являться відповідні дії.
-    </div>
+    <div class="alert alert-info">Активних ролей поки немає. Зверніться до адміністратора для призначення ролі.</div>
 }
 else
 {
-    <div class="role-card-grid">
-        @foreach (EmployeeHomeSectionViewModel roleSection in Model.Sections)
-        {
-            <section class="card">
-                <div class="card-body">
-                    <h2 class="h4 mb-3">@roleSection.Title</h2>
-                    <div class="list-group list-group-flush">
-                        @if (roleSection.StudentListLink is not null)
-                        {
-                            <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2"
-                               asp-area="Employee" asp-controller="@roleSection.StudentListLink.Controller"
-                               asp-action="@roleSection.StudentListLink.Action">
-                                @roleSection.StudentListLink.Text
-                                <span class="badge text-bg-light border">@roleSection.StudentListLink.Count</span>
-                            </a>
-                        }
-                        @foreach (EmployeeHomeItemViewModel item in roleSection.Items)
-                        {
-                            <a class="list-group-item list-group-item-action d-flex justify-content-between gap-2"
-                               asp-area="Employee" asp-controller="@item.Controller" asp-action="@item.Action">
-                                @item.RoleDisplay
-                                @if (item.PendingCount > 0)
-                                {
-                                    <span class="badge text-bg-warning">@item.PendingCount</span>
-                                }
-                            </a>
-                        }
-                    </div>
-                </div>
-            </section>
-        }
-    </div>
+    <section class="section-card" aria-labelledby="employee-overview-title">
+        <h2 id="employee-overview-title" class="h4">Огляд кабінету</h2>
+        <p class="mb-0">Активних ролей: <strong>@Model.Sections.Count</strong>. Розділи для кожної ролі доступні в меню.</p>
+    </section>
 }

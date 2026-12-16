@@ -6,23 +6,27 @@ namespace DiplomaManagementSystem.Web.Areas.Employee;
 
 internal static class EmployeeRoleNavigationBuilder
 {
-    public static EmployeeRoleNavViewModel Build(
+    public static IReadOnlyList<EmployeeSidebarGroup> BuildSidebar(
         EmployeeHomeDto home,
-        EmployeeRoleArea activeRole,
         string currentController,
         string currentAction)
     {
         Dictionary<EmployeeRoleArea, List<EmployeeRoleCardDto>> cardsByArea = GroupCards(home.Roles);
-        IReadOnlyList<EmployeeRoleArea> availableRoles = cardsByArea.Keys.OrderBy(area => (int)area).ToList();
-
-        return new EmployeeRoleNavViewModel
-        {
-            ActiveRole = activeRole,
-            AvailableRoles = availableRoles
-                .Select(area => CreateSwitcherItem(area, cardsByArea[area], area == activeRole))
-                .ToList(),
-            Submenu = CreateSubmenu(activeRole, cardsByArea.GetValueOrDefault(activeRole) ?? [], currentController, currentAction),
-        };
+        return cardsByArea
+            .OrderBy(pair => (int)pair.Key)
+            .Select(pair => new EmployeeSidebarGroup(
+                GetAreaDisplay(pair.Key),
+                pair.Value
+                    .DistinctBy(card => (card.Controller, card.Action))
+                    .Select(card => new EmployeeSidebarLink(
+                        GetSubmenuLabel(card.RoleKey),
+                        card.Controller,
+                        card.Action,
+                        card.PendingCount,
+                        card.CountsStudents,
+                        IsSubmenuActive(card, currentController, currentAction)))
+                    .ToList()))
+            .ToList();
     }
 
     public static IReadOnlyList<EmployeeHomeSectionViewModel> BuildHomeSections(IReadOnlyList<EmployeeRoleCardDto> roles)
@@ -139,49 +143,6 @@ internal static class EmployeeRoleNavigationBuilder
                 })
                 .ToList(),
         };
-    }
-
-    private static EmployeeRoleSwitcherItemViewModel CreateSwitcherItem(
-        EmployeeRoleArea area,
-        IReadOnlyList<EmployeeRoleCardDto> cards,
-        bool isActive)
-    {
-        EmployeeRoleCardDto landing = cards[0];
-        int pendingTotal = cards.Where(card => !card.CountsStudents).Sum(card => card.PendingCount);
-
-        return new EmployeeRoleSwitcherItemViewModel
-        {
-            Area = area,
-            Display = GetAreaDisplay(area),
-            Controller = landing.Controller,
-            Action = landing.Action,
-            PendingTotal = pendingTotal,
-            IsActive = isActive,
-        };
-    }
-
-    private static IReadOnlyList<EmployeeRoleSubmenuItemViewModel> CreateSubmenu(
-        EmployeeRoleArea area,
-        IReadOnlyList<EmployeeRoleCardDto> cards,
-        string currentController,
-        string currentAction)
-    {
-        if (cards.Count <= 1)
-        {
-            return [];
-        }
-
-        return cards
-            .Select(card => new EmployeeRoleSubmenuItemViewModel
-            {
-                Text = GetSubmenuLabel(card.RoleKey),
-                Controller = card.Controller,
-                Action = card.Action,
-                IsActive = IsSubmenuActive(card, currentController, currentAction),
-                PendingCount = card.PendingCount,
-                CountsStudents = card.CountsStudents,
-            })
-            .ToList();
     }
 
     private static bool IsSubmenuActive(EmployeeRoleCardDto card, string controller, string action)

@@ -30,7 +30,6 @@ public static class AppNavigation
         bool homeSection = controller == "Home" && (area switch
         {
             "Admin" => currentController != "ActivityLog",
-            "Employee" => currentController is not ("Diplomas" or "Reports"),
             "SuperAdmin" => true,
             _ => false,
         });

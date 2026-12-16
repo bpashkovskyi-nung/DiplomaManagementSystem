@@ -5,8 +5,10 @@
     ViewData["Title"] = Model.StudentFullName;
 }
 
-<h1 class="mb-1">@Model.StudentFullName</h1>
-<p class="text-muted mb-4">@Model.StudentEmail · @Model.StudyGroupName · @Model.SessionLabel</p>
+<header class="page-heading">
+    <h1>@Model.StudentFullName</h1>
+    <p class="text-muted">@Model.StudentEmail · @Model.StudyGroupName · @Model.SessionLabel</p>
+</header>
 
 <partial name="_TempDataAlerts"/>
 
@@ -22,7 +24,7 @@
     if (canUpload)
     {
         <form asp-area="Employee" asp-controller="Diplomas" asp-action="UploadReviewDocument"
-              method="post" enctype="multipart/form-data" class="card card-body mb-4">
+              method="post" enctype="multipart/form-data" class="section-card mb-4">
             @Html.AntiForgeryToken()
             <input type="hidden" name="diplomaId" value="@Model.Id"/>
             <input type="hidden" name="step" value="@step"/>

@@ -13,7 +13,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 diploma => diploma.SupervisorId == supervisorId
-                           && diploma.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Pending,
+                           && diploma.SupervisorAssignmentStatus == SupervisorAssignmentStatus.Pending
+                           && diploma.DefenceSession.Status == DefenceSessionStatus.Active,
                 cancellationToken);
     }
 
@@ -23,7 +24,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 version => version.Status == TopicVersionStatus.PendingSupervisor
-                           && version.Diploma.SupervisorId == supervisorId,
+                           && version.Diploma.SupervisorId == supervisorId
+                           && version.Diploma.DefenceSession.Status == DefenceSessionStatus.Active,
                 cancellationToken);
     }
 
@@ -76,7 +78,14 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
                 diploma => diploma.ReviewerId == reviewerId
                            && diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned
                            && diploma.CurrentAdmissionStep == AdmissionStep.ExternalReview
-                           && !diploma.AwaitingAdmissionCorrection,
+                           && !diploma.AwaitingAdmissionCorrection
+                           && diploma.DefenceSession.Status == DefenceSessionStatus.Active
+                           && diploma.AdmissionStepAttempts
+                               .Where(attempt => attempt.Step == AdmissionStep.ExternalReview)
+                               .OrderByDescending(attempt => attempt.AttemptNumber)
+                               .ThenByDescending(attempt => attempt.RecordedAt)
+                               .Select(attempt => (CheckpointOutcome?)attempt.Outcome)
+                               .FirstOrDefault() != CheckpointOutcome.Approved,
                 cancellationToken);
     }
 

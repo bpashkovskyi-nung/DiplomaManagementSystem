@@ -6,7 +6,7 @@
 <partial name="_TempDataAlerts"/>
 <partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(Model.DefenceSessionId, Model.SessionLabel, AdminSessionTabs.Students)"/>
 
-<div class="admin-page-actions">
+<div class="page-actions">
     <a class="btn btn-primary" asp-action="Create" asp-route-defenceSessionId="@Model.DefenceSessionId">Новий студент</a>
     <a class="btn btn-outline-secondary" asp-controller="Import" asp-action="Students" asp-route-defenceSessionId="@Model.DefenceSessionId">@AdminPageTitles.ImportStudents</a>
 </div>
@@ -21,41 +21,43 @@
     </div>
 </form>
 
-<table class="table table-striped align-middle">
-    <thead>
-    <tr>
-        <th>ПІБ</th>
-        <th>Email</th>
-        <th>Група</th>
-        <th></th>
-    </tr>
-    </thead>
-    <tbody>
-    @foreach (StudentListItemViewModel item in Model.Items)
-    {
+<div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+    <table class="table table-striped align-middle data-table">
+        <thead>
         <tr>
-            <td>@item.FullName</td>
-            <td>@item.Email</td>
-            <td>
-                @if (item.StudyGroupId is Guid groupId)
-                {
-                    <a asp-action="Index"
-                       asp-route-defenceSessionId="@Model.DefenceSessionId"
-                       asp-route-studyGroupId="@groupId">@item.StudyGroupName</a>
-                }
-                else
-                {
-                    @item.StudyGroupName
-                }
-            </td>
-            <td class="text-end text-nowrap">
-                <div class="admin-row-actions">
-                    <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.Id">Деталі</a>
-                    <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.Id">Редагувати</a>
-                    <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@item.Id">Видалити</a>
-                </div>
-            </td>
+            <th>ПІБ</th>
+            <th>Email</th>
+            <th>Група</th>
+            <th></th>
         </tr>
-    }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+        @foreach (StudentListItemViewModel item in Model.Items)
+        {
+            <tr>
+                <td>@item.FullName</td>
+                <td>@item.Email</td>
+                <td>
+                    @if (item.StudyGroupId is Guid groupId)
+                    {
+                        <a asp-action="Index"
+                           asp-route-defenceSessionId="@Model.DefenceSessionId"
+                           asp-route-studyGroupId="@groupId">@item.StudyGroupName</a>
+                    }
+                    else
+                    {
+                        @item.StudyGroupName
+                    }
+                </td>
+                <td class="text-end text-nowrap">
+                    <div class="admin-row-actions">
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@item.Id">Деталі</a>
+                        <a class="btn btn-sm btn-outline-secondary" asp-action="Edit" asp-route-id="@item.Id">Редагувати</a>
+                        <a class="btn btn-sm btn-outline-danger" asp-action="Delete" asp-route-id="@item.Id">Видалити</a>
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

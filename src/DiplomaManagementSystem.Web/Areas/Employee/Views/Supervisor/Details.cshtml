@@ -5,12 +5,12 @@
     ViewData["Title"] = DefenceWorkLabel.SingularCapitalized(Model.SessionType) + " — " + Model.StudentFullName;
 }
 
-<h1 class="mb-1">@Model.StudentFullName</h1>
-<p class="text-muted mb-4">@Model.StudentEmail · @Model.StudyGroupName</p>
+<header class="page-heading">
+    <h1>@Model.StudentFullName</h1>
+    <p class="text-muted">@Model.StudentEmail · @Model.StudyGroupName</p>
+</header>
 
 <partial name="_TempDataAlerts"/>
-
-@await Component.InvokeAsync("EmployeeRoleNav", new { activeRole = EmployeeRoleArea.Supervisor })
 
 <partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
 
@@ -23,7 +23,7 @@
 
 @if (Model.CanSupervisorEditTopic)
 {
-    <div class="card mb-4">
+    <div class="section-card mb-4">
         <div class="card-header">Тема роботи</div>
         <div class="card-body">
             <p class="text-muted">Нова версія одразу вважається погодженою керівником і йде на затвердження завідувачу кафедри.</p>
@@ -44,7 +44,7 @@
 
 @if (Model.DefenceDateRequest is { CanRequest: true } dateRequest)
 {
-    <div class="card mt-4 mb-4">
+    <div class="section-card mt-4 mb-4">
         <div class="card-header">Побажання щодо дати захисту</div>
         <div class="card-body">
             @if (dateRequest.CanRequest)

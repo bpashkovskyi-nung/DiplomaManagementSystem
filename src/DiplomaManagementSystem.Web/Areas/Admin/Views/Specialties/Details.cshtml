@@ -3,7 +3,9 @@
     ViewData["Title"] = AdminPageTitles.Specialties;
 }
 
-<h1 class="mb-1">@Model.Code — @Model.Name</h1>
+<header class="page-heading">
+    <h1>@Model.Code — @Model.Name</h1>
+</header>
 <p class="text-muted mb-4">@(Model.IsActive ? "Активна" : "Неактивна")</p>
 
 <partial name="_TempDataAlerts"/>
@@ -24,7 +26,7 @@
     <dd class="col-sm-9">@Model.CreatedAt.ToLocalTime().ToString("g")</dd>
 </dl>
 
-<div class="admin-page-actions">
+<div class="page-actions">
     <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id">Редагувати</a>
     @if (Model.CanDelete)
     {

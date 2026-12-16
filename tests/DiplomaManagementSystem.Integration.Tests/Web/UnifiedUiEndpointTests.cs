@@ -34,7 +34,16 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             EmployeePageTitles.ConfirmStudentRequestNav,
             EmployeePageTitles.ApproveTopicNav,
             EmployeePageTitles.SubmitSupervisorFeedbackNav);
-        Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebar(
+            html,
+            "/Employee/Supervisor/Students",
+            "/Employee/Supervisor/Students",
+            "/Employee/Supervisor/PendingStudents",
+            "/Employee/Supervisor/TopicReviews",
+            "/Employee/Supervisor/Checkpoints",
+            "/Employee/Supervisor/Progress");
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebarExcludesRoles(
+            html, "Reviewer", "DepartmentHead", "AntiPlagiarism", "FormattingReview");
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
         Assert.Contains("class=\"table data-table align-middle\"", html, StringComparison.Ordinal);
         Assert.Contains("<th scope=\"col\">", html, StringComparison.Ordinal);
@@ -91,7 +100,13 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             html,
             EmployeePageTitles.MyStudentsNav);
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
-        Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebar(
+            html,
+            "/Employee/Reviewer/Assignments",
+            "/Employee/Reviewer/Students",
+            "/Employee/Reviewer/Assignments");
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebarExcludesRoles(
+            html, "Supervisor", "DepartmentHead", "AntiPlagiarism", "FormattingReview");
     }
 
     [Fact]
@@ -115,7 +130,12 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         UnifiedUiHtmlAssertions.AssertCheckpointQueueTable(html);
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.AntiPlagiarismRole);
-        Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebar(
+            html,
+            "/Employee/AntiPlagiarism/Pending",
+            "/Employee/AntiPlagiarism/Pending");
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebarExcludesRoles(
+            html, "Supervisor", "Reviewer", "DepartmentHead", "FormattingReview");
         Assert.DoesNotContain(EmployeePageTitles.ConfirmStudentRequestNav, html, StringComparison.Ordinal);
     }
 

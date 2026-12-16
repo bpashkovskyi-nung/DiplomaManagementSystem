@@ -8,72 +8,74 @@
 
 @if (Model.AdmissionSteps.Any())
 {
-    <div class="card mb-4">
+    <div class="card section-card mb-4">
         <div class="card-header">Кроки допуску</div>
         <div class="card-body py-2 px-3">
-            <table class="table table-sm mb-0">
-                <thead>
-                <tr>
-                    <th>Крок</th>
-                    <th>Статус</th>
-                    <th>Результат</th>
-                    <th>Спроб</th>
-                    <th>Зафіксовано</th>
-                </tr>
-                </thead>
-                <tbody>
-                @foreach (var step in Model.AdmissionSteps)
-                {
+            <div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+                <table class="table table-sm mb-0 data-table">
+                    <thead>
                     <tr>
-                        <td>@step.StepDisplay</td>
-                        <td>
-                            @if (step.IsPassing)
-                            {
-                                <span class="text-success">✓</span>
-                            }
-                            else if (step.AttemptCount > 0)
-                            {
-                                <span class="text-danger">✗</span>
-                            }
-                            else
-                            {
-                                <span class="text-muted">—</span>
-                            }
-                            @if (step.IsSecretaryOverride)
-                            {
-                                <span class="badge bg-warning text-dark ms-1">@WorkflowUkrainianLabels.SecretaryOverrideBadge</span>
-                            }
-                        </td>
-                        <td>
-                            @(step.OutcomeDisplay ?? "—")
-                            @if (!string.IsNullOrWhiteSpace(step.Comment))
-                            {
-                                <div class="text-muted small">@step.Comment</div>
-                            }
-                        </td>
-                        <td>@step.AttemptCount</td>
-                        <td>
-                            @if (step.RecordedAt.HasValue)
-                            {
-                                <span>@step.RecordedByName</span>
-                                <div class="text-muted small">@step.RecordedAt.Value.ToLocalTime().ToString("g")</div>
-                            }
-                            else
-                            {
-                                <span>—</span>
-                            }
-                        </td>
+                        <th>Крок</th>
+                        <th>Статус</th>
+                        <th>Результат</th>
+                        <th>Спроб</th>
+                        <th>Зафіксовано</th>
                     </tr>
-                }
-                </tbody>
-            </table>
+                    </thead>
+                    <tbody>
+                    @foreach (var step in Model.AdmissionSteps)
+                    {
+                        <tr>
+                            <td>@step.StepDisplay</td>
+                            <td>
+                                @if (step.IsPassing)
+                                {
+                                    <span class="text-success">✓</span>
+                                }
+                                else if (step.AttemptCount > 0)
+                                {
+                                    <span class="text-danger">✗</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted">—</span>
+                                }
+                                @if (step.IsSecretaryOverride)
+                                {
+                                    <span class="badge bg-warning text-dark ms-1">@WorkflowUkrainianLabels.SecretaryOverrideBadge</span>
+                                }
+                            </td>
+                            <td>
+                                @(step.OutcomeDisplay ?? "—")
+                                @if (!string.IsNullOrWhiteSpace(step.Comment))
+                                {
+                                    <div class="text-muted small">@step.Comment</div>
+                                }
+                            </td>
+                            <td>@step.AttemptCount</td>
+                            <td>
+                                @if (step.RecordedAt.HasValue)
+                                {
+                                    <span>@step.RecordedByName</span>
+                                    <div class="text-muted small">@step.RecordedAt.Value.ToLocalTime().ToString("g")</div>
+                                }
+                                else
+                                {
+                                    <span>—</span>
+                                }
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
         </div>
     </div>
 }
 
 @if (Model.AttemptHistory.Any())
 {
-    <div class="card mb-4">
+    <div class="card section-card mb-4">
         <div class="card-header">Історія спроб</div>
         <div class="list-group list-group-flush">
             @foreach (var attempt in Model.AttemptHistory)

@@ -3,44 +3,48 @@
     ViewData["Title"] = AdminPageTitles.Specialties;
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+</header>
 
 <partial name="_TempDataAlerts"/>
 <partial name="_AdminNavLinks" model="AdminNavigation.HomeBack()"/>
 
-<div class="admin-page-actions">
+<div class="page-actions">
     <a class="btn btn-primary" asp-action="Create">Нова спеціальність</a>
 </div>
 
 @if (Model.Items.Count == 0)
 {
-    <p class="text-muted">Спеціальностей ще немає.</p>
+    <p class="empty-state">Спеціальностей ще немає.</p>
 }
 else
 {
-    <table class="table table-striped align-middle">
-        <thead>
-        <tr>
-            <th>Код</th>
-            <th>Назва</th>
-            <th>Статус</th>
-            <th>Груп</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (SpecialtyListItemViewModel item in Model.Items)
-        {
+    <div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+        <table class="table table-striped align-middle data-table">
+            <thead>
             <tr>
-                <td>@item.Code</td>
-                <td>
-                    <a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">
-                        @item.Name
-                    </a>
-                </td>
-                <td>@(item.IsActive ? "Активна" : "Неактивна")</td>
-                <td>@item.StudyGroupCount</td>
+                <th>Код</th>
+                <th>Назва</th>
+                <th>Статус</th>
+                <th>Груп</th>
             </tr>
-        }
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+            @foreach (SpecialtyListItemViewModel item in Model.Items)
+            {
+                <tr>
+                    <td>@item.Code</td>
+                    <td>
+                        <a asp-action="Details" asp-route-id="@item.Id" class="fw-semibold text-decoration-none">
+                            @item.Name
+                        </a>
+                    </td>
+                    <td>@(item.IsActive ? "Активна" : "Неактивна")</td>
+                    <td>@item.StudyGroupCount</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
 }

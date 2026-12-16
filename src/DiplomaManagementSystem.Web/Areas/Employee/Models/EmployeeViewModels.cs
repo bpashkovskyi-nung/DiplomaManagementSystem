@@ -72,45 +72,6 @@ public sealed class EmployeeHomeItemViewModel
     public bool IsStudentList { get; set; }
 }
 
-public sealed class EmployeeRoleNavViewModel
-{
-    public EmployeeRoleArea ActiveRole { get; set; }
-
-    public IReadOnlyList<EmployeeRoleSwitcherItemViewModel> AvailableRoles { get; set; } = [];
-
-    public IReadOnlyList<EmployeeRoleSubmenuItemViewModel> Submenu { get; set; } = [];
-}
-
-public sealed class EmployeeRoleSwitcherItemViewModel
-{
-    public EmployeeRoleArea Area { get; set; }
-
-    public string Display { get; set; } = string.Empty;
-
-    public string Controller { get; set; } = string.Empty;
-
-    public string Action { get; set; } = string.Empty;
-
-    public int PendingTotal { get; set; }
-
-    public bool IsActive { get; set; }
-}
-
-public sealed class EmployeeRoleSubmenuItemViewModel
-{
-    public string Text { get; set; } = string.Empty;
-
-    public string Controller { get; set; } = string.Empty;
-
-    public string Action { get; set; } = string.Empty;
-
-    public bool IsActive { get; set; }
-
-    public int PendingCount { get; set; }
-
-    public bool CountsStudents { get; set; }
-}
-
 public sealed class DepartmentProgressReportPageViewModel
 {
     public Guid? SelectedSessionId { get; set; }

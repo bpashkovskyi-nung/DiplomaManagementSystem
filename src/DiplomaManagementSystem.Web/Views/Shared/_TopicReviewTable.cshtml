@@ -4,59 +4,61 @@
     int columnCount = Model.ShowSupervisorColumn ? 6 : 5;
 }
 
-<table class="table table-striped align-middle">
-    <thead>
-    <tr>
-        <th>Студент</th>
-        @if (Model.ShowSupervisorColumn)
-        {
-            <th>Керівник</th>
-        }
-        <th>Тема</th>
-        <th>Версія</th>
-        <th>Подано</th>
-        <th></th>
-    </tr>
-    </thead>
-    <tbody>
-    @if (!Model.Items.Any())
-    {
+<div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+    <table class="table table-striped align-middle data-table">
+        <thead>
         <tr>
-            <td colspan="@columnCount" class="text-muted">@Model.EmptyMessage</td>
-        </tr>
-    }
-    @foreach (TopicReviewItemViewModel item in Model.Items)
-    {
-        string approveModalId = $"approve-topic-{item.VersionId:N}";
-        string rejectModalId = $"reject-topic-{item.VersionId:N}";
-
-        <tr>
-            <td>@item.StudentFullName</td>
+            <th>Студент</th>
             @if (Model.ShowSupervisorColumn)
             {
-                <td>@(item.SupervisorFullName ?? "—")</td>
+                <th>Керівник</th>
             }
-            <td>@item.Title</td>
-            <td>v@(item.VersionNumber)</td>
-            <td>@item.SubmittedAt.ToLocalTime().ToString("g")</td>
-            <td class="text-end text-nowrap">
-                <button type="button"
-                        class="btn btn-sm btn-success"
-                        data-bs-toggle="modal"
-                        data-bs-target="#@approveModalId">
-                    @Model.ApproveButtonText
-                </button>
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger"
-                        data-bs-toggle="modal"
-                        data-bs-target="#@rejectModalId">
-                    Відхилити
-                </button>
-            </td>
+            <th>Тема</th>
+            <th>Версія</th>
+            <th>Подано</th>
+            <th></th>
         </tr>
-    }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+        @if (!Model.Items.Any())
+        {
+            <tr>
+                <td colspan="@columnCount" class="text-muted">@Model.EmptyMessage</td>
+            </tr>
+        }
+        @foreach (TopicReviewItemViewModel item in Model.Items)
+        {
+            string approveModalId = $"approve-topic-{item.VersionId:N}";
+            string rejectModalId = $"reject-topic-{item.VersionId:N}";
+
+            <tr>
+                <td>@item.StudentFullName</td>
+                @if (Model.ShowSupervisorColumn)
+                {
+                    <td>@(item.SupervisorFullName ?? "—")</td>
+                }
+                <td>@item.Title</td>
+                <td>v@(item.VersionNumber)</td>
+                <td>@item.SubmittedAt.ToLocalTime().ToString("g")</td>
+                <td class="text-end text-nowrap">
+                    <button type="button"
+                            class="btn btn-sm btn-success"
+                            data-bs-toggle="modal"
+                            data-bs-target="#@approveModalId">
+                        @Model.ApproveButtonText
+                    </button>
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#@rejectModalId">
+                        Відхилити
+                    </button>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 @foreach (var item in Model.Items)
 {

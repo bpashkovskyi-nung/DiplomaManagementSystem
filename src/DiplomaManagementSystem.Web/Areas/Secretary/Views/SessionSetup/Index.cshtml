@@ -3,18 +3,20 @@
     ViewData["Title"] = SecretaryPageTitles.SessionSetup;
 }
 
-<h1 class="mb-1">@ViewData["Title"]</h1>
+<header class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+</header>
 <p class="text-muted mb-4">@Model.SessionLabel</p>
 
 <partial name="_TempDataAlerts"/>
 
-<div class="card mb-4">
+<div class="card section-card mb-4">
     <div class="card-header">Етапи прогресу</div>
     <div class="card-body">
         <form asp-action="SaveMilestones" method="post">
             @Html.AntiForgeryToken()
-            <div class="table-responsive">
-                <table class="table align-middle">
+            <div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+                <table class="table align-middle data-table">
                     <thead>
                     <tr>
                         <th>Етап</th>
@@ -47,7 +49,7 @@
     </div>
 </div>
 
-<div class="card mb-4">
+<div class="card section-card mb-4">
     <div class="card-header">Доступні дати захисту</div>
     <div class="card-body">
         <form asp-action="SaveDefenceDates" method="post">

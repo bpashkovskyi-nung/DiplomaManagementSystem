@@ -3,11 +3,9 @@
     ViewData["Title"] = EmployeePageTitles.DepartmentHeadStudents;
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading"><h1>@ViewData["Title"]</h1></header>
 
 <partial name="_TempDataAlerts"/>
-
-@await Component.InvokeAsync("EmployeeRoleNav", new { activeRole = EmployeeRoleArea.DepartmentHead })
 
 @if (Model.Sessions.Count > 0)
 {
@@ -19,6 +17,7 @@
                     onchange="this.form.submit()"
                     aria-label="Сесія захисту">
             </select>
+            <noscript><button type="submit" class="btn btn-outline-primary mt-2">Обрати сесію</button></noscript>
         </div>
     </form>
 }
@@ -33,27 +32,29 @@ else if (Model.Items.Count == 0)
 }
 else
 {
-    <table class="table table-striped align-middle">
-        <thead>
-        <tr>
-            <th>Студент</th>
-            <th>Група</th>
-            <th>Керівник</th>
-            <th>Тема</th>
-            <th>Статус</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (DepartmentHeadStudentItemViewModel item in Model.Items)
-        {
-            <tr>
-                <td><a asp-controller="Diplomas" asp-action="Details" asp-route-id="@item.DiplomaId">@item.StudentFullName</a></td>
-                <td>@item.StudyGroupName</td>
-                <td>@(item.SupervisorFullName ?? "—")</td>
-                <td>@(item.TopicTitle ?? "—")</td>
-                <td>@item.StatusDisplay</td>
-            </tr>
-        }
-        </tbody>
-    </table>
+    <div class="table-responsive">
+        <table class="table data-table table-striped align-middle">
+                <thead>
+                <tr>
+                    <th>Студент</th>
+                    <th>Група</th>
+                    <th>Керівник</th>
+                    <th>Тема</th>
+                    <th>Статус</th>
+                </tr>
+                </thead>
+                <tbody>
+                @foreach (DepartmentHeadStudentItemViewModel item in Model.Items)
+                {
+                    <tr>
+                        <td><a asp-controller="Diplomas" asp-action="Details" asp-route-id="@item.DiplomaId">@item.StudentFullName</a></td>
+                        <td>@item.StudyGroupName</td>
+                        <td>@(item.SupervisorFullName ?? "—")</td>
+                        <td>@(item.TopicTitle ?? "—")</td>
+                        <td>@item.StatusDisplay</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+    </div>
 }
