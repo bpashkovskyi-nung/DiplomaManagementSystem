@@ -39,17 +39,4 @@ public sealed class AppNavigationTests
 
         Assert.Equal(expected, AppNavigation.IsCurrent(context, targetArea, targetController, targetAction));
     }
-
-    [Theory]
-    [InlineData("Admin", "Адміністрування кафедри")]
-    [InlineData("Employee", "Кабінет викладача")]
-    [InlineData("Secretary", "Кабінет секретаря")]
-    [InlineData("Student", "Кабінет студента")]
-    [InlineData("SuperAdmin", "Управління системою")]
-    [InlineData(null, null)]
-    [InlineData("Account", null)]
-    public void AreaLabel_KnownAndUnknownAreas_ReturnsContextLabel(string? area, string? expected)
-    {
-        Assert.Equal(expected, AppNavigation.AreaLabel(area));
-    }
 }

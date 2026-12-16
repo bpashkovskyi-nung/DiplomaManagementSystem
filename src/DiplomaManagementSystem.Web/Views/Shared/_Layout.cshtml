@@ -1,14 +1,6 @@
-@using DiplomaManagementSystem.Web.Navigation
 @{
     bool authenticated = User.Identity?.IsAuthenticated == true;
     string? area = ViewContext.RouteData.Values["area"]?.ToString();
-    string? areaLabel = AppNavigation.AreaLabel(area);
-    string? landingController = area switch
-    {
-        "Student" => "Diploma",
-        "Secretary" => "Diplomas",
-        _ => "Home",
-    };
 }
 <!DOCTYPE html>
 <html lang="uk">
@@ -73,17 +65,6 @@
         </aside>
     }
     <div class="app-content">
-        @if (areaLabel is not null)
-        {
-            <nav class="app-breadcrumbs" aria-label="Контекст сторінки">
-                <a asp-area="@area" asp-controller="@landingController" asp-action="Index">@areaLabel</a>
-                @if (ViewData["Title"] is string title && title != areaLabel)
-                {
-                    <span aria-hidden="true">/</span>
-                    <span aria-current="page">@title</span>
-                }
-            </nav>
-        }
         @await Component.InvokeAsync("AdminPreview", new { part = "banner" })
         @if (area == "Secretary")
         {

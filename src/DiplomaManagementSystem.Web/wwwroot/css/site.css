@@ -575,15 +575,6 @@ a { color: var(--app-accent); }
   background: var(--app-accent-soft);
 }
 .app-nav__link.is-current { font-weight: 700; }
-.app-breadcrumbs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .5rem;
-  color: var(--app-muted);
-  font-size: .875rem;
-  margin-bottom: 1.4rem;
-}
-.app-breadcrumbs [aria-current] { color: var(--app-ink); font-weight: 600; }
 .app-footer {
   display: flex;
   justify-content: space-between;

@@ -38,14 +38,4 @@ public static class AppNavigation
         bool nestedAction = sameController && (action == "Index" || values["action"]?.ToString() == "Details");
         return nestedAction || homeSection ? "location" : null;
     }
-
-    public static string? AreaLabel(string? area) => area switch
-    {
-        "Admin" => "Адміністрування кафедри",
-        "SuperAdmin" => "Управління системою",
-        "Employee" => "Кабінет викладача",
-        "Secretary" => "Кабінет секретаря",
-        "Student" => "Кабінет студента",
-        _ => null,
-    };
 }
