@@ -52,5 +52,12 @@ public sealed class WorkspaceNavigationEndpointTests(PostgreSqlFixture fixture)
         Assert.Contains("for=\"diplomaSearch\"", html, StringComparison.Ordinal);
         Assert.Contains("Скинути", html, StringComparison.Ordinal);
         Assert.Contains("aria-current=\"page\"", html, StringComparison.Ordinal);
+        System.Text.RegularExpressions.Match sidebarMatch = System.Text.RegularExpressions.Regex.Match(
+            html, @"<aside\b[^>]*\bid=""app-navigation""[^>]*>[\s\S]*?</aside>");
+        Assert.True(sidebarMatch.Success);
+        string sidebar = sidebarMatch.Value;
+        Assert.Contains("aria-label=\"Основна навігація\"", sidebar, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@">\s*Навігація\s*</", sidebar);
+        Assert.Contains("<li", sidebar, StringComparison.Ordinal);
     }
 }
