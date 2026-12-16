@@ -1,29 +1,20 @@
 using System.Collections.Concurrent;
-using System.Xml.Linq;
 
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Application.Storage.Contracts;
-using DiplomaManagementSystem.Web;
 
 using Microsoft.AspNetCore.Authentication;
-using Microsoft.AspNetCore.DataProtection.KeyManagement;
-using Microsoft.AspNetCore.DataProtection.Repositories;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Hosting;
 
 namespace DiplomaManagementSystem.Integration.Tests.Web;
 
-public sealed class DiplomaManagementSystemWebApplicationFactory(
-    string connectionString,
-    bool skipDatabaseStartup = false,
-    bool enableCookieTestEndpoints = false,
-    bool skipApplicationStartup = false)
+public sealed class DiplomaManagementSystemWebApplicationFactory(string connectionString)
     : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -57,36 +48,6 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(
         {
             services.AddIntegrationTestEmailSender();
 
-            if (enableCookieTestEndpoints)
-            {
-                services.AddSingleton<IStartupFilter, CookieTestStartupFilter>();
-            }
-
-            if (skipDatabaseStartup)
-            {
-                services.RemoveAll<IDataProtectionInitializer>();
-                services.AddSingleton<IDataProtectionInitializer, TestDataProtectionInitializer>();
-                services.PostConfigure<KeyManagementOptions>(options =>
-                    options.XmlRepository = new TestKeyRepository());
-            }
-
-            if (skipDatabaseStartup || skipApplicationStartup)
-            {
-                ServiceDescriptor[] seeders = services.Where(descriptor =>
-                    descriptor.ServiceType == typeof(IHostedService) &&
-                    descriptor.ImplementationType?.Name is "BootstrapAdminSeeder" or "DefaultOrganizationMigrator")
-                    .ToArray();
-                if (seeders.Length != 2)
-                {
-                    throw new InvalidOperationException("Database startup services were not isolated.");
-                }
-
-                foreach (ServiceDescriptor seeder in seeders)
-                {
-                    services.Remove(seeder);
-                }
-            }
-
             services.RemoveAll<IFileStorageService>();
             services.AddSingleton<IFileStorageService, TestLocalFileStorageService>();
 
@@ -100,33 +61,6 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(
                     IntegrationTestAuthHandler.SchemeName,
                     _ => { });
         });
-    }
-
-}
-
-internal sealed class TestDataProtectionInitializer : IDataProtectionInitializer
-{
-    public void Initialize() { }
-}
-
-internal sealed class TestKeyRepository : IXmlRepository
-{
-    private readonly List<XElement> elements = [];
-
-    public IReadOnlyCollection<XElement> GetAllElements()
-    {
-        lock (elements)
-        {
-            return elements.Select(element => new XElement(element)).ToArray();
-        }
-    }
-
-    public void StoreElement(XElement element, string friendlyName)
-    {
-        lock (elements)
-        {
-            elements.Add(new XElement(element));
-        }
     }
 }
 

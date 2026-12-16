@@ -51,7 +51,6 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IAuditActorAccessor, HttpContextAuditActorAccessor>();
 builder.Services.AddDistributedMemoryCache();
-builder.Services.AddPersistentDataProtection(builder.Configuration, builder.Environment);
 builder.Services.AddSession(options =>
 {
     options.Cookie.HttpOnly = true;
@@ -82,7 +81,6 @@ builder.Services.AddHealthChecks()
     .AddDbContextCheck<ApplicationDbContext>();
 
 WebApplication app = builder.Build();
-DataProtectionConfiguration.VerifyProtection(app.Services);
 
 AppLocalizationOptions localizationOptions = app.Services
     .GetRequiredService<IOptions<AppLocalizationOptions>>()
