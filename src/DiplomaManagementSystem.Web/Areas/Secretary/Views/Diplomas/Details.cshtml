@@ -14,6 +14,7 @@
 
 <div class="row g-4 align-items-start">
     <div class="@(hasActions ? "col-lg-8" : "col-12")">
+        <partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
         <partial name="~/Views/Shared/_DiplomaWorkProgress.cshtml"
                  model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
     </div>

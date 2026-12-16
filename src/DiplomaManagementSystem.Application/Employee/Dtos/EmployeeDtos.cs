@@ -1,4 +1,5 @@
 
+using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Application.Student;
 using DiplomaManagementSystem.Domain.Enums;
@@ -15,7 +16,14 @@ public sealed record DepartmentDiplomaTimelineDto(
     string StudyGroupName,
     string SessionLabel,
     IReadOnlyList<StudentTimelineEventDto> Timeline,
-    StudentWorkflowProgressDto WorkflowProgress);
+    StudentWorkflowProgressDto WorkflowProgress)
+{
+    public DiplomaDocumentsBundleDto? Documents { get; init; }
+
+    public bool CanUploadSupervisorFeedback { get; init; }
+
+    public bool CanUploadExternalReview { get; init; }
+}
 
 public sealed record EmployeeRoleCardDto(
     string RoleKey,

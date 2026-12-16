@@ -189,6 +189,17 @@ internal sealed class TestLocalFileStorageService(IWebHostEnvironment hostEnviro
             content.Length);
     }
 
+    public Task DeleteFileAsync(string fileId, CancellationToken cancellationToken = default)
+    {
+        string path = DecodePath(fileId);
+        if (File.Exists(path))
+        {
+            File.Delete(path);
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default)
     {
         string path = DecodePath(fileId);

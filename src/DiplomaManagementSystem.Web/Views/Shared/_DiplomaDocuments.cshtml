@@ -36,7 +36,7 @@
                 }
                 else
                 {
-                    <span class="text-muted">—</span>
+                    <span class="text-muted">Файл не додано</span>
                 }
             </dd>
             <dt class="col-sm-4">@UkrainianDisplay.FormatAdmissionStep(AdmissionStep.FormattingReview)</dt>
@@ -51,7 +51,7 @@
                 }
                 else
                 {
-                    <span class="text-muted">—</span>
+                    <span class="text-muted">Файл не додано</span>
                 }
             </dd>
             <dt class="col-sm-4">@UkrainianDisplay.FormatAdmissionStep(AdmissionStep.ExternalReview)</dt>
@@ -62,9 +62,15 @@
                 }
                 else
                 {
-                    <span class="text-muted">—</span>
+                    <span class="text-muted">Файл не додано</span>
                 }
             </dd>
         </dl>
+        @if (Model.LatestSupervisorFeedback is null || Model.LatestExternalReview is null)
+        {
+            <div class="alert alert-info mt-3 mb-0">
+                Для допуску потрібні файл відгуку керівника та файл рецензії.
+            </div>
+        }
     </div>
 </div>

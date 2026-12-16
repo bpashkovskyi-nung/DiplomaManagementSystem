@@ -144,6 +144,16 @@ internal sealed class DiplomaDetailsAssembler(
                                                   WorkflowAudience.Secretary,
                                                   new DiplomaWorkflowOptions(context.EmployeePool.Count > 0)).Secretary!;
 
+        if (actions.CanAdmit
+            && (context.Documents.LatestSupervisorFeedback is null || context.Documents.LatestExternalReview is null))
+        {
+            actions = actions with
+            {
+                CanAdmit = false,
+                AdmitBlockedReason = "Для допуску потрібні файл відгуку керівника та файл рецензії.",
+            };
+        }
+
         DiplomaTopicVersion? approvedTopic = diploma.TopicVersions
             .Where(version => version.Status == TopicVersionStatus.Approved)
             .OrderByDescending(version => version.VersionNumber)

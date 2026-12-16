@@ -50,6 +50,13 @@ internal sealed class LocalFileStorageService(
             content.Length);
     }
 
+    public Task DeleteFileAsync(string fileId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        File.Delete(DecodePath(fileId));
+        return Task.CompletedTask;
+    }
+
     public Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default)
     {
         string path = DecodePath(fileId);

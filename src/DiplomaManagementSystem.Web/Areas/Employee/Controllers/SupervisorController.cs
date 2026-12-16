@@ -298,6 +298,7 @@ public sealed class SupervisorController(
             Items = items.Select(EmployeeViewModelMapper.MapPendingCheckpoint).ToList(),
             FormAction = "CompleteCheckpoint",
             RoleArea = EmployeeRoleArea.Supervisor,
+            RequiresDocumentFile = false,
         };
 
         return View(model);
@@ -305,12 +306,15 @@ public sealed class SupervisorController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> CompleteCheckpoint(CompleteCheckpointViewModel model, CancellationToken cancellationToken) =>
-        CompleteCheckpointWithDocumentAsync(
+    public Task<IActionResult> CompleteCheckpoint(CompleteCheckpointViewModel model, CancellationToken cancellationToken)
+    {
+        model.RequiresDocumentFile = false;
+        return CompleteCheckpointWithDocumentAsync(
             model,
             completeCheckpointValidator,
             (userId, dto, document, ct) => admissionReviewService.CompleteSupervisorFeedbackAsync(userId, dto, document, ct),
             "Відгук надіслано.",
             nameof(Checkpoints),
             cancellationToken);
+    }
 }

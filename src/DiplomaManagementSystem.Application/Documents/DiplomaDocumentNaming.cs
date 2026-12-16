@@ -39,8 +39,8 @@ public static class DiplomaDocumentNaming
 
     public static bool RequiresFile(DiplomaDocumentKind kind) => kind switch
     {
-        DiplomaDocumentKind.SupervisorFeedback => true,
-        DiplomaDocumentKind.ExternalReview => true,
+        DiplomaDocumentKind.SupervisorFeedback => false,
+        DiplomaDocumentKind.ExternalReview => false,
         DiplomaDocumentKind.AntiPlagiarismReport => true,
         DiplomaDocumentKind.StudentWork => true,
         _ => false,
@@ -48,8 +48,8 @@ public static class DiplomaDocumentNaming
 
     public static bool RequiresFile(AdmissionStep step) => step switch
     {
-        AdmissionStep.SupervisorFeedback => true,
-        AdmissionStep.ExternalReview => true,
+        AdmissionStep.SupervisorFeedback => false,
+        AdmissionStep.ExternalReview => false,
         AdmissionStep.AntiPlagiarismClearance => true,
         _ => false,
     };

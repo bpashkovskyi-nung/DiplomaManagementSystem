@@ -11,18 +11,13 @@ internal static class CheckpointCompletionHelper
         out UploadFileContent? content,
         out string? errorMessage)
     {
-        if (!RequiresDocumentUpload(model))
-        {
-            content = null;
-            errorMessage = null;
-            return true;
-        }
-
         if (model.Document is null || model.Document.Length == 0)
         {
             content = null;
-            errorMessage = "Обов'язково додайте файл (PDF, DOCX або ODT).";
-            return false;
+            errorMessage = RequiresDocumentUpload(model)
+                ? "Обов'язково додайте файл (PDF, DOCX або ODT)."
+                : null;
+            return errorMessage is null;
         }
 
         content = UploadFileMapper.ToUploadContent(model.Document);

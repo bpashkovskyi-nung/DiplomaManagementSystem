@@ -56,14 +56,14 @@
                               rows="3"
                               maxlength="1000"
                               placeholder="Коментар до рішення"></textarea>
-                    @if (Model.RequiresDocumentFile)
+                    @if (Model.RequiresDocumentFile || Model.AllowsOptionalDocument)
                     {
-                        <label class="form-label mt-3" for="@($"{modalId}-document")">Файл</label>
-                        <input class="form-control"
-                               id="@($"{modalId}-document")"
-                               type="file"
-                               name="Document"
-                               accept=".pdf,.docx,.odt,application/pdf"/>
+                        <label class="form-label mt-3" for="@($"{modalId}-document")">Файл (обов’язковий для антиплагіату при погодженні)</label>
+                            <input class="form-control"
+                                   id="@($"{modalId}-document")"
+                                   type="file"
+                                   name="Document"
+                                   accept=".pdf,.docx,.odt,application/pdf"/>
                     }
                 </div>
                 <div class="modal-footer">

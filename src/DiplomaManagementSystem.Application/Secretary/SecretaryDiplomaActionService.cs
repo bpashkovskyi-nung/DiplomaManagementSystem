@@ -2,6 +2,7 @@ using DiplomaManagementSystem.Application.Audit.Contracts;
 using DiplomaManagementSystem.Application.Authorization;
 using DiplomaManagementSystem.Application.Authorization.Contracts;
 using DiplomaManagementSystem.Application.Common.Contracts;
+using DiplomaManagementSystem.Application.Documents;
 using DiplomaManagementSystem.Application.Employee;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Notifications;
@@ -108,6 +109,8 @@ internal sealed class SecretaryDiplomaActionService(
         AdmitDiplomaDto request,
         CancellationToken cancellationToken = default)
     {
+        await using IApplicationDbTransaction transaction = await dbContext.BeginTransactionAsync(cancellationToken);
+        await DiplomaDocumentLock.AcquireAsync(dbContext, request.DiplomaId, cancellationToken);
         Diploma diploma = await GetWritableDiplomaAsync(sessionId, request.DiplomaId, cancellationToken);
         await diplomaAuthorizationService.EnsureCanPerformAsync(
             actorId,
@@ -115,6 +118,17 @@ internal sealed class SecretaryDiplomaActionService(
             DiplomaAction.AdmitDiploma,
             sessionId,
             cancellationToken);
+
+        bool hasSupervisorFeedback = await dbContext.DiplomaDocuments.AnyAsync(
+            document => document.DiplomaId == diploma.Id && document.Kind == DiplomaDocumentKind.SupervisorFeedback,
+            cancellationToken);
+        bool hasExternalReview = await dbContext.DiplomaDocuments.AnyAsync(
+            document => document.DiplomaId == diploma.Id && document.Kind == DiplomaDocumentKind.ExternalReview,
+            cancellationToken);
+        if (!hasSupervisorFeedback || !hasExternalReview)
+        {
+            throw new DomainException("Для допуску потрібні файл відгуку керівника та файл рецензії.");
+        }
 
         DiplomaAdmissionStatus oldStatus = diploma.AdmissionStatus;
 
@@ -136,6 +150,8 @@ internal sealed class SecretaryDiplomaActionService(
 
         await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        await transaction.CommitAsync(cancellationToken);
 
         await notificationPublisher.PublishAsync(
             new DiplomaStatusNotification(

@@ -22,6 +22,13 @@ public interface IDiplomaDocumentService
         UploadFileContent file,
         CancellationToken cancellationToken = default);
 
+    Task<DiplomaDocumentDto> UploadReviewDocumentAsync(
+        Guid actorId,
+        Guid diplomaId,
+        AdmissionStep step,
+        UploadFileContent file,
+        CancellationToken cancellationToken = default);
+
     Task<bool> HasStudentWorkAsync(Guid diplomaId, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyDictionary<Guid, DiplomaDocumentDto>> GetLatestStudentWorkByDiplomaIdsAsync(

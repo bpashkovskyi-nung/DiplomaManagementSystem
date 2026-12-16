@@ -1,6 +1,7 @@
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
 using DiplomaManagementSystem.Integration.Tests.Support;
@@ -14,7 +15,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Scenarios;
 public sealed class AdmissionCheckpointEdgeScenarioTests(PostgreSqlFixture fixture)
 {
     [Fact]
-    public async Task SupervisorFeedback_WithoutDocument_ThrowsDomainException()
+    public async Task SupervisorFeedback_WithoutDocument_CompletesCheckpoint()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
@@ -26,14 +27,14 @@ public sealed class AdmissionCheckpointEdgeScenarioTests(PostgreSqlFixture fixtu
         await WorkflowScenarioRunner.RunUpToSupervisorFeedbackStepAsync(services, scenario);
 
         IAdmissionReviewService admissionReviewService = services.GetRequiredService<IAdmissionReviewService>();
-        DomainException exception = await Assert.ThrowsAsync<DomainException>(() =>
-            admissionReviewService.CompleteSupervisorFeedbackAsync(
-                scenario.SupervisorId,
-                new CompleteCheckpointDto(scenario.DiplomaId, CheckpointOutcome.Approved, null),
-                IntegrationTestDocuments.CreateEmptyPdf("feedback.pdf"),
-                CancellationToken.None));
+        await admissionReviewService.CompleteSupervisorFeedbackAsync(
+            scenario.SupervisorId,
+            new CompleteCheckpointDto(scenario.DiplomaId, CheckpointOutcome.Approved, null),
+            null,
+            CancellationToken.None);
 
-        Assert.Contains("порожній", exception.Message, StringComparison.OrdinalIgnoreCase);
+        DiplomaDetailsDto details = await IntegrationScenarioAssertions.GetDiplomaDetailsAsync(services, scenario);
+        Assert.Equal(AdmissionStep.FormattingReview, details.State.CurrentAdmissionStep);
     }
 
     [Fact]

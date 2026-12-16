@@ -208,12 +208,17 @@ internal sealed class AdmissionReviewService(
         DiplomaAction action,
         CancellationToken cancellationToken)
     {
-        if (CheckpointOutcomeRules.RequiresDocument(request.Outcome)
-            && DiplomaDocumentNaming.RequiresFile(step)
+        if (step == AdmissionStep.AntiPlagiarismClearance
+            && CheckpointOutcomeRules.RequiresDocument(request.Outcome)
             && document is null)
         {
             throw new DomainException("Обов'язково додайте файл (PDF, DOCX або ODT).");
         }
+
+        DbContext context = (DbContext)dbContext;
+        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
+            await context.Database.BeginTransactionAsync(cancellationToken);
+        await DiplomaDocumentLock.AcquireAsync(dbContext, request.DiplomaId, cancellationToken);
 
         Diploma diploma = await RequireWritableDiplomaAsync(request.DiplomaId, cancellationToken);
 
@@ -240,9 +245,6 @@ internal sealed class AdmissionReviewService(
             diploma,
             cancellationToken);
 
-        DbContext context = (DbContext)dbContext;
-        await using Microsoft.EntityFrameworkCore.Storage.IDbContextTransaction transaction =
-            await context.Database.BeginTransactionAsync(cancellationToken);
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);

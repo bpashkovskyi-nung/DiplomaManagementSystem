@@ -62,6 +62,7 @@ public sealed class ReviewerController(
             Title = EmployeePageTitles.SubmitExternalReview,
             Items = items.Select(EmployeeViewModelMapper.MapReviewerAssignment).ToList(),
             RoleArea = EmployeeRoleArea.Reviewer,
+            RequiresDocumentFile = false,
         };
 
         return View(model);
@@ -69,12 +70,15 @@ public sealed class ReviewerController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public Task<IActionResult> Complete(CompleteCheckpointViewModel model, CancellationToken cancellationToken) =>
-        CompleteCheckpointWithDocumentAsync(
+    public Task<IActionResult> Complete(CompleteCheckpointViewModel model, CancellationToken cancellationToken)
+    {
+        model.RequiresDocumentFile = false;
+        return CompleteCheckpointWithDocumentAsync(
             model,
             completeCheckpointValidator,
             (userId, dto, document, ct) => admissionReviewService.CompleteExternalReviewAsync(userId, dto, document, ct),
             "Рецензію зафіксовано.",
             nameof(Assignments),
             cancellationToken);
+    }
 }

@@ -26,6 +26,7 @@ else
 
     <div class="row g-4 align-items-start">
         <div class="@(HasStudentActions(Model) ? "col-lg-8" : "col-12")">
+            <partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
             <partial name="_DiplomaWorkProgress"
                      model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
         </div>

@@ -1,4 +1,6 @@
 using DiplomaManagementSystem.Application.Audit.Contracts;
+using DiplomaManagementSystem.Application.Authorization;
+using DiplomaManagementSystem.Application.Authorization.Contracts;
 using DiplomaManagementSystem.Application.Common.Contracts;
 using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
@@ -27,6 +29,7 @@ internal sealed class DiplomaDocumentService(
     IUserDisplayQueries userDisplayQueries,
     IAdmissionStepQueries admissionStepQueries,
     IArchiveGuard archiveGuard,
+    IDiplomaAuthorizationService diplomaAuthorizationService,
     DiplomaLifecycleService diplomaLifecycleService,
     IFileStorageService fileStorageService,
     IOptions<FileStorageOptions> storageOptions,
@@ -169,6 +172,49 @@ internal sealed class DiplomaDocumentService(
         return await MapDocumentAsync(document, cancellationToken);
     }
 
+    public async Task<DiplomaDocumentDto> UploadReviewDocumentAsync(
+        Guid actorId,
+        Guid diplomaId,
+        AdmissionStep step,
+        UploadFileContent file,
+        CancellationToken cancellationToken = default)
+    {
+        await using IApplicationDbTransaction transaction = await dbContext.BeginTransactionAsync(cancellationToken);
+        await DiplomaDocumentLock.AcquireAsync(dbContext, diplomaId, cancellationToken);
+
+        DiplomaAction action = step switch
+        {
+            AdmissionStep.SupervisorFeedback => DiplomaAction.CompleteSupervisorCheckpoint,
+            AdmissionStep.ExternalReview => DiplomaAction.CompleteExternalReview,
+            _ => throw new DomainException("Цей документ не можна завантажити окремо."),
+        };
+
+        await diplomaAuthorizationService.EnsureCanPerformAsync(actorId, diplomaId, action, cancellationToken);
+        Diploma diploma = await diplomaQueries.FindWritableAsync(
+            new DiplomaWritableCriteria(diplomaId),
+            cancellationToken) ?? throw new DomainException("Diploma not found.");
+
+        archiveGuard.EnsureWritable(diploma.DefenceSession);
+        if (diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+        {
+            throw new DomainException("Після допуску змінювати документи заборонено.");
+        }
+
+        List<DiplomaAdmissionStepAttempt> attempts = await admissionStepQueries.ListForDiplomaAsync(
+            diplomaId,
+            cancellationToken);
+        DiplomaAdmissionStepAttempt? attempt = AdmissionStepStatusResolver.GetLastPassingAttempt(step, attempts);
+        ValidateUploadFile(file);
+        file = WithResolvedMimeType(file);
+        DiplomaDocumentKind kind = DiplomaDocumentNaming.ToDocumentKind(step);
+        int version = await diplomaDocumentQueries.GetNextVersionNumberAsync(diplomaId, kind, cancellationToken);
+
+        DiplomaDocumentDto result = await StoreCheckpointDocumentAsync(
+            actorId, diploma, step, attempt?.Id, version, file, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return result;
+    }
+
     public async Task<DiplomaDocumentDto> UploadCheckpointDocumentAsync(
         Guid uploadedById,
         Guid diplomaId,
@@ -177,11 +223,24 @@ internal sealed class DiplomaDocumentService(
         UploadFileContent file,
         CancellationToken cancellationToken = default)
     {
-        if (!DiplomaDocumentNaming.RequiresFile(step))
+        if (step is not (AdmissionStep.SupervisorFeedback or AdmissionStep.ExternalReview or AdmissionStep.AntiPlagiarismClearance))
         {
             throw new DomainException("This admission step does not require a document upload.");
         }
 
+        if (step is AdmissionStep.SupervisorFeedback or AdmissionStep.ExternalReview)
+        {
+            await DiplomaDocumentLock.AcquireAsync(dbContext, diplomaId, cancellationToken);
+        }
+
+        DiplomaAction action = step switch
+        {
+            AdmissionStep.SupervisorFeedback => DiplomaAction.CompleteSupervisorCheckpoint,
+            AdmissionStep.ExternalReview => DiplomaAction.CompleteExternalReview,
+            AdmissionStep.AntiPlagiarismClearance => DiplomaAction.CompleteAntiPlagiarism,
+            _ => throw new DomainException("Цей крок не приймає файл."),
+        };
+        await diplomaAuthorizationService.EnsureCanPerformAsync(uploadedById, diplomaId, action, cancellationToken);
         ValidateUploadFile(file);
         file = WithResolvedMimeType(file);
 
@@ -206,6 +265,28 @@ internal sealed class DiplomaDocumentService(
             throw new DomainException("Admission step attempt does not match the requested step.");
         }
 
+        if (diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+        {
+            throw new DomainException("Після допуску змінювати документи заборонено.");
+        }
+
+        int version = step == AdmissionStep.AntiPlagiarismClearance
+            ? attempt.AttemptNumber
+            : await diplomaDocumentQueries.GetNextVersionNumberAsync(
+                diplomaId, DiplomaDocumentNaming.ToDocumentKind(step), cancellationToken);
+        return await StoreCheckpointDocumentAsync(
+            uploadedById, diploma, step, attempt.Id, version, file, cancellationToken);
+    }
+
+    private async Task<DiplomaDocumentDto> StoreCheckpointDocumentAsync(
+        Guid uploadedById,
+        Diploma diploma,
+        AdmissionStep step,
+        Guid? attemptId,
+        int version,
+        UploadFileContent file,
+        CancellationToken cancellationToken)
+    {
         DiplomaDocumentKind kind = DiplomaDocumentNaming.ToDocumentKind(step);
         string folderId = await EnsureDiplomaFolderAsync(diploma, cancellationToken);
         Dictionary<Guid, string> participantNames = await userDisplayQueries.LoadFullNamesAsync(
@@ -216,7 +297,7 @@ internal sealed class DiplomaDocumentService(
         string fileName = DiplomaDocumentNaming.BuildFileName(
             diploma.DefenceSession.Type,
             kind,
-            attempt.AttemptNumber,
+            version,
             Path.GetExtension(file.FileName),
             studentFullName,
             actorFullName);
@@ -232,29 +313,46 @@ internal sealed class DiplomaDocumentService(
             Id = Guid.NewGuid(),
             DiplomaId = diploma.Id,
             Kind = kind,
-            VersionNumber = attempt.AttemptNumber,
+            VersionNumber = version,
             StorageFileId = stored.FileId,
             FileName = stored.FileName,
             MimeType = stored.MimeType,
             SizeBytes = stored.SizeBytes,
             UploadedById = uploadedById,
             UploadedAt = DateTimeOffset.UtcNow,
-            AdmissionStepAttemptId = attempt.Id,
+            AdmissionStepAttemptId = attemptId,
         };
 
-        dbContext.DiplomaDocuments.Add(document);
-        diploma.UpdatedAt = DateTimeOffset.UtcNow;
-        await auditLogWriter.WriteAsync(
-            new AuditLogEntry(
-                uploadedById,
-                nameof(DiplomaDocument),
-                document.Id,
-                "UploadCheckpointDocument",
-                null,
-                $"DiplomaId={diploma.Id};Kind={document.Kind};Step={step};AttemptId={attempt.Id}",
-                diploma.DefenceSessionId),
-            cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+        try
+        {
+            dbContext.DiplomaDocuments.Add(document);
+            diploma.UpdatedAt = DateTimeOffset.UtcNow;
+            await auditLogWriter.WriteAsync(
+                new AuditLogEntry(
+                    uploadedById,
+                    nameof(DiplomaDocument),
+                    document.Id,
+                    "UploadCheckpointDocument",
+                    null,
+                    $"DiplomaId={diploma.Id};Kind={document.Kind};Step={step};AttemptId={attemptId}",
+                    diploma.DefenceSessionId),
+                cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+
+        }
+        catch
+        {
+            try
+            {
+                await fileStorageService.DeleteFileAsync(stored.FileId, CancellationToken.None);
+            }
+            catch (Exception)
+            {
+                // Preserve the original persistence error if cleanup also fails.
+            }
+
+            throw;
+        }
 
         return await MapDocumentAsync(document, cancellationToken);
     }

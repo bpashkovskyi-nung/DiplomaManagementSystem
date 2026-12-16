@@ -76,8 +76,8 @@ public sealed class DiplomaDocumentNamingTests
 
     [Theory]
     [InlineData(DiplomaDocumentKind.StudentWork, true)]
-    [InlineData(DiplomaDocumentKind.SupervisorFeedback, true)]
-    [InlineData(DiplomaDocumentKind.ExternalReview, true)]
+    [InlineData(DiplomaDocumentKind.SupervisorFeedback, false)]
+    [InlineData(DiplomaDocumentKind.ExternalReview, false)]
     [InlineData(DiplomaDocumentKind.AntiPlagiarismReport, true)]
     public void RequiresFile_ForDocumentKind_ReturnsExpected(DiplomaDocumentKind kind, bool expected)
     {
@@ -107,8 +107,8 @@ public sealed class DiplomaDocumentNamingTests
     }
 
     [Theory]
-    [InlineData(AdmissionStep.SupervisorFeedback, true)]
-    [InlineData(AdmissionStep.ExternalReview, true)]
+    [InlineData(AdmissionStep.SupervisorFeedback, false)]
+    [InlineData(AdmissionStep.ExternalReview, false)]
     [InlineData(AdmissionStep.AntiPlagiarismClearance, true)]
     public void RequiresFile_ForAdmissionStep_ReturnsExpected(AdmissionStep step, bool expected)
     {

@@ -50,6 +50,12 @@ internal sealed class GoogleDriveFileStorageService(
             "Не вдалося зберегти файл у сховищі. Спробуйте ще раз.");
     }
 
+    public async Task DeleteFileAsync(string fileId, CancellationToken cancellationToken = default)
+    {
+        DriveService service = CreateDriveService();
+        await service.Files.Delete(fileId).ExecuteAsync(cancellationToken);
+    }
+
     public Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default)
     {
         return ExecuteAsync(

@@ -12,6 +12,12 @@
 
 @await Component.InvokeAsync("EmployeeRoleNav", new { activeRole = EmployeeRoleArea.Supervisor })
 
+<partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
+
+<p><a asp-area="Employee" asp-controller="Diplomas" asp-action="Details" asp-route-id="@Model.Id">
+    Документи допуску
+</a></p>
+
 <partial name="_DiplomaWorkProgress"
          model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
 

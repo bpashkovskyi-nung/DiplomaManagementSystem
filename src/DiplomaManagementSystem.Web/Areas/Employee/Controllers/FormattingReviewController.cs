@@ -29,6 +29,7 @@ public sealed class FormattingReviewController(
             Title = EmployeePageTitles.FormattingReview,
             Items = items.Select(EmployeeViewModelMapper.MapPendingCheckpoint).ToList(),
             RequiresDocumentFile = false,
+            AllowsOptionalDocument = false,
             RoleArea = EmployeeRoleArea.FormattingReview,
         };
 

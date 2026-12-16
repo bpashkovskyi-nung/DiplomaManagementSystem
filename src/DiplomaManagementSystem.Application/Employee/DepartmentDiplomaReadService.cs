@@ -196,7 +196,16 @@ internal sealed class DepartmentDiplomaReadService(
                 diploma.DefenceSession.Type,
                 diploma.DefenceSession.Semester),
             timeline,
-            workflowProgress);
+            workflowProgress)
+        {
+            Documents = documents,
+            CanUploadSupervisorFeedback = diploma.DefenceSession.Status == DefenceSessionStatus.Active
+                && diploma.AdmissionStatus != DiplomaAdmissionStatus.Admitted
+                && diploma.SupervisorId == employeeId,
+            CanUploadExternalReview = diploma.DefenceSession.Status == DefenceSessionStatus.Active
+                && diploma.AdmissionStatus != DiplomaAdmissionStatus.Admitted
+                && diploma.ReviewerId == employeeId,
+        };
     }
 
     private async Task<bool> CanReadAsync(

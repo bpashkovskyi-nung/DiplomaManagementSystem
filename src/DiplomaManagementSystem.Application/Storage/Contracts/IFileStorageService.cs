@@ -10,6 +10,8 @@ public interface IFileStorageService
         UploadFileContent content,
         CancellationToken cancellationToken = default);
 
+    Task DeleteFileAsync(string fileId, CancellationToken cancellationToken = default);
+
     Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default);
 
     Task<bool> FolderExistsAsync(string folderId, CancellationToken cancellationToken = default);

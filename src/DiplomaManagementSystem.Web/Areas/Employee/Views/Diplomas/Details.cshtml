@@ -1,4 +1,5 @@
 @using DiplomaManagementSystem.Web.Models.Shared
+@using DiplomaManagementSystem.Domain.Enums
 @model DepartmentDiplomaTimelineViewModel
 @{
     ViewData["Title"] = Model.StudentFullName;
@@ -10,6 +11,28 @@
 <partial name="_TempDataAlerts"/>
 
 <p class="mb-3"><a asp-action="Index">← Дипломи кафедри</a></p>
+
+<partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
+
+@foreach (var step in new[] { AdmissionStep.SupervisorFeedback, AdmissionStep.ExternalReview })
+{
+    bool canUpload = step == AdmissionStep.SupervisorFeedback
+        ? Model.CanUploadSupervisorFeedback
+        : Model.CanUploadExternalReview;
+    if (canUpload)
+    {
+        <form asp-area="Employee" asp-controller="Diplomas" asp-action="UploadReviewDocument"
+              method="post" enctype="multipart/form-data" class="card card-body mb-4">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="diplomaId" value="@Model.Id"/>
+            <input type="hidden" name="step" value="@step"/>
+            <label class="form-label" for="document-@step">@UkrainianDisplay.FormatAdmissionStep(step)</label>
+            <input class="form-control mb-2" id="document-@step" type="file" name="document"
+                   accept=".pdf,.docx,.odt" required/>
+            <button class="btn btn-primary align-self-start" type="submit">Додати або оновити файл</button>
+        </form>
+    }
+}
 
 <partial name="_DiplomaWorkProgress"
          model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>

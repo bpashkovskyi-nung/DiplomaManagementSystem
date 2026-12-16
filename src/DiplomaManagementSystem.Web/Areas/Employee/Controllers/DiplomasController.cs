@@ -1,10 +1,14 @@
+using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Domain.Enums;
+using DiplomaManagementSystem.Domain.Exceptions;
 using DiplomaManagementSystem.Web.Areas.Employee.Models;
 using DiplomaManagementSystem.Web.Mapping;
+using DiplomaManagementSystem.Web.Storage;
 
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
@@ -12,6 +16,7 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 namespace DiplomaManagementSystem.Web.Areas.Employee.Controllers;
 
 public sealed class DiplomasController(
+    IDiplomaDocumentService diplomaDocumentService,
     IDepartmentProgressReportService progressReportService,
     ISecretaryDiplomaListService diplomaListService,
     IDepartmentDiplomaReadService departmentDiplomaReadService) : EmployeeControllerBase
@@ -95,6 +100,9 @@ public sealed class DiplomasController(
         DepartmentDiplomaTimelineViewModel model = new()
         {
             Id = timeline.Id,
+            Documents = DiplomaDocumentMapper.Map(timeline.Documents),
+            CanUploadSupervisorFeedback = timeline.CanUploadSupervisorFeedback,
+            CanUploadExternalReview = timeline.CanUploadExternalReview,
             StudentFullName = timeline.StudentFullName,
             StudentEmail = timeline.StudentEmail,
             StudyGroupName = timeline.StudyGroupName,
@@ -104,5 +112,34 @@ public sealed class DiplomasController(
         };
 
         return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> UploadReviewDocument(
+        Guid diplomaId,
+        AdmissionStep step,
+        IFormFile? document,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (document is null)
+            {
+                throw new DomainException("Оберіть файл документа.");
+            }
+
+            UploadFileContent content = UploadFileMapper.ToUploadContent(document);
+            using Stream contentStream = content.Content;
+            await diplomaDocumentService.UploadReviewDocumentAsync(
+                GetUserId(), diplomaId, step, content, cancellationToken);
+            TempData["Success"] = "Документ завантажено.";
+        }
+        catch (DomainException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+
+        return RedirectToAction(nameof(Details), new { id = diplomaId });
     }
 }

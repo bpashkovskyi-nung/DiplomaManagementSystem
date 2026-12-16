@@ -9,6 +9,12 @@ namespace DiplomaManagementSystem.Web.Areas.Employee.Models;
 
 public sealed class DepartmentDiplomaTimelineViewModel
 {
+    public DiplomaDocumentsViewModel Documents { get; set; } = new();
+
+    public bool CanUploadSupervisorFeedback { get; set; }
+
+    public bool CanUploadExternalReview { get; set; }
+
     public Guid Id { get; set; }
 
     public string StudentFullName { get; set; } = string.Empty;
@@ -259,6 +265,8 @@ public sealed class PendingCheckpointsViewModel
 
     public bool RequiresDocumentFile { get; set; } = true;
 
+    public bool AllowsOptionalDocument { get; set; } = true;
+
     public string EmptyMessage { get; set; } = "Немає очікуючих перевірок.";
 
     public EmployeeRoleArea RoleArea { get; set; }
@@ -271,6 +279,8 @@ public sealed class PendingCheckpointListViewModel
     public string FormAction { get; set; } = "Complete";
 
     public bool RequiresDocumentFile { get; set; } = true;
+
+    public bool AllowsOptionalDocument { get; set; } = true;
 
     public string EmptyMessage { get; set; } = "Немає очікуючих перевірок.";
 }
@@ -308,6 +318,8 @@ public sealed class CompleteCheckpointViewModel
     public IFormFile? Document { get; set; }
 
     public bool RequiresDocumentFile { get; set; } = true;
+
+    public bool AllowsOptionalDocument { get; set; } = true;
 }
 
 public sealed class CheckpointReviewActionsViewModel
@@ -319,4 +331,6 @@ public sealed class CheckpointReviewActionsViewModel
     public string FormAction { get; set; } = "Complete";
 
     public bool RequiresDocumentFile { get; set; } = true;
+
+    public bool AllowsOptionalDocument { get; set; } = true;
 }
