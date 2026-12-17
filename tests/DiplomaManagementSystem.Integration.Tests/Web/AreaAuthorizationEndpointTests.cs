@@ -1,8 +1,38 @@
+using DiplomaManagementSystem.Application.Notifications.Contracts;
+
+using Microsoft.Extensions.DependencyInjection;
+
 namespace DiplomaManagementSystem.Integration.Tests.Web;
 
 [Collection(nameof(IntegrationCollection))]
 public sealed class AreaAuthorizationEndpointTests(PostgreSqlFixture fixture)
 {
+    [Fact]
+    public async Task AuthenticatedUsers_CannotCrossRoleBoundaries()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        await using ServiceProvider provider = fixture.CreateProvider();
+        Assert.IsType<IntegrationTestEmailSender>(provider.GetRequiredService<IEmailSender>());
+        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+        Assert.IsType<IntegrationTestEmailSender>(factory.Services.GetRequiredService<IEmailSender>());
+        IntegrationScenario scenario = await new IntegrationScenarioBuilder(provider).SeedFullScenarioAsync();
+        using HttpClient student = IntegrationTestWebClient.CreateClient(factory, scenario.StudentId);
+        using HttpClient supervisor = IntegrationTestWebClient.CreateClient(factory, scenario.SupervisorId);
+
+        foreach ((HttpClient client, string path) in new[]
+                 {
+                     (student, "/Employee/Supervisor/Progress"),
+                     (student, "/SuperAdmin/Departments"),
+                     (supervisor, "/Student/Diploma"),
+                     (supervisor, "/Secretary/Dashboard"),
+                 })
+        {
+            using HttpResponseMessage response = await client.GetAsync(path);
+            Assert.Equal(System.Net.HttpStatusCode.Redirect, response.StatusCode);
+            Assert.Contains("/Account/AccessDenied", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
     [Fact]
     public async Task Unauthenticated_StudentArea_RedirectsToLogin()
     {
