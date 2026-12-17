@@ -8,7 +8,9 @@
 
 
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+</header>
 
 
 
@@ -134,67 +136,69 @@
 
 
 
-    <table class="table table-striped align-middle mb-4">
+    <div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+        <table class="table table-striped align-middle mb-4 data-table">
 
-        <thead>
+            <thead>
 
-        <tr>
+            <tr>
 
-            <th>Код</th>
+                <th>Код</th>
 
-            <th>Назва</th>
+                <th>Назва</th>
 
-            <th>Груп</th>
+                <th>Груп</th>
 
-            <th></th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        @foreach (SpecialtyListItemViewModel specialty in Model.Specialties)
-
-        {
-
-            <tr class="@(specialty.IsActive ? null : "table-secondary")">
-
-                <td>@specialty.Code</td>
-
-                <td>@specialty.Name</td>
-
-                <td>@specialty.StudyGroupCount</td>
-
-                <td class="text-end">
-
-                    @if (specialty.IsActive)
-
-                    {
-
-                        <form asp-action="DeactivateSpecialty" method="post" class="d-inline">
-
-                            @Html.AntiForgeryToken()
-
-                            <input type="hidden" name="specialtyId" value="@specialty.Id"/>
-
-                            <input type="hidden" name="departmentId" value="@departmentId"/>
-
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Деактивувати</button>
-
-                        </form>
-
-                    }
-
-                </td>
+                <th></th>
 
             </tr>
 
-        }
+            </thead>
 
-        </tbody>
+            <tbody>
 
-    </table>
+            @foreach (SpecialtyListItemViewModel specialty in Model.Specialties)
+
+            {
+
+                <tr class="@(specialty.IsActive ? null : "table-secondary")">
+
+                    <td>@specialty.Code</td>
+
+                    <td>@specialty.Name</td>
+
+                    <td>@specialty.StudyGroupCount</td>
+
+                    <td class="text-end">
+
+                        @if (specialty.IsActive)
+
+                        {
+
+                            <form asp-action="DeactivateSpecialty" method="post" class="d-inline">
+
+                                @Html.AntiForgeryToken()
+
+                                <input type="hidden" name="specialtyId" value="@specialty.Id"/>
+
+                                <input type="hidden" name="departmentId" value="@departmentId"/>
+
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Деактивувати</button>
+
+                            </form>
+
+                        }
+
+                    </td>
+
+                </tr>
+
+            }
+
+            </tbody>
+
+        </table>
+    </div>
 
 
 
@@ -256,61 +260,63 @@
 
 
 
-    <table class="table table-striped align-middle">
+    <div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+        <table class="table table-striped align-middle data-table">
 
-        <thead>
-
-        <tr>
-
-            <th>ПІБ</th>
-
-            <th>Email</th>
-
-            <th>Призначено</th>
-
-            <th></th>
-
-        </tr>
-
-        </thead>
-
-        <tbody>
-
-        @foreach (DepartmentAdminListItemViewModel admin in Model.Admins)
-
-        {
+            <thead>
 
             <tr>
 
-                <td>@admin.FullName</td>
+                <th>ПІБ</th>
 
-                <td>@admin.Email</td>
+                <th>Email</th>
 
-                <td>@admin.AssignedAt.ToLocalTime().ToString("g")</td>
+                <th>Призначено</th>
 
-                <td class="text-end">
-
-                    <form asp-action="RemoveAdmin" method="post" class="d-inline">
-
-                        @Html.AntiForgeryToken()
-
-                        <input type="hidden" name="assignmentId" value="@admin.AssignmentId"/>
-
-                        <input type="hidden" name="departmentId" value="@departmentId"/>
-
-                        <button type="submit" class="btn btn-sm btn-outline-danger">Зняти</button>
-
-                    </form>
-
-                </td>
+                <th></th>
 
             </tr>
 
-        }
+            </thead>
 
-        </tbody>
+            <tbody>
 
-    </table>
+            @foreach (DepartmentAdminListItemViewModel admin in Model.Admins)
+
+            {
+
+                <tr>
+
+                    <td>@admin.FullName</td>
+
+                    <td>@admin.Email</td>
+
+                    <td>@admin.AssignedAt.ToLocalTime().ToString("g")</td>
+
+                    <td class="text-end">
+
+                        <form asp-action="RemoveAdmin" method="post" class="d-inline">
+
+                            @Html.AntiForgeryToken()
+
+                            <input type="hidden" name="assignmentId" value="@admin.AssignmentId"/>
+
+                            <input type="hidden" name="departmentId" value="@departmentId"/>
+
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Зняти</button>
+
+                        </form>
+
+                    </td>
+
+                </tr>
+
+            }
+
+            </tbody>
+
+        </table>
+    </div>
 
 }
 

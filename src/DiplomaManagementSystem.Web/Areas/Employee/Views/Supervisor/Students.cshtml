@@ -12,28 +12,20 @@
     };
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading"><h1>@ViewData["Title"]</h1></header>
 
 <partial name="_TempDataAlerts"/>
 
-@await Component.InvokeAsync("EmployeeRoleNav", new { activeRole = EmployeeRoleArea.Supervisor })
 
-<form method="get" class="row g-2 mb-4">
-    <div class="col-md-2">
-        <select class="form-select" name="lifecycleStatus" asp-items="Model.Filter.LifecycleStatuses"></select>
-    </div>
-    <div class="col-md-2">
-        <select class="form-select" name="currentAdmissionStep" asp-items="Model.Filter.AdmissionSteps"></select>
-    </div>
-    <div class="col-md-2">
-        <select class="form-select" name="studyGroupId" asp-items="Model.Filter.StudyGroups"></select>
-    </div>
-    <div class="col-md-4">
-        <input class="form-control" type="search" name="search" value="@Model.Filter.Search" placeholder="ПІБ або email"/>
-    </div>
-    <div class="col-md-1">
-        <button type="submit" class="btn btn-primary w-100">Фільтр</button>
-    </div>
+<form method="get" class="section-card row g-3 mb-4" aria-label="Фільтри робіт">
+
+
+        <div class="col-12"><h2 class="h5 mb-0">Фільтри</h2></div>
+        <partial name="_DiplomaListFilters" model="Model.Filter"/>
+        <div class="col-12 page-actions">
+            <button type="submit" class="btn btn-primary">Застосувати</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("Students")">Скинути</a>
+        </div>
 </form>
 
 <partial name="_DiplomaListTable" model="table"/>

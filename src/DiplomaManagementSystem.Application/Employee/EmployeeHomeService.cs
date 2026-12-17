@@ -17,6 +17,51 @@ internal sealed class EmployeeHomeService(
     IAdmissionReviewService admissionReviewService,
     CurrentDepartmentResolver currentDepartmentResolver) : IEmployeeHomeService
 {
+    public async Task<EmployeeHomeDto> GetSidebarAsync(Guid employeeId, CancellationToken cancellationToken = default)
+    {
+        Guid departmentId = await currentDepartmentResolver.ResolveRequiredEmployeeDepartmentIdAsync(
+            employeeId, cancellationToken);
+        List<EmployeeRoleCardDto> roles = [];
+
+        bool supervisor = await employeeHomeQueries.CountPendingSupervisorStudentsAsync(employeeId, cancellationToken) > 0
+                          || await employeeHomeQueries.CountPendingSupervisorTopicsAsync(employeeId, cancellationToken) > 0
+                          || await employeeHomeQueries.HasAnySupervisorDiplomasAsync(employeeId, departmentId, cancellationToken);
+        bool reviewer = await employeeHomeQueries.CountPendingReviewerAssignmentsAsync(employeeId, cancellationToken) > 0
+                        || await employeeHomeQueries.HasAnyReviewerDiplomasAsync(employeeId, departmentId, cancellationToken);
+
+        if (supervisor)
+        {
+            roles.Add(new("SupervisorStudents", EmployeePageTitles.MyStudents, 0, "Supervisor", "Students", true));
+            roles.Add(new("SupervisorPendingStudents", EmployeePageTitles.ConfirmStudentRequest, 0, "Supervisor", "PendingStudents"));
+            roles.Add(new("SupervisorTopicReviews", EmployeePageTitles.ApproveTopicAsSupervisor, 0, "Supervisor", "TopicReviews"));
+            roles.Add(new("SupervisorFeedback", EmployeePageTitles.SubmitSupervisorFeedback, 0, "Supervisor", "Checkpoints"));
+            roles.Add(new("SupervisorProgress", EmployeePageTitles.SupervisorProgress, 0, "Supervisor", "Progress"));
+        }
+
+        if (reviewer)
+        {
+            roles.Add(new("ReviewerStudents", EmployeePageTitles.MyReviewStudents, 0, "Reviewer", "Students", true));
+            roles.Add(new("Reviewer", EmployeePageTitles.SubmitExternalReview, 0, "Reviewer", "Assignments"));
+        }
+
+        if ((await annualRoleQueries.GetSessionIdsAsync(employeeId, AnnualRoleType.DepartmentHead, cancellationToken)).Count > 0)
+        {
+            roles.Add(new("DepartmentHead", EmployeePageTitles.ApproveTopicAsDepartmentHead, 0, "DepartmentHead", "PendingTopics"));
+        }
+
+        if ((await annualRoleQueries.GetSessionIdsAsync(employeeId, AnnualRoleType.AntiPlagiarismOfficer, cancellationToken)).Count > 0)
+        {
+            roles.Add(new("AntiPlagiarism", EmployeePageTitles.AntiPlagiarism, 0, "AntiPlagiarism", "Pending"));
+        }
+
+        if ((await annualRoleQueries.GetSessionIdsAsync(employeeId, AnnualRoleType.FormattingReviewer, cancellationToken)).Count > 0)
+        {
+            roles.Add(new("FormattingReview", EmployeePageTitles.FormattingReview, 0, "FormattingReview", "Pending"));
+        }
+
+        return new EmployeeHomeDto(roles);
+    }
+
     public async Task<EmployeeHomeDto> GetHomeAsync(Guid employeeId, CancellationToken cancellationToken = default)
     {
         Guid departmentId = await currentDepartmentResolver.ResolveRequiredEmployeeDepartmentIdAsync(
@@ -100,18 +145,7 @@ internal sealed class EmployeeHomeService(
 
         if (departmentHeadSessionIds.Count > 0)
         {
-            int departmentStudents = (await departmentHeadWorkflowService.GetStudentsOverviewAsync(
-                employeeId,
-                cancellationToken: cancellationToken)).Count;
             int pendingHeadTopics = (await departmentHeadWorkflowService.GetPendingTopicsAsync(employeeId, cancellationToken)).Count;
-
-            roles.Add(new EmployeeRoleCardDto(
-                "DepartmentHeadStudents",
-                EmployeePageTitles.DepartmentHeadStudents,
-                departmentStudents,
-                "DepartmentHead",
-                "Students",
-                CountsStudents: true));
 
             roles.Add(new EmployeeRoleCardDto(
                 "DepartmentHead",

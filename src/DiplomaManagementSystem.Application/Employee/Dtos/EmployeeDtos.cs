@@ -2,7 +2,6 @@
 using DiplomaManagementSystem.Application.Documents.Dtos;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Application.Student;
-using DiplomaManagementSystem.Domain.Enums;
 
 namespace DiplomaManagementSystem.Application.Employee.Dtos;
 
@@ -50,27 +49,25 @@ public sealed record TopicReviewItemDto(
     int VersionNumber,
     DateTimeOffset SubmittedAt);
 
-public sealed record DepartmentHeadStudentOverviewDto(
-    Guid DiplomaId,
-    string StudentFullName,
-    string StudyGroupName,
-    string? SupervisorFullName,
-    string? TopicTitle,
-    DiplomaLifecycleStatus LifecycleStatus,
-    AdmissionStep? CurrentAdmissionStep,
-    bool AwaitingAdmissionCorrection = false);
-
 public sealed record SupervisorActionDto(Guid DiplomaId, string? Comment);
 
 public sealed record SupervisorDiplomaListPageDto(
     IReadOnlyList<DiplomaListItemDto> Items,
     DiplomaListFilterDto Filter,
-    IReadOnlyList<StudyGroupFilterOptionDto> StudyGroups);
+    IReadOnlyList<StudyGroupFilterOptionDto> StudyGroups)
+{
+    public IReadOnlyList<DiplomaPersonOptionDto> Supervisors { get; init; } = [];
+    public IReadOnlyList<DiplomaPersonOptionDto> Reviewers { get; init; } = [];
+}
 
 public sealed record ReviewerDiplomaListPageDto(
     IReadOnlyList<DiplomaListItemDto> Items,
     DiplomaListFilterDto Filter,
-    IReadOnlyList<StudyGroupFilterOptionDto> StudyGroups);
+    IReadOnlyList<StudyGroupFilterOptionDto> StudyGroups)
+{
+    public IReadOnlyList<DiplomaPersonOptionDto> Supervisors { get; init; } = [];
+    public IReadOnlyList<DiplomaPersonOptionDto> Reviewers { get; init; } = [];
+}
 
 public sealed record ApproveTopicDto(Guid VersionId, string? Comment);
 

@@ -1,43 +1,45 @@
 @model PendingCheckpointListViewModel
 
-<table class="table table-striped align-middle">
-    <thead>
-    <tr>
-        <th>Студент</th>
-        <th>Група</th>
-        <th>Тема</th>
-        <th>Робота</th>
-        <th></th>
-    </tr>
-    </thead>
-    <tbody>
-    @if (!Model.Items.Any())
-    {
+<div class="table-responsive">
+    <table class="table data-table table-striped align-middle">
+        <thead>
         <tr>
-            <td colspan="5" class="text-muted">@Model.EmptyMessage</td>
+            <th>Студент</th>
+            <th>Група</th>
+            <th>Тема</th>
+            <th>Робота</th>
+            <th></th>
         </tr>
-    }
-    @foreach (PendingCheckpointItemViewModel item in Model.Items)
-    {
-        <tr>
-            <td><a asp-controller="Diplomas" asp-action="Details" asp-route-id="@item.DiplomaId">@item.StudentFullName</a></td>
-            <td>@item.StudyGroupName</td>
-            <td>@(item.TopicTitle ?? "—")</td>
-            <td>
-                <partial name="_PendingStudentWorkLink" model="item.LatestStudentWork"/>
-            </td>
-            <td class="text-end text-nowrap">
-                <partial name="_CheckpointReviewActions"
-                         model="new CheckpointReviewActionsViewModel
-                         {
-                             DiplomaId = item.DiplomaId,
-                             StudentFullName = item.StudentFullName,
-                             FormAction = Model.FormAction,
-                             RequiresDocumentFile = Model.RequiresDocumentFile,
-                             AllowsOptionalDocument = Model.AllowsOptionalDocument,
-                         }"/>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+        @if (!Model.Items.Any())
+        {
+            <tr>
+                <td colspan="5" class="text-muted">@Model.EmptyMessage</td>
+            </tr>
+        }
+        @foreach (PendingCheckpointItemViewModel item in Model.Items)
+        {
+            <tr>
+                <td><a asp-controller="Diplomas" asp-action="Details" asp-route-id="@item.DiplomaId">@item.StudentFullName</a></td>
+                <td>@item.StudyGroupName</td>
+                <td>@(item.TopicTitle ?? "—")</td>
+                <td>
+                    <partial name="_PendingStudentWorkLink" model="item.LatestStudentWork"/>
+                </td>
+                <td class="text-end text-nowrap">
+                    <partial name="_CheckpointReviewActions"
+                             model="new CheckpointReviewActionsViewModel
+                             {
+                                 DiplomaId = item.DiplomaId,
+                                 StudentFullName = item.StudentFullName,
+                                 FormAction = Model.FormAction,
+                                 RequiresDocumentFile = Model.RequiresDocumentFile,
+                                 AllowsOptionalDocument = Model.AllowsOptionalDocument,
+                             }"/>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

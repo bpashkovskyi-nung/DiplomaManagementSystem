@@ -1,6 +1,5 @@
 using System.Net;
 
-using DiplomaManagementSystem.Application;
 using DiplomaManagementSystem.Integration.Tests.Support;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +10,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 public sealed class EmployeeHomeEndpointTests(PostgreSqlFixture fixture)
 {
     [Fact]
-    public async Task GetHome_AfterTopicSubmitted_ShowsExpectedTileTitles()
+    public async Task GetHome_RedirectsToDepartmentDiplomas()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
@@ -25,13 +24,7 @@ public sealed class EmployeeHomeEndpointTests(PostgreSqlFixture fixture)
 
         HttpResponseMessage response = await client.GetAsync("/Employee/Home/Index");
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        string html = await response.Content.ReadAsStringAsync();
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.SupervisorRole);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.MyStudentsNav);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.ApproveTopicNav);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.SubmitSupervisorFeedbackNav);
-        Assert.Contains("/Employee/Supervisor/Students", html, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
+        Assert.Contains("/Employee/Diplomas", response.Headers.Location?.ToString(), StringComparison.Ordinal);
     }
 }

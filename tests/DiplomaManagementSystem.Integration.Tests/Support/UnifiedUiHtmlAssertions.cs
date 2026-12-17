@@ -1,7 +1,37 @@
+using System.Text.RegularExpressions;
+
 namespace DiplomaManagementSystem.Integration.Tests.Support;
 
 internal static class UnifiedUiHtmlAssertions
 {
+    public static void AssertEmployeeSidebar(string html, string activePath, params string[] expectedPaths)
+    {
+        Match match = Regex.Match(html, @"<aside\b[^>]*\bid=""app-navigation""[^>]*>[\s\S]*?</aside>");
+        Assert.True(match.Success);
+        string sidebar = match.Value;
+        Assert.Contains("aria-label=\"Основна навігація\"", System.Net.WebUtility.HtmlDecode(sidebar), StringComparison.Ordinal);
+        Assert.DoesNotContain("employee-role-chrome", html, StringComparison.Ordinal);
+        foreach (string path in expectedPaths)
+        {
+            string escapedPath = Regex.Escape(path);
+            MatchCollection links = Regex.Matches(sidebar, $@"<a\b(?=[^>]*\bhref=""{escapedPath}(?:\?[^""]*)?"")[^>]*>");
+            Assert.Single(links.Cast<Match>());
+        }
+
+        string escapedActivePath = Regex.Escape(activePath);
+        Assert.Matches($@"<a\b(?=[^>]*\bhref=""{escapedActivePath}(?:\?[^""]*)?"")(?=[^>]*\baria-current=""page"")[^>]*>", sidebar);
+    }
+
+    public static void AssertEmployeeSidebarExcludesRoles(string html, params string[] controllers)
+    {
+        Match match = Regex.Match(html, @"<aside\b[^>]*\bid=""app-navigation""[^>]*>[\s\S]*?</aside>");
+        Assert.True(match.Success);
+        foreach (string controller in controllers)
+        {
+            Assert.DoesNotMatch($@"\bhref=""/Employee/{Regex.Escape(controller)}/", match.Value);
+        }
+    }
+
     public static void AssertCheckpointQueueTable(string html)
     {
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);

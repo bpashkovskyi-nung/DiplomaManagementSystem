@@ -3,7 +3,9 @@
     ViewData["Title"] = SecretaryPageTitles.DefenceDatePreferences;
 }
 
-<h1 class="mb-1">@ViewData["Title"]</h1>
+<header class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+</header>
 <p class="text-muted mb-4">@Model.SessionLabel</p>
 
 <partial name="_TempDataAlerts"/>
@@ -15,8 +17,8 @@
         : string.Join(", ", Model.AvailableDates.Select(date => date.ToString("d"))))
 </p>
 
-<div class="table-responsive">
-    <table class="table table-striped align-middle">
+<div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+    <table class="table table-striped align-middle data-table">
         <thead>
         <tr>
             <th>Студент</th>

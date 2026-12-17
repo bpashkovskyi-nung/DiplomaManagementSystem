@@ -3,46 +3,50 @@
     ViewData["Title"] = AdminPageTitles.Home;
 }
 
-<h1 class="mb-4">@AdminPageTitles.Home</h1>
+<div class="ux-page-heading">
+    <div class="ux-eyebrow">Адміністрування кафедри</div>
+    <h1>@ViewData["Title"]</h1>
+    <p class="text-muted">Керуйте сесіями, працівниками та спеціальностями кафедри.</p>
+</div>
 
 <partial name="_TempDataAlerts"/>
 
-<div class="admin-page-actions">
-    <a class="btn btn-primary" asp-controller="DefenceSessions" asp-action="Create">Нова сесія</a>
-    <a class="btn btn-outline-secondary" asp-controller="Employees" asp-action="Index">@AdminPageTitles.Employees</a>
-    <a class="btn btn-outline-secondary" asp-controller="Specialties" asp-action="Index">@AdminPageTitles.Specialties</a>
+<div class="ux-action-panel">
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-primary" asp-area="Admin" asp-controller="DefenceSessions" asp-action="Create">Нова сесія</a>
+        <a class="btn btn-outline-secondary" asp-area="Admin" asp-controller="Employees" asp-action="Index">@AdminPageTitles.Employees</a>
+        <a class="btn btn-outline-secondary" asp-area="Admin" asp-controller="Specialties" asp-action="Index">@AdminPageTitles.Specialties</a>
+    </div>
 </div>
 
-@if (Model.Sessions.Count == 0)
-{
-    <p class="text-muted">Немає сесій. Створіть першу.</p>
-}
-else
-{
-    <table class="table table-striped align-middle">
-        <thead>
-        <tr>
-            <th>Сесія</th>
-            <th>Статус</th>
-            <th>Груп</th>
-            <th>Студентів</th>
-        </tr>
-        </thead>
-        <tbody>
-        @foreach (DefenceSessionListItemViewModel item in Model.Sessions)
-        {
-            <tr>
-                <td>
-                    <a asp-controller="DefenceSessions" asp-action="Details" asp-route-id="@item.Id"
-                       class="fw-semibold text-decoration-none">
-                        @item.SessionLabel
-                    </a>
-                </td>
-                <td>@item.StatusDisplay</td>
-                <td>@item.GroupCount</td>
-                <td>@item.DiplomaCount</td>
-            </tr>
-        }
-        </tbody>
-    </table>
-}
+<section class="section-card p-3 p-md-4">
+    <h2 class="h4 mb-3">Сесії захисту</h2>
+    @if (Model.Sessions.Count == 0)
+    {
+        <p class="ux-empty-state mb-0">Сесій ще немає. Створіть першу сесію.</p>
+    }
+    else
+    {
+        <div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+            <table class="table align-middle mb-0 data-table">
+                <thead>
+                <tr><th scope="col">Сесія</th><th scope="col">Статус</th><th scope="col">Груп</th><th scope="col">Студентів</th></tr>
+                </thead>
+                <tbody>
+                @foreach (DefenceSessionListItemViewModel item in Model.Sessions)
+                {
+                    <tr>
+                        <td data-label="Сесія">
+                            <a asp-area="Admin" asp-controller="DefenceSessions" asp-action="Details" asp-route-id="@item.Id"
+                               class="fw-semibold">@item.SessionLabel</a>
+                        </td>
+                        <td data-label="Статус">@item.StatusDisplay</td>
+                        <td data-label="Груп">@item.GroupCount</td>
+                        <td data-label="Студентів">@item.DiplomaCount</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

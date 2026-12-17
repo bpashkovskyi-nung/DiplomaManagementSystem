@@ -28,6 +28,47 @@ namespace DiplomaManagementSystem.Web.Tests;
 
 public sealed class AdminPreviewControllerTests
 {
+    [Theory]
+    [InlineData("https://example.invalid/Admin/Home", null)]
+    [InlineData("//example.invalid/Admin/Home", null)]
+    [InlineData("/Account/AccessDenied", null)]
+    [InlineData("/Student/Diploma", null)]
+    [InlineData("/Admin/DefenceSessions?departmentId=123", "/Admin/DefenceSessions?departmentId=123")]
+    public async Task Set_AdminMode_RejectsUnsafeOrIncompatibleReturnUrls(string returnUrl, string? expected)
+    {
+        AdminPreviewService preview = new(Options.Create(new FeatureFlagsOptions { MultiTenant = true }));
+        AdminPreviewController controller = CreateController(preview, new FakePickerService(), new FakeUserLookup(), AdminPreviewMode.Admin);
+
+        IActionResult result = await controller.Set(AdminPreviewMode.Admin, returnUrl);
+
+        if (expected is not null)
+        {
+            Assert.Equal(expected, Assert.IsType<RedirectResult>(result).Url);
+        }
+        else
+        {
+            RedirectToActionResult fallback = Assert.IsType<RedirectToActionResult>(result);
+            Assert.Equal("Index", fallback.ActionName);
+            Assert.Equal("Home", fallback.ControllerName);
+            Assert.Equal("Admin", fallback.RouteValues!["area"]);
+        }
+    }
+
+    [Theory]
+    [InlineData("https://example.invalid/Student/Diploma")]
+    [InlineData("//example.invalid/Student/Diploma")]
+    [InlineData("/Employee/Home")]
+    public async Task Set_StudentMode_DropsUnsafeReturnUrlBeforeUserSelection(string returnUrl)
+    {
+        AdminPreviewService preview = new(Options.Create(new FeatureFlagsOptions { MultiTenant = true }));
+        AdminPreviewController controller = CreateController(preview, new FakePickerService(), new FakeUserLookup(), AdminPreviewMode.Admin);
+
+        RedirectToActionResult result = Assert.IsType<RedirectToActionResult>(await controller.Set(AdminPreviewMode.Student, returnUrl));
+
+        Assert.Equal(nameof(AdminPreviewController.SelectUser), result.ActionName);
+        Assert.Null(result.RouteValues!["returnUrl"]);
+    }
+
     [Fact]
     public async Task Set_NormalizesModeAndRedirectsToCompatibleLocalReturnUrl()
     {

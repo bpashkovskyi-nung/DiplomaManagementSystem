@@ -4,7 +4,7 @@
     ViewData["Title"] = "Дипломи кафедри";
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading"><h1>@ViewData["Title"]</h1></header>
 
 <partial name="_TempDataAlerts"/>
 
@@ -12,12 +12,15 @@
 {
     <form method="get" class="mb-4">
         <div class="col-md-8 col-lg-6">
-            <select class="form-select"
-                    name="sessionId"
+            <label class="form-label" for="sessionId">Сесія захисту</label>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+            <select class="form-select flex-grow-1 w-auto"
+                    id="sessionId" name="sessionId"
                     asp-items="Model.Sessions"
-                    onchange="this.form.submit()"
                     aria-label="Сесія захисту">
             </select>
+            <button type="submit" class="btn btn-outline-primary">Обрати сесію</button>
+            </div>
         </div>
     </form>
 }
@@ -28,28 +31,19 @@
 }
 else
 {
-    <form method="get" class="row g-2 mb-4">
+    <form method="get" class="section-card row g-3 mb-4" aria-label="Фільтри робіт">
         <input type="hidden" name="sessionId" value="@Model.SelectedSessionId"/>
         @if (Model.List.Filter.AwaitingAdmissionCorrection.HasValue)
         {
             <input type="hidden" name="awaitingAdmissionCorrection" value="@(Model.List.Filter.AwaitingAdmissionCorrection.Value ? "true" : "false")"/>
         }
-        <div class="col-md-2">
-            <select class="form-select" name="lifecycleStatus" asp-items="Model.List.Filter.LifecycleStatuses"></select>
+        <div class="col-12"><h2 class="h5 mb-0">Фільтри</h2></div>
+        <partial name="_DiplomaListFilters" model="Model.List.Filter"/>
+        <div class="col-12 page-actions">
+            <button type="submit" class="btn btn-primary">Застосувати</button>
+            <a class="btn btn-outline-secondary" href="@Url.Action("Index", new { sessionId = Model.SelectedSessionId })">Скинути</a>
         </div>
-        <div class="col-md-2">
-            <select class="form-select" name="currentAdmissionStep" asp-items="Model.List.Filter.AdmissionSteps"></select>
-        </div>
-        <div class="col-md-2">
-            <select class="form-select" name="studyGroupId" asp-items="Model.List.Filter.StudyGroups"></select>
-        </div>
-        <div class="col-md-4">
-            <input class="form-control" type="search" name="search" value="@Model.List.Filter.Search" placeholder="ПІБ або email"/>
-        </div>
-        <div class="col-md-1">
-            <button type="submit" class="btn btn-primary w-100">Фільтр</button>
-        </div>
-    </form>
+</form>
 
     DiplomaListTableViewModel table = new()
     {

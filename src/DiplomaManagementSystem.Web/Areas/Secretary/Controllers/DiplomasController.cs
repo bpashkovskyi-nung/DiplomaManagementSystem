@@ -40,7 +40,11 @@ public sealed class DiplomasController(
         bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? supervisorId = null,
+        Guid? reviewerId = null,
+        string? sort = null,
+        bool descending = false)
     {
         (Guid sessionId, IActionResult? redirect) = await ResolveSessionAsync(cancellationToken);
         if (redirect is not null)
@@ -60,6 +64,7 @@ public sealed class DiplomasController(
             reviewAssignmentStatus,
             hasReviewerAssigned,
             awaitingAdmissionCorrection);
+        filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         DiplomaListPageDto? page = await diplomaListService.GetListAsync(sessionId, filter, cancellationToken);
         if (page is null)

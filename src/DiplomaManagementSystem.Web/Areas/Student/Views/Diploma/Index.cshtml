@@ -5,7 +5,7 @@
         : "Моя робота";
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading"><h1>@ViewData["Title"]</h1></header>
 
 <partial name="_TempDataAlerts"/>
 
@@ -24,19 +24,48 @@ else
         <p class="text-muted mb-4">@Model.SessionLabel</p>
     }
 
-    <div class="row g-4 align-items-start">
-        <div class="@(HasStudentActions(Model) ? "col-lg-8" : "col-12")">
-            <partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
-            <partial name="_DiplomaWorkProgress"
-                     model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
+    @if (!string.IsNullOrWhiteSpace(Model.CurrentTopicTitle) || !string.IsNullOrWhiteSpace(Model.SupervisorName))
+    {
+        <div class="section-card mb-4">
+            @if (!string.IsNullOrWhiteSpace(Model.CurrentTopicTitle))
+            {
+                <p class="mb-2"><strong>Тема</strong> · @Model.CurrentTopicTitle</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.SupervisorName))
+            {
+                <p class="mb-0"><strong>Керівник</strong> · @Model.SupervisorName</p>
+            }
         </div>
+    }
+
+    <div class="row g-4 align-items-start">
         @if (HasStudentActions(Model))
         {
-            <div class="col-lg-4">
+            <div class="col-lg-4 order-lg-2"><section class="page-actions" aria-label="Доступні дії"><h2 class="h4 mb-3">Доступні дії</h2>
+                @if (Model.ShowSupervisorSection && Model.CanSelectSupervisor)
+                {
+                    <p><a href="#selectSupervisor">Наступна дія · Обрати керівника</a></p>
+                }
+                else if (Model.ShowTopicSubmissionSection && Model.CanSubmitTopic)
+                {
+                    <p><a href="#submitTopic">Наступна дія · Подати або редагувати тему</a></p>
+                }
+                else if (Model.ShowWorkUploadSection && Model.CanUploadWork)
+                {
+                    <p><a href="#uploadWork">Наступна дія · Завантажити роботу</a></p>
+                }
+                else if (Model.ShowWorkReadinessSection && Model.CanDeclareWorkReady)
+                {
+                    <p><a href="#declareReady">Наступна дія · Повідомити про готовність</a></p>
+                }
+                else if (Model.DefenceDateRequest?.CanRequest == true)
+                {
+                    <p><a href="#dateRequest">Наступна дія · Обрати бажану дату</a></p>
+                }
 
     @if (Model.DefenceDateRequest is { CanRequest: true } dateRequest)
     {
-        <div class="card mb-4">
+        <div class="card section-card mb-4" id="dateRequest">
             <div class="card-header">Побажання щодо дати захисту</div>
             <div class="card-body">
                 @if (dateRequest.CanRequest)
@@ -45,8 +74,8 @@ else
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="DiplomaId" value="@dateRequest.DiplomaId"/>
                         <div>
-                            <label class="form-label">Бажана дата</label>
-                            <select class="form-select" name="DefenceDateOptionId" required>
+                            <label class="form-label" for="defenceDateOptionId">Бажана дата</label>
+                            <select class="form-select" id="defenceDateOptionId" name="DefenceDateOptionId" required>
                                 <option value="">— оберіть дату —</option>
                                 @foreach (DefenceDateChoiceDto option in dateRequest.AvailableDates)
                                 {
@@ -63,7 +92,7 @@ else
 
     @if (Model.ShowSupervisorSection)
     {
-        <div class="card mb-4">
+        <div class="card section-card mb-4" id="selectSupervisor">
             <div class="card-header">Обрати керівника</div>
             <div class="card-body">
                 @if (Model.CanSelectSupervisor)
@@ -71,7 +100,8 @@ else
                     <form asp-action="SelectSupervisor" method="post" class="d-grid gap-2">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="DiplomaId" value="@Model.DiplomaId"/>
-                        <select class="form-select" name="SupervisorId" required>
+                        <label class="form-label" for="supervisorId">Керівник</label>
+                        <select class="form-select" id="supervisorId" name="SupervisorId" required>
                             <option value="">— оберіть викладача —</option>
                             @foreach (SelectListItem supervisor in Model.SupervisorPool)
                             {
@@ -91,7 +121,7 @@ else
 
     @if (Model.ShowTopicSubmissionSection)
     {
-        <div class="card mb-4">
+        <div class="card section-card mb-4" id="submitTopic">
             <div class="card-header">Тема роботи</div>
             <div class="card-body">
                 @if (Model.CanSubmitTopic)
@@ -108,7 +138,7 @@ else
 
     @if (Model.ShowWorkUploadSection)
     {
-        <div class="card mb-4">
+        <div class="card section-card mb-4" id="uploadWork">
             <div class="card-header">Завантажити роботу</div>
             <div class="card-body">
                 @if (Model.CanUploadWork)
@@ -117,7 +147,8 @@ else
                     <form asp-action="UploadWork" method="post" enctype="multipart/form-data" class="d-grid gap-2">
                         @Html.AntiForgeryToken()
                         <input type="hidden" name="DiplomaId" value="@Model.DiplomaId"/>
-                        <input class="form-control" type="file" name="WorkFile" accept=".pdf,.docx,.odt,application/pdf" required/>
+                        <label class="form-label" for="workFile">Файл роботи</label>
+                        <input class="form-control" id="workFile" type="file" name="WorkFile" accept=".pdf,.docx,.odt,application/pdf" required/>
                         <button type="submit" class="btn btn-primary">Завантажити</button>
                     </form>
                 }
@@ -131,7 +162,7 @@ else
 
     @if (Model.ShowWorkReadinessSection)
     {
-        <div class="card mb-4">
+        <div class="card section-card mb-4" id="declareReady">
             <div class="card-header">Готовність до перевірок</div>
             <div class="card-body">
                 @if (Model.CanDeclareWorkReady)
@@ -149,8 +180,13 @@ else
             </div>
         </div>
     }
-            </div>
+            </section></div>
         }
+        <div class="@(HasStudentActions(Model) ? "col-lg-8 order-lg-1" : "col-12")">
+            <partial name="~/Views/Shared/_DiplomaDocuments.cshtml" model="Model.Documents"/>
+            <partial name="_DiplomaWorkProgress"
+                     model="new DiplomaWorkProgressViewModel { WorkflowProgress = Model.WorkflowProgress, Timeline = Model.Timeline }"/>
+        </div>
     </div>
 }
 

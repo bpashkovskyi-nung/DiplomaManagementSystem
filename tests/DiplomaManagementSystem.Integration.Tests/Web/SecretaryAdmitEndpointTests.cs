@@ -26,7 +26,7 @@ public sealed class SecretaryAdmitEndpointTests(PostgreSqlFixture fixture)
         HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.SecretaryId);
         IntegrationTestWebClient.SetSecretarySessionCookie(client, scenario.SessionId);
 
-        HttpResponseMessage tokenPageResponse = await client.GetAsync("/Employee/Home/Index");
+        HttpResponseMessage tokenPageResponse = await client.GetAsync("/Secretary/Diplomas");
         tokenPageResponse.EnsureSuccessStatusCode();
         string html = await tokenPageResponse.Content.ReadAsStringAsync();
         string token = AntiforgeryTokenParser.Parse(html);

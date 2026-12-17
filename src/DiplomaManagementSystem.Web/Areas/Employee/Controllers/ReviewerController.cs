@@ -27,7 +27,11 @@ public sealed class ReviewerController(
         AdmissionStep? currentAdmissionStep,
         Guid? studyGroupId,
         string? search,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? supervisorId = null,
+        Guid? reviewerId = null,
+        string? sort = null,
+        bool descending = false)
     {
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
@@ -36,6 +40,7 @@ public sealed class ReviewerController(
             null,
             studyGroupId,
             search);
+        filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         ReviewerDiplomaListPageDto page = await reviewerDiplomaListService.GetListAsync(
             GetUserId(),

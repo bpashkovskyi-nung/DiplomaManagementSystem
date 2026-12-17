@@ -49,14 +49,14 @@ public sealed class HomeControllerTests
     }
 
     [Fact]
-    public async Task Index_EmployeeRole_RedirectsToEmployeeHome()
+    public async Task Index_EmployeeRole_RedirectsToDepartmentDiplomas()
     {
         HomeController controller = CreateController(new(), new AdminPreviewService(Options.Create(new FeatureFlagsOptions())),
             User((ClaimTypes.Role, RoleNames.Employee)));
 
         RedirectToActionResult result = Assert.IsType<RedirectToActionResult>(await controller.Index(CancellationToken.None));
 
-        Assert.Equal("Home", result.ControllerName);
+        Assert.Equal("Diplomas", result.ControllerName);
         Assert.Equal("Employee", result.RouteValues!["area"]);
     }
 

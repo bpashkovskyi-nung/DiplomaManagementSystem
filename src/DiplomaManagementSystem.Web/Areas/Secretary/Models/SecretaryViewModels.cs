@@ -89,6 +89,12 @@ public sealed class DiplomaListFilterViewModel
     public IReadOnlyList<SelectListItem> AdmissionSteps { get; set; } = [];
 
     public IReadOnlyList<SelectListItem> StudyGroups { get; set; } = [];
+    public IReadOnlyList<SelectListItem> Supervisors { get; set; } = [];
+    public IReadOnlyList<SelectListItem> Reviewers { get; set; } = [];
+    public Guid? SupervisorId { get; set; }
+    public Guid? ReviewerId { get; set; }
+    public string? Sort { get; set; }
+    public bool Descending { get; set; }
 }
 
 public sealed class DiplomaListItemViewModel
@@ -102,6 +108,10 @@ public sealed class DiplomaListItemViewModel
     public string StudyGroupName { get; set; } = string.Empty;
 
     public string? SupervisorName { get; set; }
+
+    public string? ReviewerName { get; set; }
+    public Guid? SupervisorId { get; set; }
+    public Guid? ReviewerId { get; set; }
 
     public string? TopicTitle { get; set; }
 
@@ -155,6 +165,7 @@ public sealed class DiplomaDetailsViewModel
     public Guid? SupervisorId { get; set; }
 
     public string? SupervisorName { get; set; }
+
 
     public SupervisorAssignmentStatus SupervisorAssignmentStatus { get; set; }
 
@@ -373,6 +384,8 @@ public sealed class AdmittedReportItemViewModel
     public string SupervisorName { get; set; } = string.Empty;
 
     public string? ReviewerName { get; set; }
+    public Guid? SupervisorId { get; set; }
+    public Guid? ReviewerId { get; set; }
 
     public DateOnly? DefenceDate { get; set; }
 }

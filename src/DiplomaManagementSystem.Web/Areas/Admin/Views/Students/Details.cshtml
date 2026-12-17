@@ -3,7 +3,9 @@
     ViewData["Title"] = AdminPageTitles.Students;
 }
 
-<h1 class="mb-1">@Model.FullName</h1>
+<header class="page-heading">
+    <h1>@Model.FullName</h1>
+</header>
 <p class="text-muted mb-4">@Model.Email · @Model.SessionLabel</p>
 
 <partial name="_TempDataAlerts"/>
@@ -28,7 +30,7 @@
     }
 </dl>
 
-<div class="admin-page-actions">
+<div class="page-actions">
     <a class="btn btn-outline-secondary" asp-action="Edit" asp-route-id="@Model.Id">Редагувати</a>
     <a class="btn btn-outline-danger" asp-action="Delete" asp-route-id="@Model.Id">Видалити</a>
 </div>

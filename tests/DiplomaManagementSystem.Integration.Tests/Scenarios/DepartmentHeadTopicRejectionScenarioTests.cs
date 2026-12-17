@@ -42,33 +42,14 @@ public sealed class DepartmentHeadTopicRejectionScenarioTests(PostgreSqlFixture 
     }
 
     [Fact]
-    public async Task HeadReadMethods_ReturnAssignedSessionsAndStudentOverview()
+    public async Task PendingTopics_UnassignedEmployee_ReturnsEmpty()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
-        IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
-            .SeedFullScenarioAsync();
-
-        await using AsyncServiceScope scope = fixture.CreateProvider().CreateAsyncScope();
+        await using var provider = fixture.CreateProvider();
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
         IDepartmentHeadWorkflowService headService = scope.ServiceProvider
             .GetRequiredService<IDepartmentHeadWorkflowService>();
 
-        IReadOnlyList<(Guid SessionId, string Label)> sessions = await headService.ListSessionsAsync(
-            scenario.HeadId,
-            CancellationToken.None);
-        IReadOnlyList<DepartmentHeadStudentOverviewDto> overview = await headService.GetStudentsOverviewAsync(
-            scenario.HeadId,
-            scenario.SessionId,
-            CancellationToken.None);
-
-        Assert.Contains(sessions, item => item.SessionId == scenario.SessionId);
-        DepartmentHeadStudentOverviewDto student = Assert.Single(overview);
-        Assert.Equal("Student One", student.StudentFullName);
-        Assert.Equal(scenario.StudyGroupName, student.StudyGroupName);
-        Assert.Null(student.TopicTitle);
-
-        Guid unassignedEmployeeId = Guid.NewGuid();
-        Assert.Empty(await headService.ListSessionsAsync(unassignedEmployeeId, CancellationToken.None));
-        Assert.Empty(await headService.GetStudentsOverviewAsync(unassignedEmployeeId, cancellationToken: CancellationToken.None));
-        Assert.Empty(await headService.GetPendingTopicsAsync(unassignedEmployeeId, CancellationToken.None));
+        Assert.Empty(await headService.GetPendingTopicsAsync(Guid.NewGuid(), CancellationToken.None));
     }
 }

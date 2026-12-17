@@ -3,87 +3,87 @@
     ViewData["Title"] = EmployeePageTitles.ConfirmStudentRequest;
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading"><h1>@ViewData["Title"]</h1></header>
 
 <partial name="_TempDataAlerts"/>
-
-@await Component.InvokeAsync("EmployeeRoleNav", new { activeRole = EmployeeRoleArea.Supervisor })
 
 <p class="text-muted mb-3">
     Колонка «Ліміт у групі» показує, скільки студентів цієї групи ви вже підтвердили, і який максимум задано для групи.
 </p>
 
-<table class="table table-striped align-middle">
-    <thead>
-    <tr>
-        <th>Студент</th>
-        <th>Група</th>
-        <th>Ліміт у групі</th>
-        <th>Запит</th>
-        <th></th>
-    </tr>
-    </thead>
-    <tbody>
-    @if (!Model.Items.Any())
-    {
+<div class="table-responsive">
+    <table class="table data-table table-striped align-middle">
+        <thead>
         <tr>
-            <td colspan="5" class="text-muted">Немає очікуючих запитів.</td>
+            <th>Студент</th>
+            <th>Група</th>
+            <th>Ліміт у групі</th>
+            <th>Запит</th>
+            <th></th>
         </tr>
-    }
-    @foreach (SupervisorStudentItemViewModel item in Model.Items)
-    {
-        string rejectModalId = $"reject-student-{item.DiplomaId:N}";
-        int? remaining = item.MaxStudentsInGroup.HasValue
-            ? Math.Max(0, item.MaxStudentsInGroup.Value - item.ConfirmedInGroup)
-            : null;
+        </thead>
+        <tbody>
+        @if (!Model.Items.Any())
+        {
+            <tr>
+                <td colspan="5" class="text-muted">Немає очікуючих запитів.</td>
+            </tr>
+        }
+        @foreach (SupervisorStudentItemViewModel item in Model.Items)
+        {
+            string rejectModalId = $"reject-student-{item.DiplomaId:N}";
+            int? remaining = item.MaxStudentsInGroup.HasValue
+                ? Math.Max(0, item.MaxStudentsInGroup.Value - item.ConfirmedInGroup)
+                : null;
 
-        <tr>
-            <td>@item.StudentFullName</td>
-            <td>@item.StudyGroupName</td>
-            <td>
-                @if (item.MaxStudentsInGroup.HasValue)
-                {
-                    <span class="fw-semibold @(item.IsGroupLimitFull ? "text-danger" : null)">
-                        @item.GroupLimitLabel
-                    </span>
-                    <div class="small @(item.IsGroupLimitFull ? "text-danger" : "text-muted")">
-                        @(item.IsGroupLimitFull
-                            ? "Місць у групі більше немає"
-                            : $"Вільних місць: {remaining}")
-                    </div>
-                }
-                else
-                {
-                    <span class="text-muted">@item.GroupLimitLabel</span>
-                }
-            </td>
-            <td>@item.RequestedAt.ToLocalTime().ToString("g")</td>
-            <td class="text-end text-nowrap">
-                @if (item.IsGroupLimitFull)
-                {
-                    <button type="button" class="btn btn-sm btn-success" disabled title="Ліміт місць у групі вичерпано">
-                        Підтвердити
+            <tr>
+                <td>@item.StudentFullName</td>
+                <td>@item.StudyGroupName</td>
+                <td>
+                    @if (item.MaxStudentsInGroup.HasValue)
+                    {
+                        <span class="fw-semibold @(item.IsGroupLimitFull ? "text-danger" : null)">
+                            @item.GroupLimitLabel
+                        </span>
+                        <div class="small @(item.IsGroupLimitFull ? "text-danger" : "text-muted")">
+                            @(item.IsGroupLimitFull
+                                ? "Місць у групі більше немає"
+                                : $"Вільних місць: {remaining}")
+                        </div>
+                    }
+                    else
+                    {
+                        <span class="text-muted">@item.GroupLimitLabel</span>
+                    }
+                </td>
+                <td>@item.RequestedAt.ToLocalTime().ToString("g")</td>
+                <td class="text-end">
+                    @if (item.IsGroupLimitFull)
+                    {
+                        <button type="button" class="btn btn-sm btn-success" disabled title="Ліміт місць у групі вичерпано">
+                            Підтвердити
+                        </button>
+                    }
+                    else
+                    {
+                        <form asp-action="Confirm" method="post" class="d-inline">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="diplomaId" value="@item.DiplomaId"/>
+                            <button type="submit" class="btn btn-sm btn-success">Підтвердити</button>
+                        </form>
+                    }
+                    <button type="button"
+                            class="btn btn-sm btn-outline-danger"
+                            data-bs-toggle="modal"
+                            data-bs-target="#@rejectModalId">
+                        Відхилити
                     </button>
-                }
-                else
-                {
-                    <form asp-action="Confirm" method="post" class="d-inline">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="diplomaId" value="@item.DiplomaId"/>
-                        <button type="submit" class="btn btn-sm btn-success">Підтвердити</button>
-                    </form>
-                }
-                <button type="button"
-                        class="btn btn-sm btn-outline-danger"
-                        data-bs-toggle="modal"
-                        data-bs-target="#@rejectModalId">
-                    Відхилити
-                </button>
-            </td>
-        </tr>
-    }
-    </tbody>
-</table>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
 
 @foreach (SupervisorStudentItemViewModel item in Model.Items)
 {

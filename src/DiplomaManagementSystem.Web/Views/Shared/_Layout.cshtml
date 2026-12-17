@@ -1,4 +1,16 @@
-@using DiplomaManagementSystem.Web.AdminPreview
+@{
+    bool authenticated = User.Identity?.IsAuthenticated == true;
+    string? area = ViewContext.RouteData.Values["area"]?.ToString();
+    string moduleName = area switch
+    {
+        "SuperAdmin" => "Адміністрування системи",
+        "Admin" => "Кафедра",
+        "Student" => "Студент",
+        "Employee" => "Викладач",
+        "Secretary" => "Секретар",
+        _ => "Система випускових робіт"
+    };
+}
 <!DOCTYPE html>
 <html lang="uk">
 <head>
@@ -7,83 +19,95 @@
     <title>@ViewData["Title"] - Система випускових робіт</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
+    <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css"/>
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true"/>
     <link rel="stylesheet" href="~/DiplomaManagementSystem.Web.styles.css" asp-append-version="true"/>
 </head>
 <body>
-<header>
-    <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-light bg-white border-bottom box-shadow mb-3">
-        <div class="container-fluid">
-            <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">DMS</a>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
-                    aria-expanded="false" aria-label="Toggle navigation">
-                <span class="navbar-toggler-icon"></span>
-            </button>
-            <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
-                <ul class="navbar-nav flex-grow-1">
-                    @await Component.InvokeAsync("SuperAdminNav")
-                    @await Component.InvokeAsync("AdminNav")
-                    @await Component.InvokeAsync("StudentNav")
-                    @await Component.InvokeAsync("EmployeeNav")
-                    @await Component.InvokeAsync("SecretaryNav")
-                </ul>
-                <ul class="navbar-nav align-items-center">
-                    @if (User.Identity?.IsAuthenticated == true)
-                    {
-                        @await Component.InvokeAsync("AdminPreview", new { part = "switcher" })
-                        @await Component.InvokeAsync("ImpersonationDepartment")
-                        <li class="nav-item">
-                            <span class="nav-link text-dark mb-0 py-2">@User.Identity.Name</span>
-                        </li>
-                        <li class="nav-item">
-                            <form asp-area="" asp-controller="Account" asp-action="Logout" method="post" class="d-inline m-0">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-link nav-link py-2">Вийти</button>
-                            </form>
-                        </li>
-                    }
-                    else
-                    {
-                        <li class="nav-item">
-                            <a class="nav-link text-dark" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
-                        </li>
-                    }
-                </ul>
-            </div>
+<a class="app-skip" href="#main-content">Перейти до вмісту</a>
+<header class="app-header">
+    <div class="app-header__inner">
+        <div class="app-header__brand">
+            @if (authenticated)
+            {
+                <button class="app-menu-toggle d-lg-none" type="button" data-bs-toggle="offcanvas"
+                        data-bs-target="#app-navigation" aria-controls="app-navigation" aria-label="Відкрити меню навігації">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+            }
+            <a class="app-brand" asp-area="" asp-controller="Home" asp-action="@(authenticated ? "Modules" : "Index")">
+                <span class="app-brand__mark" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
+                <span>@moduleName</span>
+            </a>
         </div>
-    </nav>
-</header>
-<div class="container">
-    @await Component.InvokeAsync("AdminPreview", new { part = "banner" })
-    @if (ViewContext.RouteData.Values["area"]?.ToString() == "Secretary")
-    {
-        @await Component.InvokeAsync("SessionSelector")
-    }
-    else if (ViewContext.RouteData.Values["area"]?.ToString() == "Admin")
-    {
-        @await Component.InvokeAsync("DepartmentSelector", new { areaName = "Admin" })
-    }
-    else if (ViewContext.RouteData.Values["area"]?.ToString() == "Employee")
-    {
-        @await Component.InvokeAsync("DepartmentSelector", new { areaName = "Employee" })
-    }
-    <main role="main" class="pb-3">
-        @RenderBody()
-    </main>
-</div>
-
-<footer class="border-top footer text-muted">
-    <div class="container py-2">
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
-            <span>
-                &copy; @DateTime.UtcNow.Year Богдан Пашковський
-                (<a href="https://github.com/bpashkovskyi" target="_blank" rel="noopener noreferrer">@@bpashkovskyi</a>)
-            </span>
-            <a href="https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki"
-               target="_blank"
-               rel="noopener noreferrer">Документація</a>
+        <div class="app-header__account">
+            @if (authenticated)
+            {
+                <ul class="app-account-list">
+                    @await Component.InvokeAsync("AdminPreview", new { part = "switcher" })
+                    @await Component.InvokeAsync("ImpersonationDepartment")
+                </ul>
+                <span class="app-account-name"><i class="bi bi-person-circle me-1" aria-hidden="true"></i>@User.Identity?.Name</span>
+                <form asp-area="" asp-controller="Account" asp-action="Logout" method="post">
+                    @Html.AntiForgeryToken()
+                    <button class="btn btn-outline-light btn-sm" type="submit">
+                        <i class="bi bi-box-arrow-right me-1" aria-hidden="true"></i>Вийти
+                    </button>
+                </form>
+            }
+            else
+            {
+                <a class="btn btn-light" asp-area="" asp-controller="Account" asp-action="Login">Увійти (Google)</a>
+            }
         </div>
     </div>
+</header>
+<div class="app-shell@(authenticated ? " app-shell--signed-in" : "")">
+    @if (authenticated)
+    {
+        <aside class="app-sidebar offcanvas-lg offcanvas-start" id="app-navigation" tabindex="-1"
+               aria-labelledby="app-navigation-title">
+            <div class="offcanvas-header">
+                <h2 class="offcanvas-title h5" id="app-navigation-title">Навігація</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Закрити меню"></button>
+            </div>
+            <div class="offcanvas-body">
+                <nav aria-label="Основна навігація">
+                    <ul class="app-nav">
+                        <li class="app-nav__item">
+                            <a class="app-nav__link" asp-area="" asp-controller="Home" asp-action="Modules">
+                                <i class="bi bi-grid me-2" aria-hidden="true"></i>Модулі
+                            </a>
+                        </li>
+                        @await Component.InvokeAsync("SuperAdminNav")
+                        @await Component.InvokeAsync("AdminNav")
+                        @await Component.InvokeAsync("StudentNav")
+                        @await Component.InvokeAsync("EmployeeNav")
+                        @await Component.InvokeAsync("SecretaryNav")
+                    </ul>
+                </nav>
+            </div>
+        </aside>
+    }
+    <div class="app-content">
+        @await Component.InvokeAsync("AdminPreview", new { part = "banner" })
+        @if (area == "Secretary")
+        {
+            @await Component.InvokeAsync("SessionSelector")
+        }
+        else if (area is "Admin" or "Employee")
+        {
+            @await Component.InvokeAsync("DepartmentSelector", new { areaName = area })
+        }
+        <main id="main-content" tabindex="-1">
+            @RenderBody()
+        </main>
+    </div>
+</div>
+<footer class="app-footer">
+    <span>&copy; @DateTime.UtcNow.Year Богдан Пашковський</span>
+    <a href="https://github.com/bpashkovskyi-nung/DiplomaManagementSystem/wiki"
+       target="_blank" rel="noopener noreferrer">Документація</a>
 </footer>
 <script src="~/lib/jquery/dist/jquery.min.js"></script>
 <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

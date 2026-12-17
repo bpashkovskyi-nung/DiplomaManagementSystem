@@ -1,3 +1,9 @@
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="SuperAdmin" asp-controller="Home" asp-action="Index">@SuperAdminPageTitles.Home</a>
+@using DiplomaManagementSystem.Web.Navigation
+<li class="app-nav__group" aria-hidden="true">Система</li>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "SuperAdmin", "Home", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "SuperAdmin", "Home", "Index"))" asp-area="SuperAdmin" asp-controller="Home" asp-action="Index">
+        @await Html.PartialAsync("_NavIcon", "Home")
+        @SuperAdminPageTitles.Home
+    </a>
 </li>

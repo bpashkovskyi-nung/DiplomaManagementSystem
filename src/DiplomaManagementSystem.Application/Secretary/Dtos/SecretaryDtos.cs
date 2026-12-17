@@ -34,7 +34,11 @@ public sealed record DiplomaListFilterDto(
     TopicVersionStatus? TopicVersionStatus = null,
     ReviewAssignmentStatus? ReviewAssignmentStatus = null,
     bool? HasReviewerAssigned = null,
-    bool? AwaitingAdmissionCorrection = null);
+    bool? AwaitingAdmissionCorrection = null,
+    Guid? SupervisorId = null,
+    Guid? ReviewerId = null,
+    string? Sort = null,
+    bool Descending = false);
 
 public sealed record DiplomaListItemDto(
     Guid Id,
@@ -50,14 +54,23 @@ public sealed record DiplomaListItemDto(
     int OutcomeStepsTotal,
     string? DetailedStatusDisplay = null,
     string? DetailedStatusKey = null,
-    bool AwaitingAdmissionCorrection = false);
+    bool AwaitingAdmissionCorrection = false,
+    string? ReviewerName = null,
+    Guid? SupervisorId = null,
+    Guid? ReviewerId = null);
 
 public sealed record DiplomaListPageDto(
     Guid SessionId,
     DefenceSessionType SessionType,
     IReadOnlyList<DiplomaListItemDto> Items,
     DiplomaListFilterDto Filter,
-    IReadOnlyList<StudyGroupFilterOptionDto> StudyGroups);
+    IReadOnlyList<StudyGroupFilterOptionDto> StudyGroups)
+{
+    public IReadOnlyList<DiplomaPersonOptionDto> Supervisors { get; init; } = [];
+    public IReadOnlyList<DiplomaPersonOptionDto> Reviewers { get; init; } = [];
+}
+
+public sealed record DiplomaPersonOptionDto(Guid Id, string Name);
 
 public sealed record StudyGroupFilterOptionDto(Guid Id, string Name);
 

@@ -2,16 +2,19 @@ using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.AdminPreview.Contracts;
 using DiplomaManagementSystem.Application.Constants;
+using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Domain.Enums;
 
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Identity;
 
 namespace DiplomaManagementSystem.Web.AdminPreview;
 
 internal sealed class AdminPreviewClaimsTransformation(
     IAdminPreviewService adminPreviewService,
     IHttpContextAccessor httpContextAccessor,
-    IAdminPreviewUserLookup adminPreviewUserLookup) : IClaimsTransformation
+    IAdminPreviewUserLookup adminPreviewUserLookup,
+    UserManager<ApplicationUser> userManager) : IClaimsTransformation
 {
     public async Task<ClaimsPrincipal> TransformAsync(ClaimsPrincipal principal)
     {
@@ -54,22 +57,22 @@ internal sealed class AdminPreviewClaimsTransformation(
         ReplaceClaim(clone, ClaimTypes.Name, impersonatedUser.FullName);
         ReplaceClaim(clone, ClaimTypes.Email, impersonatedUser.Email ?? string.Empty);
 
-        string previewRole = mode switch
+        ApplicationUser? selectedUser = await userManager.FindByIdAsync(impersonatedUser.Id.ToString());
+        if (selectedUser is null)
         {
-            AdminPreviewMode.Student => RoleNames.Student,
-            AdminPreviewMode.Secretary or AdminPreviewMode.Employee => RoleNames.Employee,
-            _ => RoleNames.Employee,
-        };
-        if (!clone.HasClaim(claim => claim.Type == ClaimTypes.Role && claim.Value == previewRole))
-        {
-            clone.AddClaim(new Claim(ClaimTypes.Role, previewRole));
+            adminPreviewService.ClearImpersonation(httpContext);
+            return principal;
         }
 
-        if (!clone.HasClaim(claim => claim.Type == ClaimTypes.Role && claim.Value == RoleNames.Admin))
+        foreach (Claim claim in clone.FindAll(ClaimTypes.Role).ToList())
         {
-            clone.AddClaim(new Claim(ClaimTypes.Role, RoleNames.Admin));
+            clone.RemoveClaim(claim);
         }
 
+        foreach (string role in (await userManager.GetRolesAsync(selectedUser)).Where(role => role is RoleNames.Employee or RoleNames.Student))
+        {
+            clone.AddClaim(new Claim(ClaimTypes.Role, role));
+        }
         return new ClaimsPrincipal(clone);
     }
 

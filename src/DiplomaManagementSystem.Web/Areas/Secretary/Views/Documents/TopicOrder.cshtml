@@ -3,7 +3,9 @@
     ViewData["Title"] = SecretaryPageTitles.TopicOrder;
 }
 
-<h1 class="mb-1">@ViewData["Title"]</h1>
+<header class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+</header>
 <p class="text-muted mb-4">@Model.SessionLabel</p>
 
 <partial name="_TempDataAlerts"/>
@@ -30,7 +32,7 @@
         <label class="form-label">Групи</label>
         @if (!Model.StudyGroups.Any())
         {
-            <p class="text-muted">У сесії немає груп.</p>
+            <p class="empty-state">У сесії немає груп.</p>
         }
         else
         {

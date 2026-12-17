@@ -36,7 +36,11 @@ public sealed class SessionProgressController(
         bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken,
+        Guid? supervisorId = null,
+        Guid? reviewerId = null,
+        string? sort = null,
+        bool descending = false)
     {
         string? sessionLabel = await GetSessionLabelAsync(defenceSessionId, cancellationToken);
         if (sessionLabel is null)
@@ -56,6 +60,7 @@ public sealed class SessionProgressController(
             reviewAssignmentStatus,
             hasReviewerAssigned,
             awaitingAdmissionCorrection);
+        filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         DiplomaListPageDto? page = await diplomaListService.GetListAsync(
             defenceSessionId,

@@ -59,17 +59,34 @@ internal static class SecretaryDiplomaListProjection
             OutcomeStepTotal,
             detailedStatus?.Display,
             detailedStatus?.Key,
-            diploma.AwaitingAdmissionCorrection);
+            diploma.AwaitingAdmissionCorrection,
+            diploma.ReviewerId is Guid reviewerId && users.TryGetValue(reviewerId, out ApplicationUser? reviewer)
+                ? reviewer.FullName : null,
+            diploma.SupervisorId, diploma.ReviewerId);
     }
 
     public static List<DiplomaListItemDto> MapListItems(
         IEnumerable<Diploma> diplomas,
         IReadOnlyDictionary<Guid, ApplicationUser> users,
-        IReadOnlyDictionary<Guid, string> studyGroupNames) =>
-        diplomas
-            .Select(diploma => MapListItem(diploma, users, studyGroupNames))
-            .OrderBy(item => PersonNameSort.SurnameKey(item.StudentFullName), StringComparer.CurrentCultureIgnoreCase)
-            .ThenBy(item => item.StudentFullName, StringComparer.CurrentCultureIgnoreCase)
+        IReadOnlyDictionary<Guid, string> studyGroupNames,
+        bool preserveOrder = false)
+    {
+        IEnumerable<DiplomaListItemDto> items = diplomas.Select(diploma => MapListItem(diploma, users, studyGroupNames));
+        if (!preserveOrder)
+        {
+            items = items.OrderBy(item => PersonNameSort.SurnameKey(item.StudentFullName), StringComparer.CurrentCultureIgnoreCase)
+                .ThenBy(item => item.StudentFullName, StringComparer.CurrentCultureIgnoreCase);
+        }
+
+        return items.ToList();
+    }
+
+    public static IReadOnlyList<DiplomaPersonOptionDto> People(
+        IEnumerable<Guid?> ids, IReadOnlyDictionary<Guid, ApplicationUser> users) =>
+        ids.Where(id => id.HasValue && users.ContainsKey(id.Value))
+            .Select(id => new DiplomaPersonOptionDto(id!.Value, users[id.Value].FullName))
+            .DistinctBy(person => person.Id)
+            .OrderBy(person => person.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
 
     private static DetailedStatus? ResolveDetailedStatus(Diploma diploma)

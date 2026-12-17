@@ -27,6 +27,12 @@ internal static class SecretaryListViewModelMapper
                 Search = filter.Search,
                 LifecycleStatuses = BuildLifecycleSelectList(filter.LifecycleStatus),
                 AdmissionSteps = BuildAdmissionStepSelectList(filter.CurrentAdmissionStep),
+                SupervisorId = filter.SupervisorId,
+                ReviewerId = filter.ReviewerId,
+                Sort = filter.Sort,
+                Descending = filter.Descending,
+                Supervisors = BuildPeople(page.Supervisors.Select(i => ((Guid?)i.Id, (string?)i.Name)), filter.SupervisorId, "Усі керівники"),
+                Reviewers = BuildPeople(page.Reviewers.Select(i => ((Guid?)i.Id, (string?)i.Name)), filter.ReviewerId, "Усі рецензенти"),
                 StudyGroups = page.StudyGroups
                 .Select(group => new SelectListItem(group.Name, group.Id.ToString(), group.Id == filter.StudyGroupId))
                 .Prepend(new SelectListItem("Усі групи", string.Empty))
@@ -51,6 +57,12 @@ internal static class SecretaryListViewModelMapper
                 Search = filter.Search,
                 LifecycleStatuses = BuildLifecycleSelectList(filter.LifecycleStatus),
                 AdmissionSteps = BuildAdmissionStepSelectList(filter.CurrentAdmissionStep),
+                SupervisorId = filter.SupervisorId,
+                ReviewerId = filter.ReviewerId,
+                Sort = filter.Sort,
+                Descending = filter.Descending,
+                Supervisors = BuildPeople(page.Supervisors.Select(i => ((Guid?)i.Id, (string?)i.Name)), filter.SupervisorId, "Усі керівники"),
+                Reviewers = BuildPeople(page.Reviewers.Select(i => ((Guid?)i.Id, (string?)i.Name)), filter.ReviewerId, "Усі рецензенти"),
                 StudyGroups = page.StudyGroups
                     .Select(group => new SelectListItem(group.Name, group.Id.ToString(), group.Id == filter.StudyGroupId))
                     .Prepend(new SelectListItem("Усі групи", string.Empty))
@@ -72,6 +84,12 @@ internal static class SecretaryListViewModelMapper
             Search = filter.Search,
             LifecycleStatuses = BuildLifecycleSelectList(filter.LifecycleStatus),
             AdmissionSteps = BuildAdmissionStepSelectList(filter.CurrentAdmissionStep),
+            SupervisorId = filter.SupervisorId,
+            ReviewerId = filter.ReviewerId,
+            Sort = filter.Sort,
+            Descending = filter.Descending,
+            Supervisors = BuildPeople(page.Supervisors.Select(i => ((Guid?)i.Id, (string?)i.Name)), filter.SupervisorId, "Усі керівники"),
+            Reviewers = BuildPeople(page.Reviewers.Select(i => ((Guid?)i.Id, (string?)i.Name)), filter.ReviewerId, "Усі рецензенти"),
             StudyGroups = page.StudyGroups
                 .Select(group => new SelectListItem(group.Name, group.Id.ToString(), group.Id == filter.StudyGroupId))
                 .Prepend(new SelectListItem("Усі групи", string.Empty))
@@ -86,6 +104,9 @@ internal static class SecretaryListViewModelMapper
         StudentEmail = item.StudentEmail,
         StudyGroupName = item.StudyGroupName,
         SupervisorName = item.SupervisorName,
+        ReviewerName = item.ReviewerName,
+        SupervisorId = item.SupervisorId,
+        ReviewerId = item.ReviewerId,
         TopicTitle = item.TopicTitle,
         LifecycleStatus = item.LifecycleStatus,
         DetailedStatusDisplay = item.DetailedStatusDisplay,
@@ -102,6 +123,17 @@ internal static class SecretaryListViewModelMapper
         OutcomeStepsCompleted = item.OutcomeStepsCompleted,
         OutcomeStepsTotal = item.OutcomeStepsTotal,
     };
+
+    private static List<SelectListItem> BuildPeople(
+        IEnumerable<(Guid? Id, string? Name)> people, Guid? selected, string all)
+    {
+        return people.Where(p => p.Id.HasValue && !string.IsNullOrWhiteSpace(p.Name))
+            .DistinctBy(p => p.Id)
+            .OrderBy(p => p.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(p => new SelectListItem(p.Name!, p.Id.ToString(), p.Id == selected))
+            .Prepend(new SelectListItem(all, string.Empty, selected is null))
+            .ToList();
+    }
 
     private static List<SelectListItem> BuildLifecycleSelectList(DiplomaLifecycleStatus? selected)
     {

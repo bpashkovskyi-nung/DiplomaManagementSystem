@@ -2,7 +2,6 @@ using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
-using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
 using DiplomaManagementSystem.Web.Areas.Employee.Controllers;
 using DiplomaManagementSystem.Web.Areas.Employee.Models;
@@ -19,54 +18,6 @@ namespace DiplomaManagementSystem.Web.Tests.Employee;
 public sealed class DepartmentHeadControllerTests
 {
     private static readonly Guid EmployeeId = Guid.NewGuid();
-
-    [Fact]
-    public async Task Students_WhenSessionsExist_SelectsFirstAndMapsOverview()
-    {
-        Guid sessionId = Guid.NewGuid();
-        FakeWorkflowService service = new()
-        {
-            Sessions = [(sessionId, "Сесія 2026")],
-            Students =
-            [
-                new DepartmentHeadStudentOverviewDto(
-                    Guid.NewGuid(),
-                    "Студент",
-                    "КН-26-1",
-                    "Керівник",
-                    "Тема",
-                    DiplomaLifecycleStatus.AwaitingSupervisor,
-                    null),
-            ],
-        };
-
-        ViewResult result = Assert.IsType<ViewResult>(await CreateController(service).Students(null, CancellationToken.None));
-        DepartmentHeadStudentsViewModel model = Assert.IsType<DepartmentHeadStudentsViewModel>(result.Model);
-
-        Assert.Equal(sessionId, model.SelectedSessionId);
-        Assert.True(Assert.Single(model.Sessions).Selected);
-        DepartmentHeadStudentItemViewModel item = Assert.Single(model.Items);
-        Assert.Equal("Студент", item.StudentFullName);
-        Assert.Equal("КН-26-1", item.StudyGroupName);
-        Assert.Equal("Керівник", item.SupervisorFullName);
-        Assert.Equal("Тема", item.TopicTitle);
-        Assert.Equal(EmployeeId, service.LastUserId);
-        Assert.Equal(sessionId, service.LastSessionId);
-    }
-
-    [Fact]
-    public async Task Students_WhenNoSessions_ReturnsEmptySelection()
-    {
-        FakeWorkflowService service = new();
-
-        ViewResult result = Assert.IsType<ViewResult>(await CreateController(service).Students(null, CancellationToken.None));
-        DepartmentHeadStudentsViewModel model = Assert.IsType<DepartmentHeadStudentsViewModel>(result.Model);
-
-        Assert.Null(model.SelectedSessionId);
-        Assert.Empty(model.Sessions);
-        Assert.Empty(model.Items);
-        Assert.Null(service.LastSessionId);
-    }
 
     [Fact]
     public async Task PendingTopics_MapsReviewRows()
@@ -168,26 +119,12 @@ public sealed class DepartmentHeadControllerTests
     private sealed class FakeWorkflowService : IDepartmentHeadWorkflowService
     {
         public IReadOnlyList<(Guid SessionId, string Label)> Sessions { get; init; } = [];
-        public IReadOnlyList<DepartmentHeadStudentOverviewDto> Students { get; init; } = [];
         public IReadOnlyList<TopicReviewItemDto> Topics { get; init; } = [];
         public DomainException? ApproveError { get; init; }
         public Guid? LastUserId { get; private set; }
         public Guid? LastSessionId { get; private set; }
         public ApproveTopicDto? LastApproved { get; private set; }
         public ReviewTopicDto? LastRejected { get; private set; }
-
-        public Task<IReadOnlyList<(Guid SessionId, string Label)>> ListSessionsAsync(Guid departmentHeadId, CancellationToken cancellationToken = default)
-        {
-            LastUserId = departmentHeadId;
-            return Task.FromResult(Sessions);
-        }
-
-        public Task<IReadOnlyList<DepartmentHeadStudentOverviewDto>> GetStudentsOverviewAsync(Guid departmentHeadId, Guid? sessionId = null, CancellationToken cancellationToken = default)
-        {
-            LastUserId = departmentHeadId;
-            LastSessionId = sessionId;
-            return Task.FromResult(Students);
-        }
 
         public Task<IReadOnlyList<TopicReviewItemDto>> GetPendingTopicsAsync(Guid departmentHeadId, CancellationToken cancellationToken = default)
         {

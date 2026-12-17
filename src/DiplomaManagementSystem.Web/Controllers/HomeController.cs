@@ -60,7 +60,7 @@ public class HomeController(
 
         if (User.IsInRole(RoleNames.Employee))
         {
-            return RedirectToAction("Index", "Home", new { area = "Employee" });
+            return RedirectToAction("Index", "Diplomas", new { area = "Employee" });
         }
 
         return View();
@@ -68,7 +68,41 @@ public class HomeController(
 
     private Task<IActionResult> RedirectEmployeePreviewAsync()
     {
-        return Task.FromResult<IActionResult>(RedirectToAction("Index", "Home", new { area = "Employee" }));
+        return Task.FromResult<IActionResult>(RedirectToAction("Index", "Diplomas", new { area = "Employee" }));
+    }
+
+    [Authorize]
+    [HttpGet]
+    public async Task<IActionResult> Modules(CancellationToken cancellationToken)
+    {
+        ModuleCardViewModel[] definitions =
+        [
+            new("Адміністрування системи", "Факультети та кафедри університету.", "buildings", "SuperAdmin", "Home", AdminPreviewMode.SuperAdmin),
+            new("Кафедра", "Керування даними та процесами кафедри.", "building", "Admin", "Home", AdminPreviewMode.Admin),
+            new("Секретар", "Організація захистів та підготовка документів.", "clipboard-check", "Secretary", "Diplomas", AdminPreviewMode.Secretary),
+            new("Викладач", "Роботи студентів і завдання викладача.", "person-workspace", "Employee", "Diplomas", AdminPreviewMode.Employee),
+            new("Студент", "Тема, документи та поступ випускової роботи.", "mortarboard", "Student", "Diploma", AdminPreviewMode.Student),
+        ];
+
+        if (adminPreviewService.IsAdmin(User, HttpContext) && !adminPreviewService.HasImpersonation(HttpContext))
+        {
+            return View(definitions.Where(module =>
+                module.PreviewMode != AdminPreviewMode.SuperAdmin || featureFlags.Value.MultiTenant).ToList());
+        }
+
+        string? userIdValue = User.FindFirstValue(ClaimTypes.NameIdentifier);
+        bool isSecretary = userIdValue is not null
+                           && Guid.TryParse(userIdValue, out Guid userId)
+                           && await secretaryAccessService.IsSecretaryAsync(userId, cancellationToken);
+
+        return View(definitions.Where(module => module.Area switch
+        {
+            "Admin" => !adminPreviewService.HasImpersonation(HttpContext) && User.IsInRole(RoleNames.Admin),
+            "Secretary" => isSecretary,
+            "Employee" => User.IsInRole(RoleNames.Employee),
+            "Student" => User.IsInRole(RoleNames.Student),
+            _ => false,
+        }).Select(module => module with { PreviewMode = null }).ToList());
     }
 
     public IActionResult Privacy()

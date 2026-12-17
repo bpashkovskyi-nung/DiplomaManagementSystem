@@ -1,9 +1,30 @@
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Employee" asp-controller="Home" asp-action="Index">@EmployeePageTitles.Home</a>
+@using DiplomaManagementSystem.Web.Navigation
+@using DiplomaManagementSystem.Web.Areas.Employee.Models
+@model IReadOnlyList<EmployeeSidebarGroup>
+<li class="app-nav__group" aria-hidden="true">Викладач</li>
+<li class="app-nav__item">
+    <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Diplomas", "Index") is not null ? " is-current" : "")"
+       aria-current="@(AppNavigation.CurrentLocation(ViewContext, "Employee", "Diplomas", "Index"))" asp-area="Employee" asp-controller="Diplomas" asp-action="Index">
+        @await Html.PartialAsync("_NavIcon", "Diplomas")
+        Дипломи кафедри
+    </a>
 </li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Employee" asp-controller="Diplomas" asp-action="Index">Дипломи кафедри</a>
-</li>
-<li class="nav-item">
-    <a class="nav-link text-dark" asp-area="Employee" asp-controller="Reports" asp-action="Progress">@EmployeePageTitles.DepartmentProgressReport</a>
-</li>
+@foreach (EmployeeSidebarGroup group in Model)
+{
+    <li class="app-nav__group" aria-hidden="true">@group.Title</li>
+    @foreach (EmployeeSidebarLink link in group.Links)
+    {
+        <li class="app-nav__item">
+            <a class="app-nav__link@(link.IsActive ? " is-current" : "")"
+               aria-current="@(link.IsActive ? "page" : null)"
+               asp-area="Employee" asp-controller="@link.Controller" asp-action="@link.Action">
+                @await Html.PartialAsync("_NavIcon", link.Action)
+                @link.Text
+                @if (!link.CountsStudents)
+                {
+                    <span class="badge @(link.Count > 0 ? "bg-primary" : "bg-secondary")">@link.Count</span>
+                }
+            </a>
+        </li>
+    }
+}

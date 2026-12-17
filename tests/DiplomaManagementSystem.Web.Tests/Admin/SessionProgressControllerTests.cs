@@ -37,7 +37,7 @@ public sealed class SessionProgressControllerTests
         FakeDiplomaListService listService = new();
         SessionProgressController controller = CreateController(new FakeSessionService(), listService, new FakeDepartmentDiplomaReadService());
 
-        IActionResult result = await controller.Diplomas(Guid.NewGuid(), null, null, null, null, null, null, null, null, null, null);
+        IActionResult result = await controller.Diplomas(Guid.NewGuid(), null, null, null, null, null, null, null, null, null, null, CancellationToken.None);
 
         Assert.IsType<NotFoundResult>(result);
         Assert.False(listService.Called);
@@ -53,7 +53,7 @@ public sealed class SessionProgressControllerTests
             listService,
             new FakeDepartmentDiplomaReadService());
 
-        IActionResult result = await controller.Diplomas(sessionId, null, null, null, null, null, null, null, null, null, null);
+        IActionResult result = await controller.Diplomas(sessionId, null, null, null, null, null, null, null, null, null, null, CancellationToken.None);
 
         Assert.IsType<NotFoundResult>(result);
         Assert.True(listService.Called);
@@ -75,7 +75,7 @@ public sealed class SessionProgressControllerTests
         ViewResult result = Assert.IsType<ViewResult>(
             await controller.Diplomas(sessionId, DiplomaLifecycleStatus.TopicApproved, AdmissionStep.SupervisorFeedback,
                 SupervisorAssignmentStatus.Confirmed, true, TopicVersionStatus.Approved, ReviewAssignmentStatus.Assigned,
-                true, false, Guid.NewGuid(), "name"));
+                true, false, Guid.NewGuid(), "name", CancellationToken.None));
         AdminSessionDiplomasViewModel model = Assert.IsType<AdminSessionDiplomasViewModel>(result.Model);
 
         Assert.Equal(sessionId, model.DefenceSessionId);

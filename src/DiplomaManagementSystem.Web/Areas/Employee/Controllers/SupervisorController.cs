@@ -41,7 +41,11 @@ public sealed class SupervisorController(
         AdmissionStep? currentAdmissionStep,
         Guid? studyGroupId,
         string? search,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? supervisorId = null,
+        Guid? reviewerId = null,
+        string? sort = null,
+        bool descending = false)
     {
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
@@ -50,6 +54,7 @@ public sealed class SupervisorController(
             null,
             studyGroupId,
             search);
+        filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         SupervisorDiplomaListPageDto page = await supervisorDiplomaListService.GetListAsync(
             GetUserId(),
@@ -59,7 +64,7 @@ public sealed class SupervisorController(
         SupervisorStudentsListViewModel model = SecretaryListViewModelMapper.MapSupervisorStudents(
             page,
             filter,
-            showSupervisorColumn: false,
+            showSupervisorColumn: true,
             showDetailsLink: true);
 
         return View(model);

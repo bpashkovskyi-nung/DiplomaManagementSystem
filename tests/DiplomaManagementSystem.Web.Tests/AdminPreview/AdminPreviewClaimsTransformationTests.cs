@@ -2,10 +2,12 @@ using System.Security.Claims;
 
 using DiplomaManagementSystem.Application.AdminPreview.Contracts;
 using DiplomaManagementSystem.Application.Constants;
+using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Web.AdminPreview;
 
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 
 namespace DiplomaManagementSystem.Web.Tests.AdminPreview;
 
@@ -88,7 +90,35 @@ public sealed class AdminPreviewClaimsTransformationTests
         return new AdminPreviewClaimsTransformation(
             _previewService,
             _httpContextAccessor,
-            _userLookup);
+            _userLookup,
+            new StubUserManager(_previewService.Mode == AdminPreviewMode.Student));
+    }
+
+    private sealed class StubUserManager(bool student) : UserManager<ApplicationUser>(
+        new StubUserStore(), Microsoft.Extensions.Options.Options.Create(new IdentityOptions()), new PasswordHasher<ApplicationUser>(),
+        [], [], new UpperInvariantLookupNormalizer(), new IdentityErrorDescriber(), null!,
+        Microsoft.Extensions.Logging.Abstractions.NullLogger<UserManager<ApplicationUser>>.Instance)
+    {
+        public override Task<ApplicationUser?> FindByIdAsync(string userId) =>
+            Task.FromResult<ApplicationUser?>(new ApplicationUser { Id = Guid.Parse(userId) });
+
+        public override Task<IList<string>> GetRolesAsync(ApplicationUser user) =>
+            Task.FromResult<IList<string>>([student ? RoleNames.Student : RoleNames.Employee]);
+    }
+
+    private sealed class StubUserStore : IUserStore<ApplicationUser>
+    {
+        public void Dispose() { }
+        public Task<string> GetUserIdAsync(ApplicationUser user, CancellationToken cancellationToken) => Task.FromResult(user.Id.ToString());
+        public Task<string?> GetUserNameAsync(ApplicationUser user, CancellationToken cancellationToken) => Task.FromResult(user.UserName);
+        public Task SetUserNameAsync(ApplicationUser user, string? userName, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<string?> GetNormalizedUserNameAsync(ApplicationUser user, CancellationToken cancellationToken) => Task.FromResult(user.NormalizedUserName);
+        public Task SetNormalizedUserNameAsync(ApplicationUser user, string? name, CancellationToken cancellationToken) => Task.CompletedTask;
+        public Task<IdentityResult> CreateAsync(ApplicationUser user, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IdentityResult> UpdateAsync(ApplicationUser user, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<IdentityResult> DeleteAsync(ApplicationUser user, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ApplicationUser?> FindByIdAsync(string id, CancellationToken cancellationToken) => throw new NotSupportedException();
+        public Task<ApplicationUser?> FindByNameAsync(string name, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private static ClaimsPrincipal CreatePrincipal(string role, Guid? userId = null)

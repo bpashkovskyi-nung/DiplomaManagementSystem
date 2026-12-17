@@ -1,6 +1,8 @@
 using DiplomaManagementSystem.Application;
 using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Employee.Dtos;
+using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Integration.Tests.Support;
 
@@ -25,6 +27,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
 
         IEmployeeHomeService employeeHomeService = services.GetRequiredService<IEmployeeHomeService>();
         EmployeeHomeDto home = await employeeHomeService.GetHomeAsync(scenario.SupervisorId, CancellationToken.None);
+        await AssertSidebarMatchesHomeAsync(employeeHomeService, scenario.SupervisorId, home);
 
         EmployeeRoleCardDto topicReviews = Assert.Single(
             home.Roles,
@@ -53,6 +56,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
 
         IEmployeeHomeService employeeHomeService = scope.ServiceProvider.GetRequiredService<IEmployeeHomeService>();
         EmployeeHomeDto home = await employeeHomeService.GetHomeAsync(scenario.SupervisorId, CancellationToken.None);
+        await AssertSidebarMatchesHomeAsync(employeeHomeService, scenario.SupervisorId, home);
 
         EmployeeRoleCardDto feedbackCard = Assert.Single(
             home.Roles,
@@ -86,6 +90,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
 
         IEmployeeHomeService employeeHomeService = services.GetRequiredService<IEmployeeHomeService>();
         EmployeeHomeDto home = await employeeHomeService.GetHomeAsync(scenario.HeadId, CancellationToken.None);
+        await AssertSidebarMatchesHomeAsync(employeeHomeService, scenario.HeadId, home);
 
         EmployeeRoleCardDto headCard = Assert.Single(
             home.Roles,
@@ -117,6 +122,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
 
         IEmployeeHomeService employeeHomeService = services.GetRequiredService<IEmployeeHomeService>();
         EmployeeHomeDto home = await employeeHomeService.GetHomeAsync(scenario.FormattingId, CancellationToken.None);
+        await AssertSidebarMatchesHomeAsync(employeeHomeService, scenario.FormattingId, home);
 
         EmployeeRoleCardDto formattingCard = Assert.Single(
             home.Roles,
@@ -155,6 +161,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
 
         IEmployeeHomeService employeeHomeService = services.GetRequiredService<IEmployeeHomeService>();
         EmployeeHomeDto home = await employeeHomeService.GetHomeAsync(scenario.ReviewerId, CancellationToken.None);
+        await AssertSidebarMatchesHomeAsync(employeeHomeService, scenario.ReviewerId, home);
 
         EmployeeRoleCardDto reviewerCard = Assert.Single(
             home.Roles,
@@ -195,6 +202,7 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
 
         IEmployeeHomeService employeeHomeService = services.GetRequiredService<IEmployeeHomeService>();
         EmployeeHomeDto home = await employeeHomeService.GetHomeAsync(scenario.AntiPlagiarismId, CancellationToken.None);
+        await AssertSidebarMatchesHomeAsync(employeeHomeService, scenario.AntiPlagiarismId, home);
 
         EmployeeRoleCardDto antiPlagiarismCard = Assert.Single(
             home.Roles,
@@ -202,5 +210,50 @@ public sealed class EmployeeHomeScenarioTests(PostgreSqlFixture fixture)
         Assert.Equal(1, antiPlagiarismCard.PendingCount);
         Assert.Equal("AntiPlagiarism", antiPlagiarismCard.Controller);
         Assert.Equal("Pending", antiPlagiarismCard.Action);
+    }
+
+    [Fact]
+    public async Task ReviewerSidebar_DoesNotCountAnAlreadyApprovedAttempt()
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
+            .SeedFullScenarioAsync();
+
+        await using AsyncServiceScope scope = fixture.CreateProvider().CreateAsyncScope();
+        IServiceProvider services = scope.ServiceProvider;
+        await WorkflowScenarioRunner.RunUpToExternalReviewStepAsync(services, scenario);
+
+        IEmployeeHomeQueries queries = services.GetRequiredService<IEmployeeHomeQueries>();
+        Assert.Equal(1, await queries.CountPendingReviewerAssignmentsAsync(scenario.ReviewerId));
+
+        IApplicationDbContext db = services.GetRequiredService<IApplicationDbContext>();
+        db.DiplomaAdmissionStepAttempts.Add(new DiplomaAdmissionStepAttempt
+        {
+            Id = Guid.NewGuid(),
+            DiplomaId = scenario.DiplomaId,
+            Step = AdmissionStep.ExternalReview,
+            AttemptNumber = 1,
+            Outcome = CheckpointOutcome.Approved,
+            RecordedById = scenario.ReviewerId,
+            RecordedAt = DateTimeOffset.UtcNow,
+        });
+        await db.SaveChangesAsync();
+
+        Assert.Equal(0, await queries.CountPendingReviewerAssignmentsAsync(scenario.ReviewerId));
+    }
+
+    private static async Task AssertSidebarMatchesHomeAsync(
+        IEmployeeHomeService service,
+        Guid employeeId,
+        EmployeeHomeDto home)
+    {
+        EmployeeHomeDto sidebar = await service.GetSidebarAsync(employeeId, CancellationToken.None);
+
+        static string[] Routes(EmployeeHomeDto value) => value.Roles
+            .Select(role => $"{role.RoleKey}:{role.Controller}:{role.Action}:{role.CountsStudents}")
+            .OrderBy(route => route, StringComparer.Ordinal)
+            .ToArray();
+
+        Assert.Equal(Routes(home), Routes(sidebar));
     }
 }

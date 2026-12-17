@@ -27,40 +27,42 @@
     <form asp-action="SaveRoles" method="post">
         @Html.AntiForgeryToken()
         <input type="hidden" name="DefenceSessionId" value="@Model.DefenceSessionId"/>
-        <table class="table table-striped align-middle">
-            <thead>
-            <tr>
-                <th>Роль</th>
-                <th>Викладач</th>
-            </tr>
-            </thead>
-            <tbody>
-            @for (int i = 0; i < Model.Roles.Count; i++)
-            {
-                AnnualRoleSlotViewModel role = Model.Roles[i];
+        <div class="table-responsive" role="region" aria-label="Таблиця даних" tabindex="0">
+            <table class="table table-striped align-middle data-table">
+                <thead>
                 <tr>
-                    <td>@role.RoleDisplay</td>
-                    <td>
-                        <input type="hidden" name="Roles[@i].RoleType" value="@role.RoleType"/>
-                        <select name="Roles[@i].EmployeeId" class="form-select">
-                            <option value="">Обрати</option>
-                            @foreach (SelectListItem employee in Model.Employees)
-                            {
-                                if (role.AssignedEmployeeId?.ToString() == employee.Value)
-                                {
-                                    <option value="@employee.Value" selected>@employee.Text</option>
-                                }
-                                else
-                                {
-                                    <option value="@employee.Value">@employee.Text</option>
-                                }
-                            }
-                        </select>
-                    </td>
+                    <th>Роль</th>
+                    <th>Викладач</th>
                 </tr>
-            }
-            </tbody>
-        </table>
+                </thead>
+                <tbody>
+                @for (int i = 0; i < Model.Roles.Count; i++)
+                {
+                    AnnualRoleSlotViewModel role = Model.Roles[i];
+                    <tr>
+                        <td>@role.RoleDisplay</td>
+                        <td>
+                            <input type="hidden" name="Roles[@i].RoleType" value="@role.RoleType"/>
+                            <select name="Roles[@i].EmployeeId" class="form-select">
+                                <option value="">Обрати</option>
+                                @foreach (SelectListItem employee in Model.Employees)
+                                {
+                                    if (role.AssignedEmployeeId?.ToString() == employee.Value)
+                                    {
+                                        <option value="@employee.Value" selected>@employee.Text</option>
+                                    }
+                                    else
+                                    {
+                                        <option value="@employee.Value">@employee.Text</option>
+                                    }
+                                }
+                            </select>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
         <button type="submit" class="btn btn-primary">Зберегти</button>
     </form>
 </section>

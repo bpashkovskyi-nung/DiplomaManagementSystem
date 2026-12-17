@@ -34,7 +34,11 @@ public sealed class DiplomasController(
         bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        Guid? supervisorId = null,
+        Guid? reviewerId = null,
+        string? sort = null,
+        bool descending = false)
     {
         Guid employeeId = GetUserId();
         IReadOnlyList<(Guid SessionId, string Label)> sessions =
@@ -57,6 +61,7 @@ public sealed class DiplomasController(
             reviewAssignmentStatus,
             hasReviewerAssigned,
             awaitingAdmissionCorrection);
+        filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         EmployeeSessionDiplomasPageViewModel model = new()
         {

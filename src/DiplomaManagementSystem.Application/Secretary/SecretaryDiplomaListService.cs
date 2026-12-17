@@ -42,6 +42,7 @@ internal sealed class SecretaryDiplomaListService(
         var userIds = diplomas
             .Select(diploma => diploma.StudentId)
             .Concat(diplomas.Where(diploma => diploma.SupervisorId.HasValue).Select(diploma => diploma.SupervisorId!.Value))
+            .Concat(diplomas.Where(diploma => diploma.ReviewerId.HasValue).Select(diploma => diploma.ReviewerId!.Value))
             .ToHashSet();
 
         Dictionary<Guid, ApplicationUser> users = await userDisplayQueries.LoadUsersAsync(userIds, cancellationToken);
@@ -72,8 +73,13 @@ internal sealed class SecretaryDiplomaListService(
         List<DiplomaListItemDto> items = SecretaryDiplomaListProjection.MapListItems(
             filtered,
             users,
-            studyGroupNames);
+            studyGroupNames,
+            preserveOrder: true);
 
-        return new DiplomaListPageDto(sessionId, sessionType.Value, items, filter, studyGroups);
+        return new DiplomaListPageDto(sessionId, sessionType.Value, items, filter, studyGroups)
+        {
+            Supervisors = SecretaryDiplomaListProjection.People(diplomas.Select(d => d.SupervisorId), users),
+            Reviewers = SecretaryDiplomaListProjection.People(diplomas.Select(d => d.ReviewerId), users),
+        };
     }
 }

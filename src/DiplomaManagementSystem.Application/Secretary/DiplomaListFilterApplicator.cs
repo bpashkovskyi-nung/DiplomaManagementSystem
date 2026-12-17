@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Application.Common;
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Domain.Entities;
@@ -97,6 +98,28 @@ internal static class DiplomaListFilterApplicator
             });
         }
 
-        return filtered;
+        if (filter.SupervisorId.HasValue)
+        {
+            filtered = filtered.Where(d => d.SupervisorId == filter.SupervisorId);
+        }
+
+        if (filter.ReviewerId.HasValue)
+        {
+            filtered = filtered.Where(d => d.ReviewerId == filter.ReviewerId);
+        }
+
+        string Name(Guid? id) => id.HasValue && users.TryGetValue(id.Value, out ApplicationUser? user)
+            ? PersonNameSort.SurnameKey(user.FullName) : string.Empty;
+
+        Func<Diploma, string> key = filter.Sort?.ToLowerInvariant() switch
+        {
+            "supervisor" => d => Name(d.SupervisorId),
+            "reviewer" => d => Name(d.ReviewerId),
+            "status" => d => d.LifecycleStatus.ToString(),
+            _ => d => Name(d.StudentId),
+        };
+        return filter.Descending
+            ? filtered.OrderByDescending(key, StringComparer.CurrentCultureIgnoreCase).ThenBy(d => Name(d.StudentId))
+            : filtered.OrderBy(key, StringComparer.CurrentCultureIgnoreCase).ThenBy(d => Name(d.StudentId));
     }
 }

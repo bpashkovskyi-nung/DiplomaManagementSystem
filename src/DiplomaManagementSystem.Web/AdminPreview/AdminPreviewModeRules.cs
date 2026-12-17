@@ -58,6 +58,11 @@ internal static class AdminPreviewModeRules
             return true;
         }
 
+        if (previewService.HasImpersonation(httpContext, user))
+        {
+            return area is "Employee" or "Secretary" or "Student";
+        }
+
         return AreaMatchesMode(area, previewService.GetMode(httpContext, user));
     }
 }

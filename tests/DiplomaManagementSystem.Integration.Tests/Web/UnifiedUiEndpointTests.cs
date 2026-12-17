@@ -34,9 +34,20 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             EmployeePageTitles.ConfirmStudentRequestNav,
             EmployeePageTitles.ApproveTopicNav,
             EmployeePageTitles.SubmitSupervisorFeedbackNav);
-        Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
-        Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebar(
+            html,
+            "/Employee/Supervisor/Students",
+            "/Employee/Supervisor/Students",
+            "/Employee/Supervisor/PendingStudents",
+            "/Employee/Supervisor/TopicReviews",
+            "/Employee/Supervisor/Checkpoints",
+            "/Employee/Supervisor/Progress");
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebarExcludesRoles(
+            html, "Reviewer", "DepartmentHead", "AntiPlagiarism", "FormattingReview");
+        Assert.Contains("/Employee/Diplomas", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"table data-table align-middle\"", html, StringComparison.Ordinal);
+        Assert.Contains("<th scope=\"col\">", html, StringComparison.Ordinal);
+        Assert.Contains("<td data-label=", html, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,8 +99,14 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         UnifiedUiHtmlAssertions.AssertContainsNavTitles(
             html,
             EmployeePageTitles.MyStudentsNav);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
-        Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
+        Assert.Contains("/Employee/Diplomas", html, StringComparison.Ordinal);
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebar(
+            html,
+            "/Employee/Reviewer/Assignments",
+            "/Employee/Reviewer/Students",
+            "/Employee/Reviewer/Assignments");
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebarExcludesRoles(
+            html, "Supervisor", "DepartmentHead", "AntiPlagiarism", "FormattingReview");
     }
 
     [Fact]
@@ -111,9 +128,14 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
 
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.AntiPlagiarism);
         UnifiedUiHtmlAssertions.AssertCheckpointQueueTable(html);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
+        Assert.Contains("/Employee/Diplomas", html, StringComparison.Ordinal);
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.AntiPlagiarismRole);
-        Assert.Contains("employee-role-chrome", html, StringComparison.Ordinal);
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebar(
+            html,
+            "/Employee/AntiPlagiarism/Pending",
+            "/Employee/AntiPlagiarism/Pending");
+        UnifiedUiHtmlAssertions.AssertEmployeeSidebarExcludesRoles(
+            html, "Supervisor", "Reviewer", "DepartmentHead", "FormattingReview");
         Assert.DoesNotContain(EmployeePageTitles.ConfirmStudentRequestNav, html, StringComparison.Ordinal);
     }
 
@@ -175,7 +197,7 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
         string html = await response.Content.ReadAsStringAsync();
 
         IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.ApproveTopicAsDepartmentHead);
-        IntegrationTestHtmlAssertions.AssertContainsText(html, EmployeePageTitles.Home);
+        Assert.Contains("/Employee/Diplomas", html, StringComparison.Ordinal);
         Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
     }
 
@@ -199,7 +221,9 @@ public sealed class UnifiedUiEndpointTests(PostgreSqlFixture fixture)
             DefenceWorkLabel.PluralCapitalized(DefenceSessionType.Bachelor),
             SecretaryPageTitles.TopicOrder,
             SecretaryPageTitles.AdmittedReport);
-        Assert.Contains("table table-striped align-middle", html, StringComparison.Ordinal);
+        Assert.Contains("class=\"table data-table align-middle\"", html, StringComparison.Ordinal);
+        Assert.Contains("<th scope=\"col\">", html, StringComparison.Ordinal);
+        Assert.Contains("<td data-label=", html, StringComparison.Ordinal);
     }
 
     [Fact]

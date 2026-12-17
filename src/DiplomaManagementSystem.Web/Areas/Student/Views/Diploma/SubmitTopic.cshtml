@@ -3,7 +3,9 @@
     ViewData["Title"] = string.IsNullOrWhiteSpace(Model.Title) ? "Подати тему" : "Редагувати тему";
 }
 
-<h1 class="mb-4">@ViewData["Title"]</h1>
+<header class="page-heading">
+    <h1>@ViewData["Title"]</h1>
+</header>
 
 <form asp-action="SubmitTopic" method="post" class="col-lg-8">
     @Html.AntiForgeryToken()

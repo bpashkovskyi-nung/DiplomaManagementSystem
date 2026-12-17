@@ -1,0 +1,27 @@
+@model string
+@{
+    string icon = Model switch
+    {
+        "Home" => "house",
+        "ActivityLog" => "clock-history",
+        "Diploma" or "Diplomas" => "mortarboard",
+        "Reports" => "bar-chart",
+        "SessionSetup" => "calendar3",
+        "DefenceDates" => "calendar-event",
+        "Documents" => "file-earmark-text",
+        "Students" => "person-lines-fill",
+        "PendingStudents" => "person-check",
+        "TopicReviews" or "PendingTopics" => "journal-check",
+        "Checkpoints" => "chat-square-text",
+        "Progress" => "bar-chart",
+        "Assignments" => "clipboard-check",
+        "Pending" => "hourglass-split",
+        "Supervisor" => "person-workspace",
+        "DepartmentHead" => "people",
+        "Reviewer" => "clipboard-check",
+        "FormattingReview" => "file-check",
+        "AntiPlagiarism" => "shield-check",
+        _ => "chevron-right"
+    };
+}
+<i class="bi bi-@icon me-2" aria-hidden="true"></i>
