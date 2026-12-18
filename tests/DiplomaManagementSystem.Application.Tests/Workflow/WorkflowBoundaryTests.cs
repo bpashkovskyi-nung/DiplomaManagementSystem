@@ -65,7 +65,7 @@ public sealed class WorkflowBoundaryTests
         Guid actor = Guid.NewGuid();
         Guid diploma = Guid.NewGuid();
         IDiplomaAuthorizationService authorization = Deny(actor, diploma, DiplomaAction.ConfirmSupervisor);
-        SupervisorWorkflowService service = new(null!, null!, null!, null!, null!, null!, authorization,
+        SupervisorWorkflowService service = new(TransactionContext(), null!, null!, null!, null!, null!, authorization,
             null!, null!, null!, null!, null!, null!, null!);
 
         await Assert.ThrowsAsync<DomainException>(() => service.ConfirmStudentAsync(actor, diploma));
@@ -77,7 +77,7 @@ public sealed class WorkflowBoundaryTests
         Guid actor = Guid.NewGuid();
         Guid diploma = Guid.NewGuid();
         IDiplomaAuthorizationService authorization = Deny(actor, diploma, DiplomaAction.RejectSupervisor);
-        SupervisorWorkflowService service = new(null!, null!, null!, null!, null!, null!, authorization,
+        SupervisorWorkflowService service = new(TransactionContext(), null!, null!, null!, null!, null!, authorization,
             null!, null!, null!, null!, null!, null!, null!);
 
         await Assert.ThrowsAsync<DomainException>(() =>
@@ -205,7 +205,7 @@ public sealed class WorkflowBoundaryTests
             Assert.Equal(session, criteria.SessionId);
             Assert.True(criteria.IncludeAdmissionAttempts);
         });
-        SecretaryDiplomaActionService service = new(null!, null!, null!, null!, queries, null!, null!, null!,
+        SecretaryDiplomaActionService service = new(TransactionContext(), null!, null!, null!, queries, null!, null!, null!,
             null!, null!, null!, null!, null!, null!, null!);
 
         await Assert.ThrowsAsync<DomainException>(() =>
@@ -257,18 +257,34 @@ public sealed class WorkflowBoundaryTests
             return Task.FromResult<Diploma?>(null);
         });
 
+    private sealed class TestTransaction : IApplicationDbTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+
+    public static IApplicationDbContext TransactionContext() =>
+        Stub.Make<IApplicationDbContext>((method, _) => throw new InvalidOperationException(method.Name));
+
     public class Stub : DispatchProxy
     {
         private Func<MethodInfo, object?[], object?> handler = null!;
+        private Func<IApplicationDbTransaction> transaction = () => new TestTransaction();
 
-        public static T Make<T>(Func<MethodInfo, object?[], object?> handler) where T : class
+        public static T Make<T>(Func<MethodInfo, object?[], object?> handler, Func<IApplicationDbTransaction>? transaction = null) where T : class
         {
             T proxy = Create<T, Stub>();
             ((Stub)(object)proxy).handler = handler;
+            if (transaction is not null)
+            {
+                ((Stub)(object)proxy).transaction = transaction;
+            }
             return proxy;
         }
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            handler(targetMethod!, args ?? []);
+            targetMethod!.Name == nameof(IApplicationDbContext.BeginTransactionAsync)
+                ? Task.FromResult(transaction())
+                : handler(targetMethod, args ?? []);
     }
 }

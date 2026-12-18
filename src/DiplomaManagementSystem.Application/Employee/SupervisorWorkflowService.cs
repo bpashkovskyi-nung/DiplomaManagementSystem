@@ -53,38 +53,46 @@ internal sealed class SupervisorWorkflowService(
         Guid diplomaId,
         CancellationToken cancellationToken = default)
     {
-        await diplomaAuthorizationService.EnsureCanPerformAsync(
-            supervisorId,
-            diplomaId,
-            DiplomaAction.ConfirmSupervisor,
-            cancellationToken);
-
-        Diploma diploma = await RequireWritableDiplomaAsync(diplomaId, cancellationToken);
-        DefenceSession session = diploma.DefenceSession;
-
-        await employeeWorkloadLimitService.EnsureCanAssignSupervisorAsync(
-            supervisorId,
-            diploma.Id,
-            cancellationToken);
-
-        supervisorConfirmationService.Confirm(diploma, session, supervisorId);
-        await DiplomaLifecycleHelper.RecalculateAsync(
-            admissionStepQueries,
-            topicVersionQueries,
-            diplomaLifecycleService,
-            diploma,
-            cancellationToken);
-        await auditLogWriter.WriteAsync(
-            new AuditLogEntry(
+        Diploma diploma;
+        List<DiplomaStatusNotification> overflowNotifications;
+        await using (IApplicationDbTransaction transaction = await dbContext.BeginTransactionAsync(cancellationToken))
+        {
+            await WorkloadAssignmentLock.AcquireAsync(dbContext, diplomaId, cancellationToken);
+            await diplomaAuthorizationService.EnsureCanPerformAsync(
                 supervisorId,
-                nameof(Diploma),
+                diplomaId,
+                DiplomaAction.ConfirmSupervisor,
+                cancellationToken);
+
+            diploma = await RequireWritableDiplomaAsync(diplomaId, cancellationToken);
+            DefenceSession session = diploma.DefenceSession;
+
+            await employeeWorkloadLimitService.EnsureCanAssignSupervisorAsync(
+                supervisorId,
                 diploma.Id,
-                "ConfirmSupervisor",
-                "SupervisorAssignmentStatus=Pending",
-                $"SupervisorAssignmentStatus={diploma.SupervisorAssignmentStatus}",
-                diploma.DefenceSessionId),
-            cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
+                cancellationToken);
+
+            supervisorConfirmationService.Confirm(diploma, session, supervisorId);
+            await DiplomaLifecycleHelper.RecalculateAsync(
+                admissionStepQueries,
+                topicVersionQueries,
+                diplomaLifecycleService,
+                diploma,
+                cancellationToken);
+            await auditLogWriter.WriteAsync(
+                new AuditLogEntry(
+                    supervisorId,
+                    nameof(Diploma),
+                    diploma.Id,
+                    "ConfirmSupervisor",
+                    "SupervisorAssignmentStatus=Pending",
+                    $"SupervisorAssignmentStatus={diploma.SupervisorAssignmentStatus}",
+                    diploma.DefenceSessionId),
+                cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            overflowNotifications = await AutoRejectOverflowPendingAsync(supervisorId, diploma, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
 
         await notificationPublisher.PublishAsync(
             new DiplomaStatusNotification(
@@ -95,10 +103,13 @@ internal sealed class SupervisorWorkflowService(
                 SupervisorId: diploma.SupervisorId),
             cancellationToken);
 
-        await AutoRejectOverflowPendingAsync(supervisorId, diploma, cancellationToken);
+        foreach (DiplomaStatusNotification notification in overflowNotifications)
+        {
+            await notificationPublisher.PublishAsync(notification, cancellationToken);
+        }
     }
 
-    private async Task AutoRejectOverflowPendingAsync(
+    private async Task<List<DiplomaStatusNotification>> AutoRejectOverflowPendingAsync(
         Guid supervisorId,
         Diploma confirmedDiploma,
         CancellationToken cancellationToken)
@@ -108,7 +119,7 @@ internal sealed class SupervisorWorkflowService(
             cancellationToken);
         if (!studyGroupId.HasValue)
         {
-            return;
+            return [];
         }
 
         if (!await employeeWorkloadLimitService.IsSupervisorLimitFullAsync(
@@ -116,7 +127,7 @@ internal sealed class SupervisorWorkflowService(
                 supervisorId,
                 cancellationToken))
         {
-            return;
+            return [];
         }
 
         List<Diploma> overflow = await diplomaQueries.ListPendingSupervisorStudentsForStudyGroupWritableAsync(
@@ -127,7 +138,7 @@ internal sealed class SupervisorWorkflowService(
 
         if (overflow.Count == 0)
         {
-            return;
+            return [];
         }
 
         foreach (Diploma pending in overflow)
@@ -165,18 +176,13 @@ internal sealed class SupervisorWorkflowService(
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
-        foreach (Diploma pending in overflow)
-        {
-            await notificationPublisher.PublishAsync(
-                new DiplomaStatusNotification(
-                    DiplomaStatusNotificationKind.SupervisorRejected,
-                    pending.Id,
-                    pending.DefenceSessionId,
-                    pending.StudentId,
-                    SupervisorId: supervisorId,
-                    Detail: EmployeeWorkloadLimitMessages.SupervisorAutoRejectedDueToLimit),
-                cancellationToken);
-        }
+        return overflow.Select(pending => new DiplomaStatusNotification(
+            DiplomaStatusNotificationKind.SupervisorRejected,
+            pending.Id,
+            pending.DefenceSessionId,
+            pending.StudentId,
+            SupervisorId: supervisorId,
+            Detail: EmployeeWorkloadLimitMessages.SupervisorAutoRejectedDueToLimit)).ToList();
     }
 
     public async Task RejectStudentAsync(

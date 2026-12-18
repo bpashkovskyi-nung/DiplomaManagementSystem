@@ -70,6 +70,59 @@ public sealed class AdmissionReviewTransitionTests
         Assert.Equal(new[] { "audit", "save", "notify" }, effects);
     }
 
+    [Fact]
+    public async Task CompleteFormattingReviewAsync_SaveFails_DoesNotNotify()
+    {
+        Guid actor = Guid.NewGuid();
+        Diploma diploma = new()
+        {
+            Id = Guid.NewGuid(),
+            DefenceSessionId = Guid.NewGuid(),
+            StudentId = Guid.NewGuid(),
+            DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active },
+            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+            AdmissionStepAttempts = [new DiplomaAdmissionStepAttempt
+            {
+                Id = Guid.NewGuid(), Step = AdmissionStep.SupervisorFeedback, Outcome = CheckpointOutcome.Approved,
+            }],
+        };
+        diploma.DefenceSession.Id = diploma.DefenceSessionId;
+        DbContextOptions<ApplicationDbContext> options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+        await using ApplicationDbContext db = new(options);
+        db.Diplomas.Add(diploma);
+        await db.SaveChangesAsync();
+        List<string> effects = [];
+        db.SavingChanges += (_, _) => { effects.Add("save"); throw new InvalidOperationException("save failed"); };
+        IDiplomaQueries queries = WorkflowBoundaryTests.Stub.Make<IDiplomaQueries>((_, _) => Task.FromResult<Diploma?>(diploma));
+        IArchiveGuard guard = WorkflowBoundaryTests.Stub.Make<IArchiveGuard>((_, _) => null);
+        IDiplomaAuthorizationService authorization = WorkflowBoundaryTests.Stub.Make<IDiplomaAuthorizationService>((_, _) => Task.CompletedTask);
+        ITopicVersionQueries topics = WorkflowBoundaryTests.Stub.Make<ITopicVersionQueries>((_, _) => Task.FromResult<DiplomaTopicVersion?>(null));
+        IAuditLogWriter audit = WorkflowBoundaryTests.Stub.Make<IAuditLogWriter>((_, args) =>
+        {
+            Assert.Equal("CompleteAdmissionStep", Assert.IsType<AuditLogEntry>(args[0]).Action);
+            effects.Add("audit");
+            return Task.CompletedTask;
+        });
+        IDiplomaStatusNotificationPublisher notifications = WorkflowBoundaryTests.Stub.Make<IDiplomaStatusNotificationPublisher>((_, args) =>
+        {
+            DiplomaStatusNotification notification = Assert.IsType<DiplomaStatusNotification>(args[0]);
+            Assert.Equal(AdmissionStep.FormattingReview, notification.AdmissionStep);
+            Assert.True(notification.CheckpointPassed);
+            effects.Add("notify");
+            return Task.CompletedTask;
+        });
+        AdmissionReviewService service = new(db, guard, authorization, queries, null!, null!, topics, null!,
+            new AdmissionWorkflowService(), new DiplomaLifecycleService(new AdmissionReadinessService()), null!, audit, notifications);
+
+        InvalidOperationException error = await Assert.ThrowsAsync<InvalidOperationException>(() => service.CompleteFormattingReviewAsync(actor, new CompleteCheckpointDto(diploma.Id, CheckpointOutcome.Approved, null)));
+
+        Assert.Contains(diploma.AdmissionStepAttempts, attempt => attempt.Step == AdmissionStep.FormattingReview && attempt.RecordedById == actor);
+        Assert.Equal(AdmissionStep.AntiPlagiarismClearance, diploma.CurrentAdmissionStep);
+        Assert.Equal("save failed", error.Message);
+        Assert.Equal(new[] { "audit", "save" }, effects);
+    }
+
     [Theory]
     [InlineData(CheckpointOutcome.Approved)]
     public async Task CompleteAntiPlagiarismAsync_ApprovedWithoutDocument_RejectsBeforeAccess(CheckpointOutcome outcome)

@@ -42,11 +42,12 @@ public sealed class CheckpointDocumentStorageTests
     }
 
     [Theory]
-    [InlineData(false, false)]
-    [InlineData(true, false)]
-    [InlineData(true, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(true, true, false)]
+    [InlineData(true, false, true)]
     public async Task UploadCheckpointDocumentAsync_PersistenceOutcome_CompensatesOnlyOnFailure(
-        bool failSave, bool failCleanup)
+        bool failSave, bool failCleanup, bool cancelSave)
     {
         Guid actor = Guid.NewGuid();
         Guid diplomaId = Guid.NewGuid();
@@ -77,7 +78,7 @@ public sealed class CheckpointDocumentStorageTests
 
             Assert.Equal(nameof(IApplicationDbContext.SaveChangesAsync), method.Name);
             effects.Add("save");
-            return failSave ? Task.FromException<int>(persistenceError) : Task.FromResult(1);
+            return cancelSave ? Task.FromCanceled<int>(new CancellationToken(true)) : failSave ? Task.FromException<int>(persistenceError) : Task.FromResult(1);
         });
         IDiplomaAuthorizationService authorization = WorkflowBoundaryTests.Stub.Make<IDiplomaAuthorizationService>((method, args) =>
         {
@@ -136,7 +137,14 @@ public sealed class CheckpointDocumentStorageTests
 
         if (failSave)
         {
-            Assert.Same(persistenceError, await Assert.ThrowsAsync<InvalidOperationException>(() => operation));
+            if (cancelSave)
+            {
+                await Assert.ThrowsAnyAsync<OperationCanceledException>(() => operation);
+            }
+            else
+            {
+                Assert.Same(persistenceError, await Assert.ThrowsAsync<InvalidOperationException>(() => operation));
+            }
             Assert.Equal(new[] { "upload", "audit", "save", "delete" }, effects);
         }
         else

@@ -1,9 +1,7 @@
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Options;
 
-using MailKit;
-using MailKit.Net.Smtp;
-using MailKit.Security;
+
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -14,7 +12,8 @@ namespace DiplomaManagementSystem.Infrastructure.Mail;
 
 internal sealed class SmtpEmailSender(
     IOptions<MailOptions> mailOptions,
-    ILogger<SmtpEmailSender> logger) : IEmailSender
+    ILogger<SmtpEmailSender> logger,
+    ISmtpTransport transport) : IEmailSender
 {
     public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
     {
@@ -60,19 +59,6 @@ internal sealed class SmtpEmailSender(
             Text = message.Body,
         };
 
-        using SmtpClient client = new();
-        await client.ConnectAsync(
-            mail.SmtpHost,
-            mail.SmtpPort,
-            SecureSocketOptions.StartTls,
-            cancellationToken);
-
-        if (!string.IsNullOrWhiteSpace(mail.Username))
-        {
-            await client.AuthenticateAsync(mail.Username, mail.Password, cancellationToken);
-        }
-
-        await client.SendAsync(mime, cancellationToken);
-        await client.DisconnectAsync(true, cancellationToken);
+        await transport.SendAsync(mail, mime, cancellationToken);
     }
 }

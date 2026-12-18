@@ -16,8 +16,10 @@ namespace DiplomaManagementSystem.Application.Tests.Workflow;
 
 public sealed class SupervisorOverflowTests
 {
-    [Fact]
-    public async Task ConfirmStudentAsync_GroupFull_RejectsOnlyReturnedPendingApplications()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConfirmStudentAsync_GroupFull_RejectsOnlyReturnedPendingApplications(bool commitFails)
     {
         Guid supervisor = Guid.NewGuid();
         Guid group = Guid.NewGuid();
@@ -66,7 +68,7 @@ public sealed class SupervisorOverflowTests
             Assert.Equal(nameof(IApplicationDbContext.SaveChangesAsync), method.Name);
             effects.Add("save");
             return Task.FromResult(1);
-        });
+        }, () => new RecordingTransaction(effects, commitFails));
         IAuditLogWriter audit = WorkflowBoundaryTests.Stub.Make<IAuditLogWriter>((_, args) =>
         {
             effects.Add(Assert.IsType<AuditLogEntry>(args[0]).Action);
@@ -86,17 +88,38 @@ public sealed class SupervisorOverflowTests
             workload, new SupervisorConfirmationService(), null!, null!,
             new DiplomaLifecycleService(new AdmissionReadinessService()), audit, publisher);
 
+        if (commitFails)
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.ConfirmStudentAsync(supervisor, confirmed.Id));
+            Assert.Equal(new[] { "ConfirmSupervisor", "save", "AutoRejectSupervisorOverflow", "save", "commit", "dispose" }, effects);
+            return;
+        }
+
         await service.ConfirmStudentAsync(supervisor, confirmed.Id);
 
         Assert.Equal(SupervisorAssignmentStatus.Confirmed, confirmed.SupervisorAssignmentStatus);
         Assert.Equal(SupervisorAssignmentStatus.Rejected, overflow.SupervisorAssignmentStatus);
         Assert.Equal(SupervisorAssignmentStatus.Pending, unrelated.SupervisorAssignmentStatus);
         Assert.Equal(overflow.Id, Assert.Single(context.Comments.Local).DiplomaId);
-        Assert.Equal(new[] { "ConfirmSupervisor", "save", "SupervisorConfirmed", "AutoRejectSupervisorOverflow", "save", "SupervisorRejected" }, effects);
+        Assert.Equal(new[] { "ConfirmSupervisor", "save", "AutoRejectSupervisorOverflow", "save", "commit", "dispose", "SupervisorConfirmed", "SupervisorRejected" }, effects);
     }
 
     private sealed class CommentsContext(DbContextOptions<CommentsContext> options) : DbContext(options)
     {
         public DbSet<DiplomaComment> Comments => Set<DiplomaComment>();
+    }
+    private sealed class RecordingTransaction(List<string> effects, bool fail) : IApplicationDbTransaction
+    {
+        public Task CommitAsync(CancellationToken cancellationToken = default)
+        {
+            effects.Add("commit");
+            return fail ? Task.FromException(new InvalidOperationException("commit failed")) : Task.CompletedTask;
+        }
+
+        public ValueTask DisposeAsync()
+        {
+            effects.Add("dispose");
+            return ValueTask.CompletedTask;
+        }
     }
 }

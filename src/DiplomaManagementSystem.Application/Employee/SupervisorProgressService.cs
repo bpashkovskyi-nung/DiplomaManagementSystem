@@ -55,6 +55,11 @@ internal sealed class SupervisorProgressService(
             .Where(diploma => diploma.DefenceSessionId == selectedSessionId)
             .ToList();
 
+        if (sessionDiplomas.Count == 0)
+        {
+            return new SupervisorProgressPageDto(Guid.Empty, string.Empty, [], []);
+        }
+
         DefenceSession session = sessionDiplomas[0].DefenceSession;
 
         List<DefenceSessionMilestone> milestones = await LoadMilestonesAsync(selectedSessionId, cancellationToken);

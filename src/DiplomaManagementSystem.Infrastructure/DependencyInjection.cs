@@ -14,6 +14,7 @@ public static class DependencyInjection
     {
         services.AddFileStorage(configuration);
         services.AddPersistence(configuration);
+        services.AddTransient<ISmtpTransport, SmtpTransport>();
         services.AddScoped<IEmailSender, SmtpEmailSender>();
         return services;
     }

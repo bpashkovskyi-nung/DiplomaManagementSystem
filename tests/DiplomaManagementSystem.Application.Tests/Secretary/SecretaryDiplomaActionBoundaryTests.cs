@@ -89,6 +89,7 @@ public sealed class SecretaryDiplomaActionBoundaryTests
             return Task.CompletedTask;
         });
         DbContextOptions<ApplicationDbContext> options = new DbContextOptionsBuilder<ApplicationDbContext>()
+            .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
         await using ApplicationDbContext db = new(options);
         db.Diplomas.Add(diploma);

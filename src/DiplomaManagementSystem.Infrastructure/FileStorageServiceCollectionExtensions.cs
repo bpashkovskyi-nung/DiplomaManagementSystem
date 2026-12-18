@@ -20,6 +20,7 @@ internal static class FileStorageServiceCollectionExtensions
 
         if (string.Equals(options.Provider, "Google", StringComparison.OrdinalIgnoreCase))
         {
+            services.AddSingleton<IGoogleDriveServiceFactory, GoogleDriveServiceFactory>();
             services.AddSingleton<IFileStorageService, GoogleDriveFileStorageService>();
         }
         else

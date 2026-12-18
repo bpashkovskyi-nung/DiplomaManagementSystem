@@ -32,6 +32,7 @@ public sealed class SecretaryActionTransitionTests
             DefenceSession = new DefenceSession { Id = sessionId, DepartmentId = department },
         };
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         db.Diplomas.Add(diploma);
         await db.SaveChangesAsync();
@@ -72,6 +73,7 @@ public sealed class SecretaryActionTransitionTests
             CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
         };
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
         db.Diplomas.Add(diploma);
         await db.SaveChangesAsync();

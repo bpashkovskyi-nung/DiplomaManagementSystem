@@ -44,53 +44,59 @@ internal sealed class SecretaryDiplomaActionService(
         AssignReviewerDto request,
         CancellationToken cancellationToken = default)
     {
-        Diploma diploma = await GetWritableDiplomaAsync(sessionId, request.DiplomaId, cancellationToken);
-        await diplomaAuthorizationService.EnsureCanPerformAsync(
-            actorId,
-            request.DiplomaId,
-            DiplomaAction.AssignReviewer,
-            sessionId,
-            cancellationToken);
-
-        bool employeeExists = await userDisplayQueries.IsActiveDepartmentEmployeeAsync(
-            request.ReviewerId,
-            diploma.DefenceSession.DepartmentId,
-            cancellationToken);
-
-        if (!employeeExists)
+        Diploma diploma;
+        await using (IApplicationDbTransaction transaction = await dbContext.BeginTransactionAsync(cancellationToken))
         {
-            throw new DomainException(AuthorizationMessages.ReviewerNotFound);
-        }
-
-        Guid? oldReviewerId = diploma.ReviewerId;
-
-        if (diploma.ReviewerId != request.ReviewerId)
-        {
-            await employeeWorkloadLimitService.EnsureCanAssignReviewerAsync(
-                request.ReviewerId,
-                diploma.Id,
+            await WorkloadAssignmentLock.AcquireAsync(dbContext, request.DiplomaId, cancellationToken);
+            diploma = await GetWritableDiplomaAsync(sessionId, request.DiplomaId, cancellationToken);
+            await diplomaAuthorizationService.EnsureCanPerformAsync(
+                actorId,
+                request.DiplomaId,
+                DiplomaAction.AssignReviewer,
+                sessionId,
                 cancellationToken);
+
+            bool employeeExists = await userDisplayQueries.IsActiveDepartmentEmployeeAsync(
+                request.ReviewerId,
+                diploma.DefenceSession.DepartmentId,
+                cancellationToken);
+
+            if (!employeeExists)
+            {
+                throw new DomainException(AuthorizationMessages.ReviewerNotFound);
+            }
+
+            Guid? oldReviewerId = diploma.ReviewerId;
+
+            if (diploma.ReviewerId != request.ReviewerId)
+            {
+                await employeeWorkloadLimitService.EnsureCanAssignReviewerAsync(
+                    request.ReviewerId,
+                    diploma.Id,
+                    cancellationToken);
+            }
+
+            reviewerAssignmentService.Assign(
+                diploma,
+                diploma.DefenceSession,
+                request.ReviewerId,
+                diploma.AdmissionStepAttempts);
+
+            AuditLogEntry auditEntry = new(
+                actorId,
+                nameof(Diploma),
+                diploma.Id,
+                "AssignReviewer",
+                oldReviewerId?.ToString(),
+                request.ReviewerId.ToString(),
+                sessionId);
+
+            await auditLogWriter.WriteAsync(auditEntry, cancellationToken);
+
+            await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        reviewerAssignmentService.Assign(
-            diploma,
-            diploma.DefenceSession,
-            request.ReviewerId,
-            diploma.AdmissionStepAttempts);
-
-        AuditLogEntry auditEntry = new(
-            actorId,
-            nameof(Diploma),
-            diploma.Id,
-            "AssignReviewer",
-            oldReviewerId?.ToString(),
-            request.ReviewerId.ToString(),
-            sessionId);
-
-        await auditLogWriter.WriteAsync(auditEntry, cancellationToken);
-
-        await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
 
         await notificationPublisher.PublishAsync(
             new DiplomaStatusNotification(
@@ -210,61 +216,68 @@ internal sealed class SecretaryDiplomaActionService(
         OverrideSupervisorDto request,
         CancellationToken cancellationToken = default)
     {
-        Diploma diploma = await GetWritableDiplomaAsync(sessionId, request.DiplomaId, cancellationToken);
-        await diplomaAuthorizationService.EnsureCanPerformAsync(
-            actorId,
-            request.DiplomaId,
-            DiplomaAction.OverrideSupervisor,
-            sessionId,
-            cancellationToken);
-
-        bool employeeExists = await userDisplayQueries.IsActiveDepartmentEmployeeAsync(
-            request.SupervisorId,
-            diploma.DefenceSession.DepartmentId,
-            cancellationToken);
-
-        if (!employeeExists)
+        Diploma diploma;
+        Guid? oldSupervisorId;
+        await using (IApplicationDbTransaction transaction = await dbContext.BeginTransactionAsync(cancellationToken))
         {
-            throw new DomainException(AuthorizationMessages.SupervisorNotFound);
-        }
-
-        Guid? oldSupervisorId = diploma.SupervisorId;
-
-        bool supervisorChanges = diploma.SupervisorId != request.SupervisorId
-                                 || diploma.SupervisorAssignmentStatus != SupervisorAssignmentStatus.Confirmed;
-
-        if (supervisorChanges)
-        {
-            await employeeWorkloadLimitService.EnsureCanAssignSupervisorAsync(
-                request.SupervisorId,
-                diploma.Id,
+            await WorkloadAssignmentLock.AcquireAsync(dbContext, request.DiplomaId, cancellationToken);
+            diploma = await GetWritableDiplomaAsync(sessionId, request.DiplomaId, cancellationToken);
+            await diplomaAuthorizationService.EnsureCanPerformAsync(
+                actorId,
+                request.DiplomaId,
+                DiplomaAction.OverrideSupervisor,
+                sessionId,
                 cancellationToken);
+
+            bool employeeExists = await userDisplayQueries.IsActiveDepartmentEmployeeAsync(
+                request.SupervisorId,
+                diploma.DefenceSession.DepartmentId,
+                cancellationToken);
+
+            if (!employeeExists)
+            {
+                throw new DomainException(AuthorizationMessages.SupervisorNotFound);
+            }
+
+            oldSupervisorId = diploma.SupervisorId;
+
+            bool supervisorChanges = diploma.SupervisorId != request.SupervisorId
+                                     || diploma.SupervisorAssignmentStatus != SupervisorAssignmentStatus.Confirmed;
+
+            if (supervisorChanges)
+            {
+                await employeeWorkloadLimitService.EnsureCanAssignSupervisorAsync(
+                    request.SupervisorId,
+                    diploma.Id,
+                    cancellationToken);
+            }
+
+            supervisorOverrideService.Override(diploma, diploma.DefenceSession, request.SupervisorId);
+
+            dbContext.DiplomaComments.Add(new DiplomaComment
+            {
+                Id = Guid.NewGuid(),
+                DiplomaId = diploma.Id,
+                AuthorId = actorId,
+                Body = $"{WorkflowUkrainianLabels.SupervisorChangeCommentPrefix} {request.Reason.Trim()}",
+                CreatedAt = DateTimeOffset.UtcNow,
+            });
+
+            AuditLogEntry auditEntry = new(
+                actorId,
+                nameof(Diploma),
+                diploma.Id,
+                "OverrideSupervisor",
+                oldSupervisorId?.ToString(),
+                request.SupervisorId.ToString(),
+                sessionId);
+
+            await auditLogWriter.WriteAsync(auditEntry, cancellationToken);
+
+            await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
         }
-
-        supervisorOverrideService.Override(diploma, diploma.DefenceSession, request.SupervisorId);
-
-        dbContext.DiplomaComments.Add(new DiplomaComment
-        {
-            Id = Guid.NewGuid(),
-            DiplomaId = diploma.Id,
-            AuthorId = actorId,
-            Body = $"{WorkflowUkrainianLabels.SupervisorChangeCommentPrefix} {request.Reason.Trim()}",
-            CreatedAt = DateTimeOffset.UtcNow,
-        });
-
-        AuditLogEntry auditEntry = new(
-            actorId,
-            nameof(Diploma),
-            diploma.Id,
-            "OverrideSupervisor",
-            oldSupervisorId?.ToString(),
-            request.SupervisorId.ToString(),
-            sessionId);
-
-        await auditLogWriter.WriteAsync(auditEntry, cancellationToken);
-
-        await DiplomaLifecycleHelper.RecalculateAsync(admissionStepQueries, topicVersionQueries, diplomaLifecycleService, diploma, cancellationToken);
-        await dbContext.SaveChangesAsync(cancellationToken);
 
         await notificationPublisher.PublishAsync(
             new DiplomaStatusNotification(

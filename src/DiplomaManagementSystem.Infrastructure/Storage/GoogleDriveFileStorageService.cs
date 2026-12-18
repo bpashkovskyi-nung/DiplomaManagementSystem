@@ -6,12 +6,12 @@ using DiplomaManagementSystem.Application.Storage.Contracts;
 using DiplomaManagementSystem.Domain.Exceptions;
 
 using Google;
-using Google.Apis.Auth.OAuth2;
+
 using Google.Apis.Drive.v3;
-using Google.Apis.Services;
+
 using Google.Apis.Upload;
 
-using Microsoft.Extensions.Hosting;
+
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -21,7 +21,7 @@ namespace DiplomaManagementSystem.Infrastructure.Storage;
 
 internal sealed class GoogleDriveFileStorageService(
     IOptions<FileStorageOptions> options,
-    IHostEnvironment hostEnvironment,
+    IGoogleDriveServiceFactory driveFactory,
     ILogger<GoogleDriveFileStorageService> logger) : IFileStorageService
 {
     private const string FolderMimeType = "application/vnd.google-apps.folder";
@@ -190,31 +190,7 @@ internal sealed class GoogleDriveFileStorageService(
     private static string BuildFallbackViewUrl(string fileId) =>
         $"https://drive.google.com/file/d/{fileId}/view";
 
-    private DriveService CreateDriveService()
-    {
-        GoogleDriveOptions driveOptions = options.Value.GoogleDrive;
-        string serviceAccountPath = GoogleDriveLocation.ResolveServiceAccountPath(
-            hostEnvironment.ContentRootPath,
-            driveOptions.ServiceAccountJsonPath);
-
-        GoogleCredential credential;
-        using (FileStream stream = new(serviceAccountPath, FileMode.Open, FileAccess.Read))
-        {
-            credential = GoogleCredential.FromStream(stream)
-                .CreateScoped(DriveService.Scope.Drive);
-        }
-
-        if (!string.IsNullOrWhiteSpace(driveOptions.ImpersonateUserEmail))
-        {
-            credential = credential.CreateWithUser(driveOptions.ImpersonateUserEmail);
-        }
-
-        return new DriveService(new BaseClientService.Initializer
-        {
-            HttpClientInitializer = credential,
-            ApplicationName = "Diploma Management System",
-        });
-    }
+    private DriveService CreateDriveService() => driveFactory.Create();
 
     private async Task<string?> FindChildFolderIdAsync(
         DriveService service,
