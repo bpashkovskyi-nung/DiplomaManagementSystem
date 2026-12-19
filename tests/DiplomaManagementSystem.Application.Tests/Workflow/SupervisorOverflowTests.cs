@@ -18,13 +18,16 @@ namespace DiplomaManagementSystem.Application.Tests.Workflow;
 
 public sealed class SupervisorOverflowTests
 {
-    [Fact]
-    public async Task ConfirmStudentAsync_LimitReached_RejectsOtherPendingAndNotifiesAfterCommit()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConfirmStudentAsync_LimitReached_NotifiesOnlyAfterSuccessfulCommit(bool commitFails)
     {
         Guid supervisor = Guid.NewGuid();
         Guid group = Guid.NewGuid();
         Diploma confirmed = CreatePending(supervisor);
         Diploma overflow = CreatePending(supervisor);
+        Diploma unrelated = CreatePending(supervisor);
         List<string> effects = [];
         List<AuditLogEntry> audits = [];
         List<DiplomaStatusNotification> notices = [];
@@ -40,7 +43,7 @@ public sealed class SupervisorOverflowTests
             Assert.Equal(nameof(IApplicationDbContext.SaveChangesAsync), method.Name);
             effects.Add("save");
             return Task.FromResult(1);
-        }, () => new Transaction(effects));
+        }, () => new Transaction(effects, commitFails));
         IDiplomaQueries queries = WorkflowBoundaryTests.Stub.Make<IDiplomaQueries>((method, args) =>
         {
             if (method.Name == nameof(IDiplomaQueries.FindWritableAsync))
@@ -80,7 +83,17 @@ public sealed class SupervisorOverflowTests
             workload, new SupervisorConfirmationService(), null!, null!,
             new DiplomaLifecycleService(new AdmissionReadinessService()), audit, notifications);
 
+        if (commitFails)
+        {
+            await Assert.ThrowsAsync<InvalidOperationException>(() => service.ConfirmStudentAsync(supervisor, confirmed.Id));
+            Assert.Empty(notices);
+            Assert.Equal(SupervisorAssignmentStatus.Pending, unrelated.SupervisorAssignmentStatus);
+            Assert.Equal(new[] { "save", "save", "commit", "dispose" }, effects);
+            return;
+        }
+
         await service.ConfirmStudentAsync(supervisor, confirmed.Id);
+        Assert.Equal(SupervisorAssignmentStatus.Pending, unrelated.SupervisorAssignmentStatus);
 
         Assert.Equal(SupervisorAssignmentStatus.Confirmed, confirmed.SupervisorAssignmentStatus);
         Assert.Equal(SupervisorAssignmentStatus.Rejected, overflow.SupervisorAssignmentStatus);
@@ -104,12 +117,12 @@ public sealed class SupervisorOverflowTests
         DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active },
     };
 
-    private sealed class Transaction(List<string> effects) : IApplicationDbTransaction
+    private sealed class Transaction(List<string> effects, bool fail) : IApplicationDbTransaction
     {
         public Task CommitAsync(CancellationToken cancellationToken = default)
         {
             effects.Add("commit");
-            return Task.CompletedTask;
+            return fail ? Task.FromException(new InvalidOperationException("commit failed")) : Task.CompletedTask;
         }
 
         public ValueTask DisposeAsync()
