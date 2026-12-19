@@ -152,6 +152,54 @@ public sealed class StudentAdminServiceTests : IDisposable
             new StudentFormDto(studentId, "Student Updated", "updated@student.test", sessionId, otherGroupId)));
     }
 
+    [Fact]
+    public async Task UpdateAsync_MovesStudentToActiveSessionAndUpdatesIdentity()
+    {
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
+        Guid studentId = await SeedStudentAsync("Student One", "student@test.com", sessionId, groupId);
+        Guid nextSession = await SeedSessionAsync(DefenceSessionType.Master);
+        Guid nextGroup = await SeedGroupAsync(nextSession, "КН-42");
+        await _service.UpdateAsync(studentId, new StudentFormDto(studentId, " Student Two ", "new@test.com", nextSession, nextGroup));
+        StudentFormDto? form = await _service.GetForEditAsync(studentId);
+        Assert.NotNull(form);
+        Assert.Equal("Student Two", form.FullName);
+        Assert.Equal("new@test.com", form.Email);
+        Assert.Equal(nextSession, form.DefenceSessionId);
+        Assert.Equal(nextGroup, form.StudyGroupId);
+    }
+
+    [Fact]
+    public async Task UpdateAsync_RejectsMissingOrForeignSession()
+    {
+        (Guid sessionId, Guid groupId) = await SeedSessionWithGroupAsync();
+        Guid studentId = await SeedStudentAsync("Student One", "student@test.com", sessionId, groupId);
+        await Assert.ThrowsAsync<DomainException>(() => _service.UpdateAsync(
+            studentId, new StudentFormDto(studentId, "Student Two", "student@test.com", Guid.NewGuid(), groupId)));
+        Guid foreignDepartment = await AdminDepartmentTestSupport.SeedDefaultDepartmentAsync(_dbContext);
+        Guid foreignSession = Guid.NewGuid();
+        _dbContext.DefenceSessions.Add(new()
+        {
+            Id = foreignSession,
+            DepartmentId = foreignDepartment,
+            Status = DefenceSessionStatus.Active,
+        });
+        await _dbContext.SaveChangesAsync();
+        await Assert.ThrowsAsync<DomainException>(() => _service.UpdateAsync(
+            studentId, new StudentFormDto(studentId, "Student Two", "student@test.com", foreignSession, groupId)));
+        Assert.Equal("Student One", (await _dbContext.Users.FindAsync(studentId))!.FullName);
+    }
+
+    [Fact]
+    public async Task MissingStudent_QueriesReturnNullAndMutationsFail()
+    {
+        Guid id = Guid.NewGuid();
+        Assert.Null(await _service.GetForEditAsync(id));
+        Assert.Null(await _service.GetDetailsAsync(id));
+        await Assert.ThrowsAsync<DomainException>(() => _service.DeleteAsync(id));
+        await Assert.ThrowsAsync<DomainException>(() => _service.UpdateAsync(id,
+            new StudentFormDto(id, "Student", "student@test.com", Guid.NewGuid(), Guid.NewGuid())));
+    }
+
     private async Task<Guid> SeedSessionAsync(
         DefenceSessionType type = DefenceSessionType.Bachelor,
         DefenceSessionStatus status = DefenceSessionStatus.Active)
@@ -201,6 +249,7 @@ public sealed class StudentAdminServiceTests : IDisposable
             UserName = email,
             NormalizedEmail = email.ToUpperInvariant(),
             NormalizedUserName = email.ToUpperInvariant(),
+            SecurityStamp = Guid.NewGuid().ToString(),
             FullName = fullName,
             UserKind = UserKind.Student,
             DefenceSessionId = sessionId,

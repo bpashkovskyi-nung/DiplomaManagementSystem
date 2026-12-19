@@ -1,4 +1,5 @@
 using DiplomaManagementSystem.Application.Employee;
+using DiplomaManagementSystem.Application.Employee.Contracts;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -191,6 +192,57 @@ public sealed class EmployeeWorkloadLimitServiceTests
         Assert.Equal(EmployeeWorkloadLimitMessages.SupervisorNotAvailableForStudent, exception.Message);
     }
 
+    [Fact]
+    public async Task ReviewerOptions_IncludeCurrentAndAvailableOnly()
+    {
+        Guid current = Guid.NewGuid();
+        Guid available = Guid.NewGuid();
+        Guid full = Guid.NewGuid();
+        FakeWorkloadLimitQueries queries = new()
+        {
+            StudyGroupId = Guid.NewGuid(),
+            ReviewerLoads = new Dictionary<Guid, ReviewerGroupLoad>
+            {
+                [current] = new(2, 2),
+                [available] = new(1, 3),
+                [full] = new(3, 3),
+            },
+        };
+        EmployeeWorkloadLimitService service = new(queries);
+        IReadOnlyList<ReviewerAssignmentOptionDto> options = await service.ListReviewerOptionsAsync(
+            Guid.NewGuid(), current, [
+                new(current, "А", "a@test.com"),
+                new(available, "Б", "b@test.com"),
+                new(full, "В", "c@test.com"),
+                new(Guid.NewGuid(), "Г", "d@test.com"),
+            ]);
+        Assert.Equal(2, options.Count);
+        Assert.Contains(options, option => option.EmployeeId == current);
+        Assert.Contains(options, option => option.EmployeeId == available);
+        Assert.DoesNotContain(options, option => option.EmployeeId == full);
+        Assert.Equal((0, null), await service.GetSupervisorCapacityAsync(Guid.NewGuid(), Guid.NewGuid()));
+    }
+
+    [Fact]
+    public async Task CapacityAndAssignments_ExcludeCurrentDiploma()
+    {
+        Guid diplomaId = Guid.NewGuid();
+        FakeWorkloadLimitQueries queries = new()
+        {
+            StudyGroupId = Guid.NewGuid(),
+            SupervisorLimit = 2,
+            ReviewerLimit = 2,
+            ConfirmedSupervisorCount = 1,
+            ReviewerAssignmentCount = 1,
+        };
+        EmployeeWorkloadLimitService service = new(queries);
+        await service.EnsureCanAssignSupervisorAsync(Guid.NewGuid(), diplomaId);
+        await service.EnsureCanAssignReviewerAsync(Guid.NewGuid(), diplomaId);
+        Assert.Equal(diplomaId, queries.LastExcludedSupervisorDiplomaId);
+        Assert.Equal(diplomaId, queries.LastExcludedReviewerDiplomaId);
+        Assert.Equal((1, 2), await service.GetSupervisorCapacityAsync(Guid.NewGuid(), Guid.NewGuid()));
+    }
+
     private sealed class FakeWorkloadLimitQueries : IEmployeeWorkloadLimitQueries
     {
         public Guid? StudyGroupId { get; init; }
@@ -202,6 +254,9 @@ public sealed class EmployeeWorkloadLimitServiceTests
         public int ConfirmedSupervisorCount { get; init; }
 
         public int ReviewerAssignmentCount { get; init; }
+
+        public IReadOnlyDictionary<Guid, ReviewerGroupLoad> ReviewerLoads { get; init; } =
+            new Dictionary<Guid, ReviewerGroupLoad>();
 
         public Guid? LastExcludedSupervisorDiplomaId { get; private set; }
 
@@ -237,8 +292,7 @@ public sealed class EmployeeWorkloadLimitServiceTests
         public Task<IReadOnlyDictionary<Guid, ReviewerGroupLoad>> GetReviewerLoadsForGroupAsync(
             Guid studyGroupId,
             CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, ReviewerGroupLoad>>(
-                new Dictionary<Guid, ReviewerGroupLoad>());
+            Task.FromResult(ReviewerLoads);
 
         public Task<int> CountReviewerAssignmentsAsync(
             Guid studyGroupId,

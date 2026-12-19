@@ -6,6 +6,7 @@ using DiplomaManagementSystem.Application.Identity.Contracts;
 using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Security;
+using DiplomaManagementSystem.Application.Tests.Departments;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -113,6 +114,49 @@ public sealed class EmployeeAdminServiceTests : IDisposable
         Assert.Null(await _dbContext.Users.FindAsync(employeeId));
     }
 
+    [Fact]
+    public async Task UpdateAsync_ChangesIdentityAndDepartmentProfile()
+    {
+        Guid id = await SeedEmployeeAsync("Teacher One", "teacher@test.com");
+        await _service.UpdateAsync(id, new EmployeeFormDto(id, " Teacher Two ", "new@test.com"));
+        EmployeeFormDto? form = await _service.GetForEditAsync(id);
+        Assert.NotNull(form);
+        Assert.Equal("Teacher Two", form.FullName);
+        Assert.Equal("new@test.com", form.Email);
+        Assert.Equal("Teacher Two", (await _dbContext.Users.FindAsync(id))!.FullName);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_WithOtherDepartment_RemovesOnlyCurrentMembership()
+    {
+        Guid id = await SeedEmployeeAsync("Teacher One", "teacher@test.com");
+        Guid otherDepartment = await AdminDepartmentTestSupport.SeedDefaultDepartmentAsync(_dbContext);
+        _serviceProvider.GetRequiredService<TestDepartmentContext>().CurrentDepartmentId = _departmentId;
+        _dbContext.DepartmentEmployees.Add(new()
+        {
+            Id = Guid.NewGuid(),
+            DepartmentId = otherDepartment,
+            UserId = id,
+            FullName = "Teacher One",
+            IsActive = true,
+            CreatedAt = DateTimeOffset.UtcNow,
+        });
+        await _dbContext.SaveChangesAsync();
+        await _service.DeleteAsync(id);
+        Assert.NotNull(await _dbContext.Users.FindAsync(id));
+        Assert.Equal(otherDepartment, (await _dbContext.DepartmentEmployees.SingleAsync(item => item.UserId == id)).DepartmentId);
+    }
+
+    [Fact]
+    public async Task MissingEmployee_QueriesReturnNullAndMutationsFail()
+    {
+        Guid id = Guid.NewGuid();
+        Assert.Null(await _service.GetForEditAsync(id));
+        Assert.Null(await _service.GetDetailsAsync(id));
+        await Assert.ThrowsAsync<DomainException>(() => _service.UpdateAsync(id, new EmployeeFormDto(id, "Name", "name@test.com")));
+        await Assert.ThrowsAsync<DomainException>(() => _service.DeleteAsync(id));
+    }
+
     private async Task<Guid> SeedEmployeeAsync(string fullName, string email)
     {
         var employeeId = Guid.NewGuid();
@@ -123,6 +167,7 @@ public sealed class EmployeeAdminServiceTests : IDisposable
             UserName = email,
             NormalizedEmail = email.ToUpperInvariant(),
             NormalizedUserName = email.ToUpperInvariant(),
+            SecurityStamp = Guid.NewGuid().ToString(),
             FullName = fullName,
             UserKind = UserKind.Employee,
             CreatedAt = DateTimeOffset.UtcNow,

@@ -19,6 +19,7 @@ public sealed class DefenceSessionDepartmentScopeTests : IDisposable
     private readonly ApplicationDbContext _dbContext;
     private readonly TestDepartmentContext _departmentContext;
     private readonly DefenceSessionService _service;
+    private readonly NoOpAuditLogWriter _audit = new();
     private readonly Guid _departmentA;
     private readonly Guid _departmentB;
 
@@ -39,7 +40,7 @@ public sealed class DefenceSessionDepartmentScopeTests : IDisposable
         _service = new DefenceSessionService(
             _dbContext,
             new DefenceSessionArchiveService(),
-            new NoOpAuditLogWriter(),
+            _audit,
             resolver,
             departmentAuthorization);
 
@@ -68,6 +69,36 @@ public sealed class DefenceSessionDepartmentScopeTests : IDisposable
 
         DefenceSession? session = await _dbContext.DefenceSessions.FindAsync(id);
         Assert.Equal(_departmentB, session!.DepartmentId);
+    }
+
+    [Fact]
+    public async Task UpdateAndArchive_PersistChangesAndAudit_ThenRejectEditing()
+    {
+        _departmentContext.CurrentDepartmentId = _departmentA;
+        Guid id = await _service.CreateAsync(new DefenceSessionFormDto(null, 2027, DefenceSessionType.Master, 1));
+        await _service.UpdateAsync(id, new DefenceSessionFormDto(id, 2028, DefenceSessionType.Bachelor, 2));
+        DefenceSessionFormDto? form = await _service.GetForEditAsync(id);
+        Assert.NotNull(form);
+        Assert.Equal(2028, form.Year);
+        Assert.Equal(2, form.Semester);
+        Guid actor = Guid.NewGuid();
+        await _service.ArchiveAsync(id, actor);
+        Assert.Equal(DefenceSessionStatus.Archived, (await _service.GetDetailsAsync(id))!.Status);
+        Assert.Equal(actor, Assert.Single(_audit.Entries).PerformedById);
+        await Assert.ThrowsAsync<DomainException>(() => _service.UpdateAsync(id, form));
+        await Assert.ThrowsAsync<DomainException>(() => _service.ArchiveAsync(id, actor));
+    }
+
+    [Fact]
+    public async Task ForeignSession_CannotBeReadOrChanged()
+    {
+        _departmentContext.CurrentDepartmentId = _departmentB;
+        Guid id = await _service.CreateAsync(new DefenceSessionFormDto(null, 2027, DefenceSessionType.Master, 1));
+        _departmentContext.CurrentDepartmentId = _departmentA;
+        await Assert.ThrowsAsync<DomainException>(() => _service.GetForEditAsync(id));
+        await Assert.ThrowsAsync<DomainException>(() => _service.GetDetailsAsync(id));
+        await Assert.ThrowsAsync<DomainException>(() => _service.ArchiveAsync(id, Guid.NewGuid()));
+        Assert.Empty(_audit.Entries);
     }
 
     public void Dispose() => _dbContext.Dispose();
@@ -134,8 +165,16 @@ public sealed class DefenceSessionDepartmentScopeTests : IDisposable
 
     private sealed class NoOpAuditLogWriter : IAuditLogWriter
     {
+        public List<AuditLogEntry> Entries { get; } = [];
+
         public Task WriteAsync(AuditLogEntry entry, CancellationToken cancellationToken = default) =>
-            Task.CompletedTask;
+            Record(entry);
+
+        private Task Record(AuditLogEntry entry)
+        {
+            Entries.Add(entry);
+            return Task.CompletedTask;
+        }
 
         public Task WriteCurrentAsync(
             string entityType,
