@@ -14,6 +14,7 @@ using DiplomaManagementSystem.Web.Areas.SuperAdmin.Models;
 using DiplomaManagementSystem.Web.Areas.SuperAdmin.Validation;
 using DiplomaManagementSystem.Web.Audit;
 using DiplomaManagementSystem.Web.Authorization;
+using DiplomaManagementSystem.Web.Configuration;
 using DiplomaManagementSystem.Web.Departments;
 using DiplomaManagementSystem.Web.Filters;
 using DiplomaManagementSystem.Web.Secretary;
@@ -30,6 +31,8 @@ using Microsoft.AspNetCore.Localization;
 using Microsoft.Extensions.Options;
 
 WebApplicationBuilder builder = WebApplication.CreateBuilder(args);
+
+builder.AddFeatureDefaults();
 
 const long UploadRequestLimitBytes = 62_914_560;
 builder.WebHost.ConfigureKestrel(options =>
