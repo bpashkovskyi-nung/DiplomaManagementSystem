@@ -22,4 +22,10 @@ public sealed class SecretarySessionLabelTests
 
         Assert.Equal("2026 — Магістр", label);
     }
+
+    [Fact]
+    public void Format_MasterWithDifferentYearAndSemester_UsesActualValues()
+    {
+        Assert.Equal("2028 — Магістр (сем. 1)", SecretarySessionLabel.Format(2028, DefenceSessionType.Master, 1));
+    }
 }

@@ -35,23 +35,6 @@ public sealed class HomeControllerTests
     }
 
     [Fact]
-    public async Task Modules_SuperAdminWithoutSelectedMode_RedirectsToSuperAdminHome()
-    {
-        DefaultHttpContext context = SuperAdminContext();
-        var flags = Options.Create(new FeatureFlagsOptions { MultiTenant = true });
-        HomeController controller = new(new FakeSecretaryAccessService(), new AdminPreviewService(flags), flags)
-        {
-            ControllerContext = new ControllerContext { HttpContext = context },
-        };
-
-        RedirectToActionResult result = Assert.IsType<RedirectToActionResult>(await controller.Modules(CancellationToken.None));
-
-        Assert.Equal("Index", result.ActionName);
-        Assert.Equal("Home", result.ControllerName);
-        Assert.Equal("SuperAdmin", result.RouteValues!["area"]);
-    }
-
-    [Fact]
     public async Task Index_AnonymousUser_ReturnsLandingView()
     {
         HomeController controller = CreateController(new(), new AdminPreviewService(Options.Create(new FeatureFlagsOptions())));

@@ -4,7 +4,7 @@
 }
 @{
     ViewData["Title"] = AdminPageTitles.SessionOverview;
-    string sessionLabel = $"{Model.Year} · {Model.TypeDisplay}" + (Model.Semester is int semester ? $" · сем. {semester}" : string.Empty);
+    string sessionLabel = DiplomaManagementSystem.Application.Secretary.SecretarySessionLabel.Format(Model.Year, Model.Type, Model.Semester);
 }
 
 <partial name="_TempDataAlerts"/>

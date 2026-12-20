@@ -188,7 +188,7 @@ public sealed class AdminPreviewController(
                 RedirectToAction("Index", "Home", new { area = "SuperAdmin" }),
             AdminPreviewMode.Student => RedirectToAction("Index", "Diploma", new { area = "Student" }),
             AdminPreviewMode.Secretary => RedirectToAction("Index", "Diplomas", new { area = "Secretary" }),
-            AdminPreviewMode.Employee => RedirectToAction("Index", "Home", new { area = "Employee" }),
+            AdminPreviewMode.Employee => RedirectToAction("Index", "Diplomas", new { area = "Employee" }),
             _ => RedirectToAction("Index", "Home", new { area = "Admin" }),
         };
     }

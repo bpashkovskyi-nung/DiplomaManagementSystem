@@ -12,7 +12,7 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
 {
     [Fact]
-    public async Task AnonymousHome_ShowsLoginAndKeepsModulesProtected()
+    public async Task AnonymousHome_ShowsLoginAndRemovedModulesAreUnavailable()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         await using DiplomaManagementSystemWebApplicationFactory factory = CreateVerifiedFactory();
@@ -28,12 +28,11 @@ public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
         Assert.DoesNotContain("id=\"app-navigation\"", html, StringComparison.Ordinal);
 
         using HttpResponseMessage modules = await client.GetAsync("/Home/Modules");
-        Assert.Equal(HttpStatusCode.Redirect, modules.StatusCode);
-        Assert.Contains("/Account/Login", modules.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.NotFound, modules.StatusCode);
     }
 
     [Fact]
-    public async Task Modules_StudentAndEmployee_ShowOnlyTheirAvailableDestinations()
+    public async Task Home_StudentAndEmployee_RedirectsToTheirAvailableDestinations()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         await using ServiceProvider provider = fixture.CreateProvider();
@@ -42,18 +41,18 @@ public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
         await using DiplomaManagementSystemWebApplicationFactory factory = CreateVerifiedFactory();
 
         using HttpClient student = IntegrationTestWebClient.CreateClient(factory, scenario.StudentId);
-        string studentHtml = await GetHtmlAsync(student, "/Home/Modules");
-        AssertChooser(studentHtml);
-        Assert.Contains("href=\"/Student/Diploma\"", studentHtml, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=\"/Employee/Home\"", studentHtml, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=\"/Secretary/Diplomas\"", studentHtml, StringComparison.Ordinal);
+        using HttpResponseMessage studentHome = await student.GetAsync("/");
+        Assert.Equal(HttpStatusCode.Redirect, studentHome.StatusCode);
+        Assert.Matches(@"^/Student/Diploma(?:/Index)?$", studentHome.Headers.Location?.ToString() ?? string.Empty);
+        using HttpResponseMessage studentModules = await student.GetAsync("/Home/Modules");
+        Assert.Equal(HttpStatusCode.NotFound, studentModules.StatusCode);
 
         using HttpClient employee = IntegrationTestWebClient.CreateClient(factory, scenario.SupervisorId);
-        string employeeHtml = await GetHtmlAsync(employee, "/Home/Modules");
-        AssertChooser(employeeHtml);
-        Assert.Contains("href=\"/Employee/Diplomas\"", employeeHtml, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=\"/Student/Diploma\"", employeeHtml, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=\"/Secretary/Diplomas\"", employeeHtml, StringComparison.Ordinal);
+        using HttpResponseMessage employeeHome = await employee.GetAsync("/");
+        Assert.Equal(HttpStatusCode.Redirect, employeeHome.StatusCode);
+        Assert.Matches(@"^/Employee/Diplomas(?:/Index)?$", employeeHome.Headers.Location?.ToString() ?? string.Empty);
+        using HttpResponseMessage employeeModules = await employee.GetAsync("/Home/Modules");
+        Assert.Equal(HttpStatusCode.NotFound, employeeModules.StatusCode);
     }
 
     [Fact]
@@ -67,10 +66,9 @@ public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
         using HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.SecretaryId);
         IntegrationTestWebClient.SetSecretarySessionCookie(client, scenario.SessionId);
 
-        string modules = await GetHtmlAsync(client, "/Home/Modules");
-        AssertChooser(modules);
-        Assert.Contains("href=\"/Secretary/Diplomas\"", modules, StringComparison.Ordinal);
-        Assert.DoesNotContain("href=\"/Student/Diploma\"", modules, StringComparison.Ordinal);
+        using HttpResponseMessage home = await client.GetAsync("/");
+        Assert.Equal(HttpStatusCode.Redirect, home.StatusCode);
+        Assert.Matches(@"^/Secretary/Diplomas(?:/Index)?$", home.Headers.Location?.ToString() ?? string.Empty);
 
         string html = await GetHtmlAsync(client, "/Secretary/Diplomas");
         Assert.Contains("class=\"app-header", html, StringComparison.Ordinal);
@@ -102,7 +100,7 @@ public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
         await using DiplomaManagementSystemWebApplicationFactory factory = CreateVerifiedFactory();
         using HttpClient client = IntegrationTestWebClient.CreateClient(factory, adminId);
 
-        using HttpResponseMessage landing = await client.GetAsync("/Home/Modules");
+        using HttpResponseMessage landing = await client.GetAsync("/");
         Assert.Equal(HttpStatusCode.Redirect, landing.StatusCode);
         Assert.Matches(@"^/SuperAdmin(?:/Home(?:/Index)?)?$", landing.Headers.Location?.ToString() ?? string.Empty);
         string html = await GetHtmlAsync(client, landing.Headers.Location!.ToString());
@@ -142,9 +140,4 @@ public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
         return WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
     }
 
-    private static void AssertChooser(string html)
-    {
-        Assert.Contains("module-chooser", html, StringComparison.Ordinal);
-        Assert.Contains("module-card", html, StringComparison.Ordinal);
-    }
 }

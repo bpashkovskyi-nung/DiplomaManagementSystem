@@ -1,22 +1,14 @@
 @{
     bool authenticated = User.Identity?.IsAuthenticated == true;
     string? area = ViewContext.RouteData.Values["area"]?.ToString();
-    string moduleName = area switch
-    {
-        "SuperAdmin" => "Адміністрування системи",
-        "Admin" => "Кафедра",
-        "Student" => "Студент",
-        "Employee" => "Викладач",
-        "Secretary" => "Секретар",
-        _ => "Система випускових робіт"
-    };
+    string? pageTitle = ViewData["Title"]?.ToString();
 }
 <!DOCTYPE html>
 <html lang="uk">
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>@ViewData["Title"] - Система випускових робіт</title>
+    <title>@(string.IsNullOrWhiteSpace(pageTitle) ? "Система випускових робіт" : $"{pageTitle} - Система випускових робіт")</title>
     <script type="importmap"></script>
     <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css"/>
     <link rel="stylesheet" href="~/lib/bootstrap-icons/font/bootstrap-icons.css"/>
@@ -35,9 +27,9 @@
                     <i class="bi bi-list" aria-hidden="true"></i>
                 </button>
             }
-            <a class="app-brand" asp-area="" asp-controller="Home" asp-action="@(authenticated ? "Modules" : "Index")">
+            <a class="app-brand" asp-area="" asp-controller="Home" asp-action="Index">
                 <span class="app-brand__mark" aria-hidden="true"><i class="bi bi-mortarboard-fill"></i></span>
-                <span>@moduleName</span>
+                <span>Система випускових робіт</span>
             </a>
         </div>
         <div class="app-header__account">
@@ -74,11 +66,6 @@
             <div class="offcanvas-body">
                 <nav aria-label="Основна навігація">
                     <ul class="app-nav">
-                        <li class="app-nav__item">
-                            <a class="app-nav__link" asp-area="" asp-controller="Home" asp-action="Modules">
-                                <i class="bi bi-grid me-2" aria-hidden="true"></i>Модулі
-                            </a>
-                        </li>
                         @await Component.InvokeAsync("SuperAdminNav")
                         @await Component.InvokeAsync("AdminNav")
                         @await Component.InvokeAsync("StudentNav")

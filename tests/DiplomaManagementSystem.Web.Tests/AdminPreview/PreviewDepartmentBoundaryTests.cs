@@ -50,7 +50,7 @@ public sealed class PreviewDepartmentBoundaryTests
     }
 
     [Fact]
-    public async Task SetUser_ActiveDepartmentEmployee_SetsImpersonationAndRedirectsToEmployeeHome()
+    public async Task SetUser_ActiveDepartmentEmployee_SetsImpersonationAndRedirectsToEmployeeDiplomas()
     {
         Guid user = Guid.NewGuid();
         Guid department = Guid.NewGuid();
@@ -70,7 +70,7 @@ public sealed class PreviewDepartmentBoundaryTests
         Assert.Equal(user, preview.Impersonated);
         Assert.Equal((user, department), services.CheckedEmployee);
         Assert.False(services.CheckedSecretary);
-        Assert.Equal("Home", result.ControllerName);
+        Assert.Equal("Diplomas", result.ControllerName);
         Assert.Equal("Employee", result.RouteValues!["area"]);
     }
     [Fact]

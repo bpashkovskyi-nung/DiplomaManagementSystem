@@ -77,7 +77,8 @@ public sealed class WorkspaceNavigationEndpointTests(PostgreSqlFixture fixture)
 
         Assert.Contains("for=\"lifecycleStatus\"", html, StringComparison.Ordinal);
         Assert.Contains("id=\"lifecycleStatus\"", html, StringComparison.Ordinal);
-        Assert.Contains("for=\"diplomaSearch\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"search\"", html, StringComparison.Ordinal);
+        Assert.Contains("for=\"studyGroupId\"", html, StringComparison.Ordinal);
         Assert.Contains("Скинути", html, StringComparison.Ordinal);
         Assert.Contains("Рецензент", html, StringComparison.Ordinal);
         Assert.Contains("name=\"supervisorId\"", html, StringComparison.Ordinal);

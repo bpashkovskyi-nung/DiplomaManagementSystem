@@ -18,7 +18,7 @@ public static class AdminPageTitles
 
     public const string Students = "Студенти";
 
-    public const string SessionStatuses = "Статуси";
+    public const string SessionStatuses = "Роботи";
 
     public const string Specialties = "Спеціальності";
 

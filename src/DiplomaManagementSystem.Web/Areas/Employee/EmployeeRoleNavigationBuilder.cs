@@ -85,8 +85,8 @@ internal static class EmployeeRoleNavigationBuilder
         "SupervisorProgress" => EmployeePageTitles.SupervisorProgress,
         "Reviewer" => EmployeePageTitles.SubmitExternalReviewNav,
         "DepartmentHead" => EmployeePageTitles.ApproveTopicNav,
-        "AntiPlagiarism" => EmployeePageTitles.AntiPlagiarismRole,
-        "FormattingReview" => EmployeePageTitles.FormattingReviewRole,
+        "AntiPlagiarism" => "Перевірити на антиплагіат",
+        "FormattingReview" => "Провести нормоконтроль",
         _ => throw new ArgumentOutOfRangeException(nameof(roleKey), roleKey, "Unknown employee role key."),
     };
 

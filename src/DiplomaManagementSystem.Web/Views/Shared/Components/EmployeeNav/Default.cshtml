@@ -20,7 +20,7 @@
                asp-area="Employee" asp-controller="@link.Controller" asp-action="@link.Action">
                 @await Html.PartialAsync("_NavIcon", link.Action)
                 @link.Text
-                @if (!link.CountsStudents)
+                @if (!link.CountsStudents && !(link.Controller == "Supervisor" && link.Action == "Progress"))
                 {
                     <span class="badge @(link.Count > 0 ? "bg-primary" : "bg-secondary")">@link.Count</span>
                 }

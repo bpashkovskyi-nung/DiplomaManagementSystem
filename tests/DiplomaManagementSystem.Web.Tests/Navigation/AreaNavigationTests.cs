@@ -78,7 +78,7 @@ public sealed class AreaNavigationTests
         Assert.Equal(EmployeePageTitles.MyStudentsNav, sections[0].StudentListLink!.Text);
         Assert.Equal(EmployeePageTitles.AntiPlagiarismRole, sections[1].Title);
         Assert.Single(sections[1].Items);
-        Assert.Equal(EmployeePageTitles.AntiPlagiarismRole, sections[1].Items[0].RoleDisplay);
+        Assert.Equal("Перевірити на антиплагіат", sections[1].Items[0].RoleDisplay);
     }
 
     [Fact]
@@ -87,7 +87,7 @@ public sealed class AreaNavigationTests
         Assert.Equal(EmployeePageTitles.MyStudentsNav, EmployeeRoleNavigationBuilder.GetSubmenuLabel("SupervisorStudents"));
         Assert.Equal(EmployeePageTitles.ConfirmStudentRequestNav, EmployeeRoleNavigationBuilder.GetSubmenuLabel("SupervisorPendingStudents"));
         Assert.Equal(EmployeePageTitles.SubmitExternalReviewNav, EmployeeRoleNavigationBuilder.GetSubmenuLabel("Reviewer"));
-        Assert.Equal(EmployeePageTitles.AntiPlagiarismRole, EmployeeRoleNavigationBuilder.GetSubmenuLabel("AntiPlagiarism"));
+        Assert.Equal("Перевірити на антиплагіат", EmployeeRoleNavigationBuilder.GetSubmenuLabel("AntiPlagiarism"));
         Assert.Equal(EmployeePageTitles.SupervisorProgress, EmployeeRoleNavigationBuilder.GetSubmenuLabel("SupervisorProgress"));
     }
 
