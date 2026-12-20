@@ -5,9 +5,13 @@ using DiplomaManagementSystem.Domain.Exceptions;
 
 using FluentValidation;
 
+using Microsoft.Extensions.Logging;
+
 namespace DiplomaManagementSystem.Application.Import;
 
-internal sealed class ImportRowProcessor(EmailDomainValidator emailDomainValidator)
+internal sealed class ImportRowProcessor(
+    EmailDomainValidator emailDomainValidator,
+    ILogger<ImportRowProcessor> logger)
 {
     public async Task<ImportResult> ProcessAsync<T>(
         IReadOnlyList<T> rows,
@@ -50,8 +54,13 @@ internal sealed class ImportRowProcessor(EmailDomainValidator emailDomainValidat
                 skipped++;
                 errors.Add(ImportMessages.DuplicateEmail(rowNumber, row.Email));
             }
-            catch (Exception ex)
+            catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                if (ex is not DomainException)
+                {
+                    logger.LogError(ex, "Unexpected failure importing row {RowNumber}", rowNumber);
+                }
+
                 skipped++;
                 errors.Add(ImportMessages.RowFailed(rowNumber, ex.Message));
             }

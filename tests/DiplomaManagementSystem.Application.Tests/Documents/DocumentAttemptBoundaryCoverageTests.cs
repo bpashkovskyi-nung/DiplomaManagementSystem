@@ -31,7 +31,7 @@ public sealed class DocumentAttemptBoundaryCoverageTests
             return Task.FromResult<DiplomaAdmissionStepAttempt?>(missing ? null : new() { Step = AdmissionStep.FormattingReview });
         });
         DiplomaDocumentService service = new(null!, diplomas, null!, null!, steps, guard, auth,
-            null!, null!, Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), null!, null!);
+            null!, null!, Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
         DomainException error = await Assert.ThrowsAsync<DomainException>(() => service.UploadCheckpointDocumentAsync(
             Guid.NewGuid(), diplomaId, AdmissionStep.AntiPlagiarismClearance, attemptId,
@@ -43,7 +43,7 @@ public sealed class DocumentAttemptBoundaryCoverageTests
     public async Task UploadCheckpointDocument_UnsupportedStep_RejectsBeforeDependencies()
     {
         DiplomaDocumentService service = new(null!, null!, null!, null!, null!, null!, null!,
-            null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
         await Assert.ThrowsAsync<DomainException>(() => service.UploadCheckpointDocumentAsync(
             Guid.NewGuid(), Guid.NewGuid(), AdmissionStep.FormattingReview, Guid.NewGuid(),

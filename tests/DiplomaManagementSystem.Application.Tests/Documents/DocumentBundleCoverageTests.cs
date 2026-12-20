@@ -30,7 +30,7 @@ public sealed class DocumentBundleCoverageTests
         IFileStorageService storage = WorkflowBoundaryTests.Stub.Make<IFileStorageService>((_, args) =>
             Task.FromResult("/files/" + args[0]));
         DiplomaDocumentService service = new(null!, null!, queries, null!, null!, null!, null!, null!,
-            storage, null!, null!, null!);
+            storage, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
 
         var bundle = await service.GetDocumentsAsync(diploma);
         Assert.Equal(2, bundle.StudentWorkVersions.Count);

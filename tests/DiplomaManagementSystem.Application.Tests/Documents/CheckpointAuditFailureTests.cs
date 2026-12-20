@@ -75,7 +75,7 @@ public sealed class CheckpointAuditFailureTests
         });
         DiplomaDocumentService service = new(db, diplomas, null!, users, steps, guard, auth, null!, storage,
             Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }),
-            audit, null!);
+            audit, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
 
         IOException error = await Assert.ThrowsAsync<IOException>(() => service.UploadCheckpointDocumentAsync(

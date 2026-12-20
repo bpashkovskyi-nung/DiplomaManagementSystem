@@ -23,7 +23,7 @@ public sealed class DocumentReadFailureTests
             {
                 MaxFileSizeBytes = 10,
                 AllowedExtensions = [".pdf"],
-            }), null!, null!);
+            }), null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new();
         UploadFileContent file = new(stream, name, mime, length);
 
@@ -53,7 +53,7 @@ public sealed class DocumentReadFailureTests
             Assert.Equal(cancellation.Token, args[1]);
             return Task.FromException<string>(failure);
         });
-        DiplomaDocumentService service = new(null!, null!, queries, null!, null!, null!, null!, null!, storage, null!, null!, null!);
+        DiplomaDocumentService service = new(null!, null!, queries, null!, null!, null!, null!, null!, storage, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
 
         Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => service.GetDocumentsAsync(diplomaId, cancellation.Token)));
     }

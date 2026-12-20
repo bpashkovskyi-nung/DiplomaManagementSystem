@@ -34,7 +34,7 @@ public sealed class CheckpointDocumentStorageTests
             throw denied;
         });
         DiplomaDocumentService service = new(null!, null!, null!, null!, null!, null!, authorization,
-            null!, null!, null!, null!, null!);
+            null!, null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         UploadFileContent file = new(Stream.Null, "report.pdf", "application/pdf", 1);
 
         Assert.Same(denied, await Assert.ThrowsAsync<DomainException>(() =>
@@ -129,7 +129,7 @@ public sealed class CheckpointDocumentStorageTests
             return Task.CompletedTask;
         });
         DiplomaDocumentService service = new(db, diplomas, null!, users, steps, guard, authorization, null!, storage,
-            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), audit, null!);
+            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), audit, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
         UploadFileContent file = new(stream, "report.pdf", "application/pdf", 1);
         Task<DiplomaDocumentDto> operation = service.UploadCheckpointDocumentAsync(

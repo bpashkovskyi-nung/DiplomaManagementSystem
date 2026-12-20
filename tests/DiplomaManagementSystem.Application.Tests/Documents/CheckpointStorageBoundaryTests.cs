@@ -98,7 +98,7 @@ public sealed class CheckpointStorageBoundaryTests
         });
         var audit = WorkflowBoundaryTests.Stub.Make<IAuditLogWriter>((_, _) => { effects.Add("audit"); return Task.CompletedTask; });
         DiplomaDocumentService service = new(db, queries, null!, users, steps, guard, auth, null!, storage,
-            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), audit, null!);
+            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), audit, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
         UploadFileContent file = new(stream, "report.PDF", "application/octet-stream", 1);
 
@@ -139,7 +139,7 @@ public sealed class CheckpointStorageBoundaryTests
             Task.FromResult(found ? new DiplomaAdmissionStepAttempt { Step = AdmissionStep.FormattingReview } : null));
         var guard = WorkflowBoundaryTests.Stub.Make<IArchiveGuard>((_, _) => null);
         DiplomaDocumentService service = new(null!, queries, null!, null!, steps, guard, auth, null!, null!,
-            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), null!, null!);
+            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
         DomainException error = await Assert.ThrowsAsync<DomainException>(() => service.UploadCheckpointDocumentAsync(
             Guid.NewGuid(), diplomaId, AdmissionStep.AntiPlagiarismClearance, Guid.NewGuid(),

@@ -1,5 +1,7 @@
 using DiplomaManagementSystem.Application.Notifications.Contracts;
+using DiplomaManagementSystem.Web.Logging;
 
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DiplomaManagementSystem.Integration.Tests.Web;
@@ -12,6 +14,9 @@ public sealed class EmailSenderIsolationTests(PostgreSqlFixture fixture)
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+
+        Assert.True(string.IsNullOrEmpty(factory.Services.GetRequiredService<IConfiguration>()["Rollbar:AccessToken"]));
+        Assert.IsType<IntegrationTestRollbarTransport>(factory.Services.GetRequiredService<IRollbarTransport>());
 
         IEmailSender sender = factory.Services.GetRequiredService<IEmailSender>();
         IntegrationTestEmailSender testSender = Assert.IsType<IntegrationTestEmailSender>(sender);

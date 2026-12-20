@@ -60,7 +60,7 @@ public sealed class StudentDocumentUploadCoverageTests
             (_, _) => { effects.Add("notify"); return Task.CompletedTask; });
         DiplomaDocumentService service = new(db, queries, docs, users, steps, guard, null!,
             new DiplomaLifecycleService(new AdmissionReadinessService()), storage,
-            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), audit, notify);
+            Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }), audit, notify, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
         var result = await service.UploadStudentWorkAsync(student, diploma.Id, new UploadFileContent(stream, "work.pdf", "application/pdf", 1));
         Assert.Equal(2, result.VersionNumber);

@@ -18,6 +18,7 @@ using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
 using DiplomaManagementSystem.Domain.Services;
 
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Application.Documents;
@@ -34,7 +35,8 @@ internal sealed class DiplomaDocumentService(
     IFileStorageService fileStorageService,
     IOptions<FileStorageOptions> storageOptions,
     IAuditLogWriter auditLogWriter,
-    IDiplomaStatusNotificationPublisher notificationPublisher) : IDiplomaDocumentService
+    IDiplomaStatusNotificationPublisher notificationPublisher,
+    ILogger<DiplomaDocumentService> logger) : IDiplomaDocumentService
 {
     public async Task<DiplomaDocumentsBundleDto> GetDocumentsAsync(
         Guid diplomaId,
@@ -346,8 +348,9 @@ internal sealed class DiplomaDocumentService(
             {
                 await fileStorageService.DeleteFileAsync(stored.FileId, CancellationToken.None);
             }
-            catch (Exception)
+            catch (Exception exception)
             {
+                logger.LogError(exception, "Failed to remove stored document after persistence failure");
                 // Preserve the original persistence error if cleanup also fails.
             }
 

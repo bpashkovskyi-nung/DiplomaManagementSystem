@@ -44,7 +44,7 @@ public sealed class ImportServiceBoundaryTests
         });
         StudentImportService service = new(scope.Db, parser, new StudentImportRowValidator(), scope.Provisioning,
             new DiplomaCreationService(), new ImportRowProcessor(new EmailDomainValidator(
-                Microsoft.Extensions.Options.Options.Create(new SecurityOptions()))));
+                Microsoft.Extensions.Options.Options.Create(new SecurityOptions())), Microsoft.Extensions.Logging.Abstractions.NullLogger<ImportRowProcessor>.Instance));
 
         ImportResult result = await service.ImportAsync(session, Stream.Null, "students.csv");
 
@@ -106,7 +106,7 @@ public sealed class ImportServiceBoundaryTests
             _ => throw new InvalidOperationException(method.Name)
         });
         EmployeeImportService service = new(scope.Db, parser, new EmployeeImportRowValidator(), scope.Provisioning,
-            new ImportRowProcessor(new EmailDomainValidator(Microsoft.Extensions.Options.Options.Create(new SecurityOptions()))), resolver);
+            new ImportRowProcessor(new EmailDomainValidator(Microsoft.Extensions.Options.Options.Create(new SecurityOptions())), Microsoft.Extensions.Logging.Abstractions.NullLogger<ImportRowProcessor>.Instance), resolver);
 
         ImportResult result = await service.ImportAsync(Stream.Null, "employees.csv");
 

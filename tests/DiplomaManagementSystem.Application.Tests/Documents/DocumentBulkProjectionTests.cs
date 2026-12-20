@@ -40,7 +40,7 @@ public sealed class DocumentBulkProjectionTests
             return Task.FromResult("/test/work");
         });
         DiplomaDocumentService service = new(null!, null!, queries, null!, null!, null!, null!, null!,
-            storage, null!, null!, null!);
+            storage, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
 
         var result = await service.GetLatestStudentWorkByDiplomaIdsAsync([first, missing], cancellation.Token);
 

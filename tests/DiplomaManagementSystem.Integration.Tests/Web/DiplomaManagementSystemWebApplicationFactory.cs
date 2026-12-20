@@ -3,6 +3,7 @@ using System.Collections.Concurrent;
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Application.Storage.Contracts;
+using DiplomaManagementSystem.Web.Logging;
 
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Hosting;
@@ -28,6 +29,7 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
                 ["ConnectionStrings:DefaultConnection"] = connectionString,
                 ["Bootstrap:AdminEmail"] = string.Empty,
                 ["Features:MultiTenant"] = "true",
+                ["Rollbar:AccessToken"] = string.Empty,
                 ["Authentication:Google:ClientId"] = "integration-test-client-id",
                 ["Authentication:Google:ClientSecret"] = "integration-test-client-secret",
                 ["FileStorage:Provider"] = "Local",
@@ -47,6 +49,8 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
         builder.ConfigureTestServices(services =>
         {
             services.AddIntegrationTestEmailSender();
+            services.RemoveAll<IRollbarTransport>();
+            services.AddSingleton<IRollbarTransport, IntegrationTestRollbarTransport>();
 
             services.RemoveAll<IFileStorageService>();
             services.AddSingleton<IFileStorageService, TestLocalFileStorageService>();
@@ -64,6 +68,12 @@ public sealed class DiplomaManagementSystemWebApplicationFactory(string connecti
     }
 }
 
+internal sealed class IntegrationTestRollbarTransport : IRollbarTransport
+{
+    public void Send(RollbarReport report)
+    {
+    }
+}
 internal sealed class IntegrationTestEmailSender : IEmailSender
 {
     private readonly ConcurrentQueue<EmailMessage> _messages = new();

@@ -17,6 +17,7 @@ using DiplomaManagementSystem.Web.Authorization;
 using DiplomaManagementSystem.Web.Configuration;
 using DiplomaManagementSystem.Web.Departments;
 using DiplomaManagementSystem.Web.Filters;
+using DiplomaManagementSystem.Web.Logging;
 using DiplomaManagementSystem.Web.Secretary;
 
 using FluentValidation;
@@ -52,6 +53,7 @@ if (builder.Environment.IsDevelopment())
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddHttpContextAccessor();
+builder.Services.AddRollbarLogging(builder.Configuration);
 builder.Services.AddScoped<IAuditActorAccessor, HttpContextAuditActorAccessor>();
 builder.Services.AddDistributedMemoryCache();
 builder.Services.AddSession(options =>
@@ -111,6 +113,8 @@ else if (!app.Environment.IsEnvironment("Testing"))
     app.UseExceptionHandler("/Home/Error");
     app.UseHsts();
 }
+
+app.UseMiddleware<RollbarExceptionMiddleware>();
 
 if (!app.Environment.IsEnvironment("Testing"))
 {

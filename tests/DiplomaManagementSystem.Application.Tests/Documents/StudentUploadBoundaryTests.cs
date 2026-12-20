@@ -21,7 +21,7 @@ public sealed class StudentUploadBoundaryTests
             {
                 MaxFileSizeBytes = 10,
                 AllowedExtensions = [".pdf"],
-            }), null!, null!);
+            }), null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
 
         service.ValidateUploadFile(new UploadFileContent(Stream.Null, "work.pdf", "application/pdf", length));
     }
@@ -42,7 +42,7 @@ public sealed class StudentUploadBoundaryTests
             {
                 MaxFileSizeBytes = 10,
                 AllowedExtensions = [".pdf"],
-            }), null!, null!);
+            }), null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
 
         await Assert.ThrowsAsync<DomainException>(() => service.UploadStudentWorkAsync(
             student, diploma, new UploadFileContent(Stream.Null, "work.pdf", "application/pdf", 1)));

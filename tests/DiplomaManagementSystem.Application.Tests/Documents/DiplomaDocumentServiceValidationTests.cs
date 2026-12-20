@@ -11,7 +11,7 @@ public sealed class DiplomaDocumentServiceValidationTests
     private readonly DiplomaDocumentService service = new(
         null!, null!, null!, null!, null!, null!, null!, null!, null!,
         Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { MaxFileSizeBytes = 100, AllowedExtensions = [".pdf"] }),
-        null!, null!);
+        null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
 
     [Theory]
     [InlineData(0, "Файл порожній.")]

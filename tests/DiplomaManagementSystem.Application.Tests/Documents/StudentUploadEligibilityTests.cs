@@ -40,7 +40,7 @@ public sealed class StudentUploadEligibilityTests
         var guard = WorkflowBoundaryTests.Stub.Make<IArchiveGuard>((_, _) => null);
         DiplomaDocumentService service = new(null!, queries, null!, null!, null!, guard, null!, null!, null!,
             Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { AllowedExtensions = [".pdf"] }),
-            null!, null!);
+            null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
         using MemoryStream stream = new([1]);
 
         DomainException error = await Assert.ThrowsAsync<DomainException>(() => service.UploadStudentWorkAsync(
