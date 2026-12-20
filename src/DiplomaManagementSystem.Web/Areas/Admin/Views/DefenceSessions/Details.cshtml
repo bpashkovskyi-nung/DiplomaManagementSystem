@@ -1,5 +1,8 @@
 @model DiplomaManagementSystem.Web.Areas.Admin.Models.DefenceSessionDetailsViewModel
 @{
+    ViewData["SidebarDefenceSessionId"] = Model.Id;
+}
+@{
     ViewData["Title"] = AdminPageTitles.SessionOverview;
     string sessionLabel = $"{Model.Year} · {Model.TypeDisplay}" + (Model.Semester is int semester ? $" · сем. {semester}" : string.Empty);
 }

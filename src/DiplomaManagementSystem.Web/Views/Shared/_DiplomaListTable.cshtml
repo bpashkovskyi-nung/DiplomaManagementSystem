@@ -1,6 +1,29 @@
 @using DiplomaManagementSystem.Web.Areas.Secretary.Models
 @model DiplomaManagementSystem.Web.Models.Shared.DiplomaListTableViewModel
 
+@{
+    string currentSort = Context.Request.Query["sort"].ToString().ToLowerInvariant() switch
+    {
+        "supervisor" => "supervisor",
+        "reviewer" => "reviewer",
+        "status" => "status",
+        _ => "student",
+    };
+    bool descending = bool.TryParse(Context.Request.Query["descending"], out bool direction) && direction;
+    string SortState(string column) => currentSort != column ? "none" : descending ? "descending" : "ascending";
+    string SortUrl(string column)
+    {
+        var query = Context.Request.Query
+            .Where(pair => !string.Equals(pair.Key, "sort", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(pair.Key, "descending", StringComparison.OrdinalIgnoreCase))
+            .SelectMany(pair => pair.Value.Select(value => new KeyValuePair<string, string?>(pair.Key, value)))
+            .ToList();
+        query.Add(new("sort", column));
+        query.Add(new("descending", (currentSort == column && !descending) ? "true" : "false"));
+        return Context.Request.PathBase + Context.Request.Path + QueryString.Create(query);
+    }
+}
+
 @if (!Model.Items.Any())
 {
     <div class="empty-state" role="status">
@@ -15,15 +38,15 @@ else
             <caption class="visually-hidden">Перелік робіт</caption>
             <thead>
             <tr>
-                <th scope="col">Студент</th>
+                <th scope="col" aria-sort="@SortState("student")"><a href="@SortUrl("student")">Студент <span aria-hidden="true">@(SortState("student") switch { "ascending" => "↑", "descending" => "↓", _ => "↕" })</span></a></th>
                 <th scope="col">Група</th>
                 @if (Model.ShowSupervisorColumn)
                 {
-                    <th scope="col">Керівник</th>
+                    <th scope="col" aria-sort="@SortState("supervisor")"><a href="@SortUrl("supervisor")">Керівник <span aria-hidden="true">@(SortState("supervisor") switch { "ascending" => "↑", "descending" => "↓", _ => "↕" })</span></a></th>
                 }
-                <th scope="col">Рецензент</th>
+                <th scope="col" aria-sort="@SortState("reviewer")"><a href="@SortUrl("reviewer")">Рецензент <span aria-hidden="true">@(SortState("reviewer") switch { "ascending" => "↑", "descending" => "↓", _ => "↕" })</span></a></th>
                 <th scope="col">Тема</th>
-                <th scope="col">Статус</th>
+                <th scope="col" aria-sort="@SortState("status")"><a href="@SortUrl("status")">Статус <span aria-hidden="true">@(SortState("status") switch { "ascending" => "↑", "descending" => "↓", _ => "↕" })</span></a></th>
             </tr>
             </thead>
             <tbody>

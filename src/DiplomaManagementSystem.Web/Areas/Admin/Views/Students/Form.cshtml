@@ -1,4 +1,7 @@
 @model DiplomaManagementSystem.Web.Areas.Admin.Models.StudentFormViewModel
+@{
+    ViewData["SidebarDefenceSessionId"] = Model.DefenceSessionId;
+}
 
 @{
     ViewData["Title"] = Model.Id is null ? "Новий студент" : "Редагування студента";

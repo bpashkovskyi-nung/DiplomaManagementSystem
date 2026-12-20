@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 
@@ -9,6 +10,33 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 [Collection(nameof(IntegrationCollection))]
 public sealed class WorkspaceNavigationEndpointTests(PostgreSqlFixture fixture)
 {
+    [Theory]
+    [InlineData(false, "ascending", "true")]
+    [InlineData(true, "descending", "false")]
+    public async Task SecretaryList_SortedStudentHeader_PreservesFilterAndSession(
+        bool descending, string direction, string nextDirection)
+    {
+        IntegrationTestGuards.RequireDatabase(fixture);
+        await using ServiceProvider provider = fixture.CreateProvider();
+        Assert.IsType<IntegrationTestEmailSender>(provider.GetRequiredService<IEmailSender>());
+        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
+        Assert.IsType<IntegrationTestEmailSender>(factory.Services.GetRequiredService<IEmailSender>());
+        IntegrationScenario scenario = await new IntegrationScenarioBuilder(provider).SeedFullScenarioAsync();
+        using HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.SecretaryId);
+        IntegrationTestWebClient.SetSecretarySessionCookie(client, scenario.SessionId);
+
+        HttpResponseMessage response = await client.GetAsync($"/Secretary/Diplomas?search=Student&sort=student&descending={descending}");
+        response.EnsureSuccessStatusCode();
+        string html = WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync());
+        Match header = Regex.Match(html, $@"<th\b[^>]*aria-sort=""{direction}""[^>]*>[\s\S]*?</th>");
+        Assert.True(header.Success);
+        Assert.Contains("search=Student", header.Value, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("sort=student", header.Value, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains($"descending={nextDirection}", header.Value, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("id=\"app-navigation\"", html, StringComparison.Ordinal);
+        Assert.DoesNotContain("name=\"sort\"", html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task StudentDiploma_WithAvailableAction_ShowsActionBeforeHistory()
     {
@@ -60,6 +88,11 @@ public sealed class WorkspaceNavigationEndpointTests(PostgreSqlFixture fixture)
         Assert.True(sidebarMatch.Success);
         string sidebar = sidebarMatch.Value;
         Assert.Contains("aria-label=\"Основна навігація\"", sidebar, StringComparison.Ordinal);
+        Assert.Contains("offcanvas-lg", sidebar, StringComparison.Ordinal);
+        Assert.Contains("aria-controls=\"app-navigation\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-bs-target=\"#app-navigation\"", html, StringComparison.Ordinal);
+        Assert.Contains("data-bs-dismiss=\"offcanvas\"", sidebar, StringComparison.Ordinal);
+        Assert.Contains("href=\"#main-content\"", html, StringComparison.Ordinal);
         System.Text.RegularExpressions.Match navigation = System.Text.RegularExpressions.Regex.Match(
             sidebar, @"<nav\b[^>]*>[\s\S]*?</nav>");
         Assert.True(navigation.Success);

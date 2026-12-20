@@ -11,14 +11,6 @@
 
 <partial name="_TempDataAlerts"/>
 
-<div class="ux-action-panel">
-    <div class="d-flex flex-wrap gap-2">
-        <a class="btn btn-primary" asp-area="Admin" asp-controller="DefenceSessions" asp-action="Create">Нова сесія</a>
-        <a class="btn btn-outline-secondary" asp-area="Admin" asp-controller="Employees" asp-action="Index">@AdminPageTitles.Employees</a>
-        <a class="btn btn-outline-secondary" asp-area="Admin" asp-controller="Specialties" asp-action="Index">@AdminPageTitles.Specialties</a>
-    </div>
-</div>
-
 <section class="section-card p-3 p-md-4">
     <h2 class="h4 mb-3">Сесії захисту</h2>
     @if (Model.Sessions.Count == 0)

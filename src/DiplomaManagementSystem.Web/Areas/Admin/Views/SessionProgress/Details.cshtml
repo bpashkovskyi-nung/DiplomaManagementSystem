@@ -1,6 +1,9 @@
 @using DiplomaManagementSystem.Web.Models.Shared
 @model DepartmentDiplomaTimelineViewModel
 @{
+    ViewData["SidebarDefenceSessionId"] = (Guid)ViewData["DefenceSessionId"]!;
+}
+@{
     ViewData["Title"] = Model.StudentFullName;
     Guid defenceSessionId = (Guid)ViewData["DefenceSessionId"]!;
 }

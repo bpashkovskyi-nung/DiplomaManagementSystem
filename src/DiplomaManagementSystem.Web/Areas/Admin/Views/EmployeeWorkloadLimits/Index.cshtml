@@ -1,5 +1,8 @@
 @model DiplomaManagementSystem.Web.Areas.Admin.Models.EmployeeWorkloadLimitsViewModel
 @{
+    ViewData["SidebarDefenceSessionId"] = Model.DefenceSessionId;
+}
+@{
     ViewData["Title"] = AdminPageTitles.EmployeeWorkloadLimits;
     int totalSupervisorNow = Model.Rows.SelectMany(row => row.Cells).Sum(cell => cell.ConfirmedSupervisorCount);
     int totalReviewerNow = Model.Rows.SelectMany(row => row.Cells).Sum(cell => cell.ReviewerAssignmentCount);

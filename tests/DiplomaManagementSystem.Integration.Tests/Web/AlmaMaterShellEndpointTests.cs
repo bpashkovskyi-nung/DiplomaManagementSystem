@@ -93,7 +93,7 @@ public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
     }
 
     [Fact]
-    public async Task Admin_Modules_ExposesPreviewThroughProtectedPost()
+    public async Task SuperAdmin_Home_ExposesPreviewThroughProtectedPost()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
         await using ServiceProvider provider = fixture.CreateProvider();
@@ -102,13 +102,16 @@ public sealed class AlmaMaterShellEndpointTests(PostgreSqlFixture fixture)
         await using DiplomaManagementSystemWebApplicationFactory factory = CreateVerifiedFactory();
         using HttpClient client = IntegrationTestWebClient.CreateClient(factory, adminId);
 
-        string html = await GetHtmlAsync(client, "/Home/Modules");
-        AssertChooser(html);
-        Match adminCard = Assert.Single(Regex.Matches(html, @"<article\b[^>]*>[\s\S]*?</article>").Cast<Match>(),
+        using HttpResponseMessage landing = await client.GetAsync("/Home/Modules");
+        Assert.Equal(HttpStatusCode.Redirect, landing.StatusCode);
+        Assert.Matches(@"^/SuperAdmin(?:/Home(?:/Index)?)?$", landing.Headers.Location?.ToString() ?? string.Empty);
+        string html = await GetHtmlAsync(client, landing.Headers.Location!.ToString());
+        Assert.DoesNotContain("module-chooser", html, StringComparison.Ordinal);
+        Match adminForm = Assert.Single(Regex.Matches(html, @"<form\b[^>]*>[\s\S]*?</form>").Cast<Match>(),
             match => match.Value.Contains("value=\"Admin\"", StringComparison.Ordinal));
-        Assert.Contains("action=\"/AdminPreview/Set\"", adminCard.Value, StringComparison.Ordinal);
-        Assert.Contains("method=\"post\"", adminCard.Value, StringComparison.Ordinal);
-        Assert.Contains("name=\"__RequestVerificationToken\"", adminCard.Value, StringComparison.Ordinal);
+        Assert.Contains("action=\"/AdminPreview/Set\"", adminForm.Value, StringComparison.Ordinal);
+        Assert.Contains("method=\"post\"", adminForm.Value, StringComparison.Ordinal);
+        Assert.Contains("name=\"__RequestVerificationToken\"", adminForm.Value, StringComparison.Ordinal);
         Assert.DoesNotContain("href=\"/Student/Diploma\"", html, StringComparison.Ordinal);
 
         using FormUrlEncodedContent missingToken = new(new Dictionary<string, string> { ["mode"] = "Admin" });

@@ -1,5 +1,8 @@
 @model DiplomaManagementSystem.Web.Areas.Admin.Models.StudyGroupFormViewModel
 @{
+    ViewData["SidebarDefenceSessionId"] = Model.DefenceSessionId;
+}
+@{
     ViewData["Title"] = Model.Id is null ? "Нова група" : "Редагування групи";
 }
 

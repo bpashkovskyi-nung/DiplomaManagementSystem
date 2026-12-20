@@ -14,3 +14,58 @@
         @AdminPageTitles.ActivityLog
     </a>
 </li>
+
+<li class="app-nav__item">
+    <a class="app-nav__link" asp-area="Admin" asp-controller="DefenceSessions" asp-action="Create">
+        <i class="bi bi-plus-circle me-2" aria-hidden="true"></i>Нова сесія
+    </a>
+</li>
+@foreach (var link in new[] { ("Employees", AdminPageTitles.Employees), ("Specialties", AdminPageTitles.Specialties) })
+{
+    <li class="app-nav__item">
+        <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Admin", link.Item1, "Index") is not null ? " is-current" : "")"
+           aria-current="@AppNavigation.CurrentLocation(ViewContext, "Admin", link.Item1, "Index")"
+           asp-area="Admin" asp-controller="@link.Item1" asp-action="Index">@link.Item2</a>
+    </li>
+}
+@{
+    string? controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string? action = ViewContext.RouteData.Values["action"]?.ToString();
+    string? area = ViewContext.RouteData.Values["area"]?.ToString();
+    string? session = ViewContext.ViewData["SidebarDefenceSessionId"]?.ToString()
+        ?? Context.Request.Query["defenceSessionId"].FirstOrDefault()
+        ?? ViewContext.RouteData.Values["defenceSessionId"]?.ToString();
+    if (area == "Admin" && controller == "DefenceSessions" && action == "Details")
+    {
+        session = ViewContext.RouteData.Values["id"]?.ToString();
+    }
+    bool hasSession = area == "Admin" && Guid.TryParse(session, out _)
+        && controller is "DefenceSessions" or "Students" or "SessionProgress" or "StudyGroups" or "AnnualRoles" or "EmployeeWorkloadLimits" or "Import";
+}
+@if (hasSession)
+{
+    <li class="app-nav__group">Сесія захисту</li>
+    foreach (var link in new[]
+    {
+        ("DefenceSessions", "Details", AdminPageTitles.SessionOverview),
+        ("Students", "Index", AdminPageTitles.Students),
+        ("SessionProgress", "Diplomas", AdminPageTitles.SessionStatuses),
+        ("StudyGroups", "Index", AdminPageTitles.StudyGroups),
+        ("AnnualRoles", "Index", AdminPageTitles.AnnualRoles),
+        ("EmployeeWorkloadLimits", "Index", AdminPageTitles.EmployeeWorkloadLimits),
+    })
+    {
+        <li class="app-nav__item">
+            <a class="app-nav__link@((controller == link.Item1 && (action == link.Item2 || link.Item2 == "Index")) || (controller == "Import" && action == "Students" && link.Item1 == "Students") || (controller == "SessionProgress" && link.Item1 == "SessionProgress") ? " is-current" : "")"
+               aria-current="@((controller == link.Item1 && (action == link.Item2 || link.Item2 == "Index")) || (controller == "Import" && action == "Students" && link.Item1 == "Students") || (controller == "SessionProgress" && link.Item1 == "SessionProgress") ? "page" : null)"
+               asp-area="Admin" asp-controller="@link.Item1" asp-action="@link.Item2"
+               asp-route-id="@(link.Item1 == "DefenceSessions" ? session : null)"
+               asp-route-defenceSessionId="@(link.Item1 != "DefenceSessions" ? session : null)">@link.Item3</a>
+        </li>
+    }
+    if (controller == "AnnualRoles" && action == "Index")
+    {
+        <li class="app-nav__item"><a class="app-nav__link" href="#session-roles">Ролі сесії</a></li>
+        <li class="app-nav__item"><a class="app-nav__link" href="#exam-commission">Екзаменаційна комісія</a></li>
+    }
+}

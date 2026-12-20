@@ -75,6 +75,12 @@ public class HomeController(
     [HttpGet]
     public async Task<IActionResult> Modules(CancellationToken cancellationToken)
     {
+        if (User.IsInRole(RoleNames.SuperAdmin) && featureFlags.Value.MultiTenant
+            && !adminPreviewService.HasImpersonation(HttpContext))
+        {
+            return RedirectToAction("Index", "Home", new { area = "SuperAdmin" });
+        }
+
         ModuleCardViewModel[] definitions =
         [
             new("Адміністрування системи", "Факультети та кафедри університету.", "buildings", "SuperAdmin", "Home", AdminPreviewMode.SuperAdmin),

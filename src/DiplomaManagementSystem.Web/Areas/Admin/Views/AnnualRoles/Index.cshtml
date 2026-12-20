@@ -1,4 +1,7 @@
 @model DiplomaManagementSystem.Web.Areas.Admin.Models.AnnualRolesViewModel
+@{
+    ViewData["SidebarDefenceSessionId"] = Model.DefenceSessionId;
+}
 @using Microsoft.AspNetCore.Mvc.Rendering
 @{
     ViewData["Title"] = AdminPageTitles.AnnualRoles;
@@ -16,11 +19,6 @@
 
 <partial name="_TempDataAlerts"/>
 <partial name="_AdminSessionChrome" model="AdminNavigation.SessionChrome(Model.DefenceSessionId, Model.SessionLabel, AdminSessionTabs.Roles)"/>
-
-<ul class="nav nav-pills gap-2 mb-4">
-    <li class="nav-item"><a class="nav-link" href="#session-roles">Ролі сесії</a></li>
-    <li class="nav-item"><a class="nav-link" href="#exam-commission">Екзаменаційна комісія</a></li>
-</ul>
 
 <section id="session-roles" class="mb-5">
     <h2 class="h4 mb-3">Ролі сесії</h2>

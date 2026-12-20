@@ -22,19 +22,3 @@
     <label class="form-label" for="reviewerId">Рецензент</label>
     <select class="form-select" id="reviewerId" name="reviewerId" asp-items="Model.Reviewers"></select>
 </div>
-<div class="col-sm-6 col-lg-3">
-    <label class="form-label" for="sort">Сортування</label>
-    <select class="form-select" id="sort" name="sort">
-        @foreach (var option in new[] { ("student", "Студент"), ("supervisor", "Керівник"), ("reviewer", "Рецензент"), ("status", "Статус") })
-        {
-            <option value="@option.Item1" selected="@(Model.Sort == option.Item1)">@option.Item2</option>
-        }
-    </select>
-</div>
-<div class="col-sm-6 col-lg-3">
-    <label class="form-label" for="descending">Порядок</label>
-    <select class="form-select" id="descending" name="descending">
-        <option value="false" selected="@(!Model.Descending)">За зростанням</option>
-        <option value="true" selected="@Model.Descending">За спаданням</option>
-    </select>
-</div>

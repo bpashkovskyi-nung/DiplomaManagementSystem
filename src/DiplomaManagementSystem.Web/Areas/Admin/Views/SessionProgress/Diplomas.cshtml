@@ -1,5 +1,8 @@
 @model AdminSessionDiplomasViewModel
 @{
+    ViewData["SidebarDefenceSessionId"] = Model.DefenceSessionId;
+}
+@{
     ViewData["Title"] = AdminPageTitles.SessionStatuses;
     var table = new DiplomaManagementSystem.Web.Models.Shared.DiplomaListTableViewModel
     {
