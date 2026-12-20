@@ -76,6 +76,16 @@
   <data name="DiplomaLifecycleStatus_WorkInProgressByStudent" xml:space="preserve"><value>Робота в процесі</value></data>
   <data name="DiplomaLifecycleStatus_DocumentsInProgress" xml:space="preserve"><value>Документи в роботі</value></data>
   <data name="DiplomaLifecycleStatus_ReadyForAdmission" xml:space="preserve"><value>Готово до допуску</value></data>
+  <data name="DiplomaLifecycleStatus_AwaitingSupervisorFeedback" xml:space="preserve"><value>Очікує відгуку керівника</value></data>
+  <data name="DiplomaLifecycleStatus_AwaitingFormattingReview" xml:space="preserve"><value>Очікує перевірки оформлення</value></data>
+  <data name="DiplomaLifecycleStatus_AwaitingAntiPlagiarismClearance" xml:space="preserve"><value>Очікує перевірки на плагіат</value></data>
+  <data name="DiplomaLifecycleStatus_AwaitingReviewerAssignment" xml:space="preserve"><value>Очікує призначення рецензента</value></data>
+  <data name="DiplomaLifecycleStatus_AwaitingExternalReview" xml:space="preserve"><value>Очікує рецензії</value></data>
+  <data name="DiplomaLifecycleStatus_SupervisorFeedbackCorrection" xml:space="preserve"><value>На доопрацюванні після відгуку керівника</value></data>
+  <data name="DiplomaLifecycleStatus_FormattingReviewCorrection" xml:space="preserve"><value>На доопрацюванні оформлення</value></data>
+  <data name="DiplomaLifecycleStatus_AntiPlagiarismClearanceCorrection" xml:space="preserve"><value>На доопрацюванні після перевірки на плагіат</value></data>
+  <data name="DiplomaLifecycleStatus_ReviewerAssignmentCorrection" xml:space="preserve"><value>На доопрацюванні перед призначенням рецензента</value></data>
+  <data name="DiplomaLifecycleStatus_ExternalReviewCorrection" xml:space="preserve"><value>На доопрацюванні після рецензії</value></data>
   <data name="DiplomaLifecycleStatus_Admitted" xml:space="preserve"><value>Допущено</value></data>
   <data name="DiplomaAdmissionStatus_NotAdmitted" xml:space="preserve"><value>Не допущено</value></data>
   <data name="DiplomaAdmissionStatus_Admitted" xml:space="preserve"><value>Допущено</value></data>

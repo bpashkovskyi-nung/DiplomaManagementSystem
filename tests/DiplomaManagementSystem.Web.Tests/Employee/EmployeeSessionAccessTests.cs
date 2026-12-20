@@ -31,8 +31,7 @@ public sealed class EmployeeSessionAccessTests
             },
         };
 
-        IActionResult result = await controller.Index(otherSession, null, null, null, null, null, null,
-            null, null, null, null, CancellationToken.None);
+        IActionResult result = await controller.Index(otherSession, null, null, null, null, null, null, null, null, CancellationToken.None);
 
         Assert.IsType<NotFoundResult>(result);
         Assert.True(proxy.Called);

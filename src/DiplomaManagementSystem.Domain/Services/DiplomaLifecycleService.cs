@@ -34,7 +34,12 @@ public sealed class DiplomaLifecycleService(
 
         var attemptList = attempts.ToList();
 
-        if (attemptList.Count > 0 || diploma.CurrentAdmissionStep is not null)
+        if (diploma.CurrentAdmissionStep is not null)
+        {
+            return diploma.LifecycleStatus;
+        }
+
+        if (attemptList.Count > 0)
         {
             return DiplomaLifecycleStatus.DocumentsInProgress;
         }

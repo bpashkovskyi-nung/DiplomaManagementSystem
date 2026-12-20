@@ -76,9 +76,7 @@ public sealed class DiplomaListFilterViewModel
 {
     public DiplomaLifecycleStatus? LifecycleStatus { get; set; }
 
-    public AdmissionStep? CurrentAdmissionStep { get; set; }
 
-    public bool? AwaitingAdmissionCorrection { get; set; }
 
     public Guid? StudyGroupId { get; set; }
 
@@ -86,7 +84,6 @@ public sealed class DiplomaListFilterViewModel
 
     public IReadOnlyList<SelectListItem> LifecycleStatuses { get; set; } = [];
 
-    public IReadOnlyList<SelectListItem> AdmissionSteps { get; set; } = [];
 
     public IReadOnlyList<SelectListItem> StudyGroups { get; set; } = [];
     public IReadOnlyList<SelectListItem> Supervisors { get; set; } = [];

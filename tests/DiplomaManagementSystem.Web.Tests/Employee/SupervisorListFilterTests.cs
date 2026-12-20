@@ -37,7 +37,7 @@ public sealed class SupervisorListFilterTests
             },
         };
 
-        ViewResult view = Assert.IsType<ViewResult>(await controller.Students(null, null, null, "test",
+        ViewResult view = Assert.IsType<ViewResult>(await controller.Students(null, null, "test",
             CancellationToken.None, supervisor, reviewer, "name", true));
         Assert.NotNull(view.Model);
         Assert.True(proxy.Called);

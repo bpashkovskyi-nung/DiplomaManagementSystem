@@ -15,7 +15,7 @@ public sealed class ListFilterSelectionTests
         Guid supervisor = Guid.NewGuid();
         Guid other = Guid.NewGuid();
         Guid group = Guid.NewGuid();
-        DiplomaListFilterDto filter = new(null, AdmissionStep.FormattingReview, null, null, group, "test")
+        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.AwaitingFormattingReview, null, null, group, "test")
         {
             SupervisorId = supervisor,
             ReviewerId = other,

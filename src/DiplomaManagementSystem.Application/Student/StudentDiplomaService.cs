@@ -352,7 +352,7 @@ internal sealed class StudentDiplomaService(
     {
         Diploma diploma = await GetWritableDiplomaAsync(studentId, diplomaId, cancellationToken);
 
-        if (diploma.LifecycleStatus == DiplomaLifecycleStatus.DocumentsInProgress
+        if (diploma.CurrentAdmissionStep is not null
             && diploma.CurrentAdmissionStep == AdmissionStep.SupervisorFeedback)
         {
             return;

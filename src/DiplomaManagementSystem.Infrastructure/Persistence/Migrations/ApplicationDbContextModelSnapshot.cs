@@ -461,16 +461,8 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
                     b.Property<short>("AdmissionStatus")
                         .HasColumnType("smallint");
 
-                    b.Property<bool>("AwaitingAdmissionCorrection")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("boolean")
-                        .HasDefaultValue(false);
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
-
-                    b.Property<short?>("CurrentAdmissionStep")
-                        .HasColumnType("smallint");
 
                     b.Property<DateOnly?>("DefenceDate")
                         .HasColumnType("date");
@@ -508,7 +500,7 @@ namespace DiplomaManagementSystem.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CurrentAdmissionStep");
+                    b.HasIndex("LifecycleStatus");
 
                     b.HasIndex("DefenceSessionId");
 

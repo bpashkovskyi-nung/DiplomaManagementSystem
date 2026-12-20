@@ -6,6 +6,7 @@ using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Application.Tests.Workflow;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -70,7 +71,7 @@ public sealed class SecretaryActionTransitionTests
             Id = Guid.NewGuid(),
             DefenceSessionId = sessionId,
             DefenceSession = new DefenceSession { Id = sessionId },
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
         };
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
             .ConfigureWarnings(warnings => warnings.Ignore(Microsoft.EntityFrameworkCore.Diagnostics.InMemoryEventId.TransactionIgnoredWarning))

@@ -94,7 +94,7 @@ public sealed class AdmissionWorkflowServiceTests
     [Fact]
     public void RecordAttempt_WhenWrongCurrentStep_Throws()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.FormattingReview };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview) };
         List<DiplomaAdmissionStepAttempt> attempts = [];
 
         Assert.Throws<DomainException>(() =>
@@ -110,7 +110,7 @@ public sealed class AdmissionWorkflowServiceTests
     [Fact]
     public void RecordAttempt_ReviewerAssignment_Throws()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.ReviewerAssignment };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment) };
         List<DiplomaAdmissionStepAttempt> attempts = [];
 
         Assert.Throws<DomainException>(() =>
@@ -131,7 +131,7 @@ public sealed class AdmissionWorkflowServiceTests
         Diploma diploma = new()
         {
             Id = diplomaId,
-            CurrentAdmissionStep = AdmissionStep.ExternalReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned,
         };
 
@@ -154,7 +154,7 @@ public sealed class AdmissionWorkflowServiceTests
     {
         Diploma diploma = new()
         {
-            CurrentAdmissionStep = AdmissionStep.ReviewerAssignment,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 
@@ -168,7 +168,7 @@ public sealed class AdmissionWorkflowServiceTests
     [Fact]
     public void RecordAttempt_WhenPriorStepsIncomplete_Throws()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.FormattingReview };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview) };
         List<DiplomaAdmissionStepAttempt> attempts = [];
 
         Assert.Throws<DomainException>(() =>
@@ -184,7 +184,7 @@ public sealed class AdmissionWorkflowServiceTests
     [Fact]
     public void RecordAttempt_WhenAlreadyPassing_Throws()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback) };
         List<DiplomaAdmissionStepAttempt> attempts =
         [
             new()
@@ -208,7 +208,7 @@ public sealed class AdmissionWorkflowServiceTests
     [Fact]
     public void RecordAttempt_WhenNotApproved_RequiresComment()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback) };
         List<DiplomaAdmissionStepAttempt> attempts = [];
 
         Assert.Throws<DomainException>(() =>
@@ -225,7 +225,7 @@ public sealed class AdmissionWorkflowServiceTests
     public void RecordAttempt_Approved_AddsAttemptAndAdvancesStep()
     {
         var userId = Guid.NewGuid();
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback) };
         List<DiplomaAdmissionStepAttempt> attempts = [];
 
         DiplomaAdmissionStepAttempt attempt = _service.RecordAttempt(
@@ -247,7 +247,7 @@ public sealed class AdmissionWorkflowServiceTests
     public void RecordAttempt_WhenRejected_WaitsForCorrectionBeforeReReview()
     {
         var userId = Guid.NewGuid();
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback) };
         List<DiplomaAdmissionStepAttempt> attempts = [];
 
         _service.RecordAttempt(
@@ -268,7 +268,7 @@ public sealed class AdmissionWorkflowServiceTests
                 CheckpointOutcome.Approved,
                 null));
 
-        diploma.AwaitingAdmissionCorrection = false;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(diploma.CurrentAdmissionStep!.Value, false);
         DiplomaAdmissionStepAttempt attempt = _service.RecordAttempt(
             diploma,
             AdmissionStep.SupervisorFeedback,
@@ -288,7 +288,7 @@ public sealed class AdmissionWorkflowServiceTests
     {
         Diploma diploma = new()
         {
-            CurrentAdmissionStep = AdmissionStep.ReviewerAssignment,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment),
             ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned,
         };
 
@@ -303,7 +303,7 @@ public sealed class AdmissionWorkflowServiceTests
     {
         Diploma diploma = new()
         {
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 
@@ -317,7 +317,7 @@ public sealed class AdmissionWorkflowServiceTests
     {
         Diploma diploma = new()
         {
-            CurrentAdmissionStep = AdmissionStep.ExternalReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 

@@ -1,6 +1,7 @@
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -13,14 +14,7 @@ public sealed class DiplomaListFilterApplicatorTests
     {
         Diploma waiting = CreateDiploma(awaitingCorrection: true);
         Diploma reviewing = CreateDiploma(awaitingCorrection: false);
-        DiplomaListFilterDto filter = new(
-            null,
-            AdmissionStep.FormattingReview,
-            null,
-            null,
-            null,
-            null,
-            AwaitingAdmissionCorrection: true);
+        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.FormattingReviewCorrection, null, null, null, null);
 
         Diploma[] result = DiplomaListFilterApplicator
             .Apply([waiting, reviewing], filter, new Dictionary<Guid, ApplicationUser>())
@@ -40,8 +34,7 @@ public sealed class DiplomaListFilterApplicatorTests
         matching.ReviewerId = reviewer;
         Diploma other = CreateDiploma(false);
         other.SupervisorId = supervisor;
-        DiplomaListFilterDto filter = new(null, null, null, null, null, null,
-            SupervisorId: supervisor, ReviewerId: reviewer);
+        DiplomaListFilterDto filter = new(null, null, null, null, null, SupervisorId: supervisor, ReviewerId: reviewer);
 
         Assert.Same(matching, Assert.Single(DiplomaListFilterApplicator.Apply(
             [matching, other], filter, new Dictionary<Guid, ApplicationUser>())));
@@ -56,7 +49,7 @@ public sealed class DiplomaListFilterApplicatorTests
         {
             [matching.StudentId] = new ApplicationUser { FullName = "Test Student", Email = "sample@test.local" },
         };
-        DiplomaListFilterDto filter = new(null, null, null, null, null, " SAMPLE@ ");
+        DiplomaListFilterDto filter = new(null, null, null, null, " SAMPLE@ ");
 
         Assert.Same(matching, Assert.Single(DiplomaListFilterApplicator.Apply([matching, missing], filter, users)));
     }
@@ -66,8 +59,7 @@ public sealed class DiplomaListFilterApplicatorTests
     {
         Diploma known = CreateDiploma(false);
         Diploma unknown = CreateDiploma(false);
-        DiplomaListFilterDto filter = new(null, null, null, null, null, null,
-            TopicVersionStatus: TopicVersionStatus.Approved);
+        DiplomaListFilterDto filter = new(null, null, null, null, null, TopicVersionStatus: TopicVersionStatus.Approved);
         Dictionary<Guid, TopicVersionStatus> statuses = new() { [known.Id] = TopicVersionStatus.Approved };
 
         Assert.Same(known, Assert.Single(DiplomaListFilterApplicator.Apply(
@@ -84,7 +76,7 @@ public sealed class DiplomaListFilterApplicatorTests
         assignedWork.ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned;
         Diploma unassignedWork = CreateDiploma(false);
         unassignedWork.ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned;
-        DiplomaListFilterDto filter = new(null, null, null, null, null, null, HasReviewerAssigned: assigned);
+        DiplomaListFilterDto filter = new(null, null, null, null, null, HasReviewerAssigned: assigned);
 
         Diploma result = Assert.Single(DiplomaListFilterApplicator.Apply(
             [assignedWork, unassignedWork], filter, new Dictionary<Guid, ApplicationUser>()));
@@ -105,7 +97,7 @@ public sealed class DiplomaListFilterApplicatorTests
             [firstReviewer] = new ApplicationUser { FullName = "Alpha Reviewer" },
             [secondReviewer] = new ApplicationUser { FullName = "Zulu Reviewer" },
         };
-        DiplomaListFilterDto filter = new(null, null, null, null, null, null, Sort: "reviewer", Descending: true);
+        DiplomaListFilterDto filter = new(null, null, null, null, null, Sort: "reviewer", Descending: true);
 
         Assert.Equal(new[] { second.Id, first.Id },
             DiplomaListFilterApplicator.Apply([first, second], filter, users).Select(d => d.Id));
@@ -114,8 +106,7 @@ public sealed class DiplomaListFilterApplicatorTests
     {
         Id = Guid.NewGuid(),
         StudentId = Guid.NewGuid(),
-        LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-        CurrentAdmissionStep = AdmissionStep.FormattingReview,
-        AwaitingAdmissionCorrection = awaitingCorrection,
+
+        LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview, awaitingCorrection),
     };
 }

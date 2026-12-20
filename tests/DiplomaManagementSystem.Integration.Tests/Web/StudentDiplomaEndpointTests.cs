@@ -176,7 +176,7 @@ public sealed class StudentDiplomaEndpointTests(PostgreSqlFixture fixture)
         IStudentDiplomaService studentService = verifyScope.ServiceProvider.GetRequiredService<IStudentDiplomaService>();
         MyDiplomaDto diploma = await studentService.GetMyDiplomaAsync(scenario.StudentId, CancellationToken.None);
 
-        Assert.Equal(DiplomaLifecycleStatus.DocumentsInProgress, diploma.State!.LifecycleStatus);
+        Assert.Equal(DiplomaLifecycleStatus.AwaitingSupervisorFeedback, diploma.State!.LifecycleStatus);
         Assert.Equal(AdmissionStep.SupervisorFeedback, diploma.State.CurrentAdmissionStep);
     }
 }

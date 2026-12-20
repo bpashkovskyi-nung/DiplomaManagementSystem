@@ -9,6 +9,7 @@ using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Application.Tests.Workflow;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -34,7 +35,7 @@ public sealed class SecretaryActionBoundaryCoverageTests
             StudentId = Guid.NewGuid(),
             DefenceSessionId = session,
             DefenceSession = new DefenceSession { Id = session, Status = DefenceSessionStatus.Active },
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             SupervisorId = Guid.NewGuid()
         };
@@ -99,7 +100,7 @@ public sealed class SecretaryActionBoundaryCoverageTests
             Id = Guid.NewGuid(),
             DefenceSessionId = session,
             DefenceSession = new DefenceSession { Id = session },
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback)
         };
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);

@@ -145,7 +145,7 @@ internal sealed class SecretaryDashboardService(
         {
             List<DiplomaDashboardState> onStep = diplomas
                 .Where(diploma =>
-                    diploma.LifecycleStatus == DiplomaLifecycleStatus.DocumentsInProgress
+                    diploma.CurrentAdmissionStep is not null
                     && diploma.CurrentAdmissionStep == step)
                 .ToList();
 

@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -32,7 +33,7 @@ public sealed class DiplomaWorkflowGuidanceTests
     [Fact]
     public void BuildOverrideAdmissionStepBlockedReason_WhenReviewNotStarted_ReturnsWorkReadyHint()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = null };
+        Diploma diploma = new() { };
 
         string? reason = DiplomaWorkflowGuidance.BuildOverrideAdmissionStepBlockedReason(
             showSection: true,
@@ -47,7 +48,7 @@ public sealed class DiplomaWorkflowGuidanceTests
     [Fact]
     public void BuildOverrideAdmissionStepBlockedReason_WhenStepAlreadyPassing_ReturnsCompletedHint()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback) };
         List<DiplomaAdmissionStepAttempt> attempts =
         [
             new()
@@ -402,7 +403,7 @@ public sealed class DiplomaWorkflowGuidanceTests
         Diploma diploma = new()
         {
             Id = diplomaId,
-            CurrentAdmissionStep = AdmissionStep.ExternalReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 
@@ -431,7 +432,7 @@ public sealed class DiplomaWorkflowGuidanceTests
         Diploma diploma = new()
         {
             Id = diplomaId,
-            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
         };
 
         List<DiplomaAdmissionStepAttempt> attempts =
@@ -630,7 +631,7 @@ public sealed class DiplomaWorkflowGuidanceTests
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
             LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            CurrentAdmissionStep = null,
+
         };
 
         string? reason = DiplomaWorkflowGuidance.BuildAdmitBlockedReason(
@@ -648,7 +649,7 @@ public sealed class DiplomaWorkflowGuidanceTests
     {
         Diploma diploma = new()
         {
-            CurrentAdmissionStep = AdmissionStep.ReviewerAssignment,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 
@@ -669,7 +670,7 @@ public sealed class DiplomaWorkflowGuidanceTests
         Diploma diploma = new()
         {
             Id = diplomaId,
-            CurrentAdmissionStep = AdmissionStep.AntiPlagiarismClearance,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.AntiPlagiarismClearance),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 

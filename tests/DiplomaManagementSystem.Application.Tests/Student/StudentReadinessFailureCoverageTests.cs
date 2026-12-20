@@ -4,6 +4,7 @@ using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Student;
 using DiplomaManagementSystem.Application.Tests.Workflow;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -51,8 +52,8 @@ public sealed class StudentReadinessFailureCoverageTests
         Diploma diploma = new()
         {
             Id = Guid.NewGuid(),
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
             DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active },
         };
         IDiplomaQueries diplomas = WorkflowBoundaryTests.Stub.Make<IDiplomaQueries>((_, _) =>

@@ -15,7 +15,7 @@ public sealed class AdmissionReadinessServiceTests
         {
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
-            CurrentAdmissionStep = null,
+
         };
 
         bool result = _service.IsReadyForAdmission(diploma, null, CreateAllPassingAttempts());
@@ -62,7 +62,7 @@ public sealed class AdmissionReadinessServiceTests
         {
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
         };
 
         DiplomaTopicVersion topic = new() { Status = TopicVersionStatus.Approved };
@@ -79,7 +79,7 @@ public sealed class AdmissionReadinessServiceTests
         {
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
-            CurrentAdmissionStep = null,
+
         };
 
         DiplomaTopicVersion topic = new() { Status = TopicVersionStatus.Approved };

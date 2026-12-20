@@ -1,4 +1,5 @@
 using DiplomaManagementSystem.Application.Student;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -64,7 +65,7 @@ public sealed class StudentWorkflowProgressBuilderTests
         Diploma diploma = CreateDiploma();
         diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
         diploma.LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress;
-        diploma.CurrentAdmissionStep = AdmissionStep.ReviewerAssignment;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment);
         Guid diplomaId = diploma.Id;
         DateTimeOffset now = DateTimeOffset.UtcNow;
 
@@ -144,7 +145,7 @@ public sealed class StudentWorkflowProgressBuilderTests
         Diploma diploma = CreateDiploma();
         diploma.Id = diplomaId;
         diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
-        diploma.CurrentAdmissionStep = AdmissionStep.SupervisorFeedback;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback);
         diploma.TopicVersions =
         [
             new DiplomaTopicVersion
@@ -175,7 +176,7 @@ public sealed class StudentWorkflowProgressBuilderTests
         diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
         diploma.ReviewAssignmentStatus = ReviewAssignmentStatus.Completed;
         diploma.LifecycleStatus = DiplomaLifecycleStatus.ReadyForAdmission;
-        diploma.CurrentAdmissionStep = null;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress;
         diploma.TopicVersions =
         [
             new DiplomaTopicVersion
@@ -238,7 +239,7 @@ public sealed class StudentWorkflowProgressBuilderTests
                 ReviewedAt = now,
             },
         ];
-        diploma.CurrentAdmissionStep = AdmissionStep.SupervisorFeedback;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback);
 
         TopicApprovalDisplay approval = new("Керівник: Петро — погоджено", "Завідувач: Олена — 15.03.2026");
         WorkflowPersonLabels people = new(TopicApproval: approval);
@@ -298,8 +299,8 @@ public sealed class StudentWorkflowProgressBuilderTests
         Diploma diploma = CreateDiploma();
         diploma.Id = diplomaId;
         diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
-        diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
-        diploma.AwaitingAdmissionCorrection = true;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview);
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(diploma.CurrentAdmissionStep!.Value, true);
         diploma.TopicVersions =
         [
             new DiplomaTopicVersion
@@ -343,8 +344,8 @@ public sealed class StudentWorkflowProgressBuilderTests
         Diploma diploma = CreateDiploma();
         diploma.Id = diplomaId;
         diploma.SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed;
-        diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
-        diploma.AwaitingAdmissionCorrection = false;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview);
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(diploma.CurrentAdmissionStep!.Value, false);
         diploma.TopicVersions =
         [
             new DiplomaTopicVersion
@@ -389,7 +390,7 @@ public sealed class StudentWorkflowProgressBuilderTests
         var recorderId = Guid.NewGuid();
         DateTimeOffset recordedAt = DateTimeOffset.UtcNow;
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
-        diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview);
         diploma.AdmissionStepAttempts =
         [
             new DiplomaAdmissionStepAttempt
@@ -425,7 +426,7 @@ public sealed class StudentWorkflowProgressBuilderTests
     {
         var diplomaId = Guid.NewGuid();
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
-        diploma.CurrentAdmissionStep = AdmissionStep.AntiPlagiarismClearance;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.AntiPlagiarismClearance);
         diploma.AdmissionStepAttempts = [];
 
         StudentWorkflowProgressDto progress = StudentWorkflowProgressBuilder.Build(diploma, sessionActive: true);
@@ -443,7 +444,7 @@ public sealed class StudentWorkflowProgressBuilderTests
         var diplomaId = Guid.NewGuid();
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
         diploma.ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned;
-        diploma.CurrentAdmissionStep = AdmissionStep.ReviewerAssignment;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment);
         diploma.AdmissionStepAttempts =
         [
             CreatePassingAttempt(diplomaId, AdmissionStep.SupervisorFeedback),
@@ -465,7 +466,7 @@ public sealed class StudentWorkflowProgressBuilderTests
     {
         var diplomaId = Guid.NewGuid();
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
-        diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview);
         diploma.AdmissionStepAttempts =
         [
             CreatePassingAttempt(diplomaId, AdmissionStep.SupervisorFeedback),
@@ -527,7 +528,7 @@ public sealed class StudentWorkflowProgressBuilderTests
         var diplomaId = Guid.NewGuid();
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
         diploma.ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned;
-        diploma.CurrentAdmissionStep = AdmissionStep.ExternalReview;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview);
         diploma.AdmissionStepAttempts =
         [
             CreatePassingAttempt(diplomaId, AdmissionStep.SupervisorFeedback),
@@ -550,7 +551,7 @@ public sealed class StudentWorkflowProgressBuilderTests
     {
         var diplomaId = Guid.NewGuid();
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
-        diploma.CurrentAdmissionStep = AdmissionStep.ExternalReview;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview);
         diploma.ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned;
         diploma.AdmissionStepAttempts =
         [
@@ -571,7 +572,7 @@ public sealed class StudentWorkflowProgressBuilderTests
     {
         var diplomaId = Guid.NewGuid();
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
-        diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview);
         diploma.AdmissionStepAttempts =
         [
             CreatePassingAttempt(diplomaId, AdmissionStep.SupervisorFeedback),
@@ -603,7 +604,7 @@ public sealed class StudentWorkflowProgressBuilderTests
     {
         var diplomaId = Guid.NewGuid();
         Diploma diploma = CreateDocumentsInProgressDiploma(diplomaId);
-        diploma.CurrentAdmissionStep = AdmissionStep.ReviewerAssignment;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment);
         diploma.AdmissionStepAttempts =
         [
             CreatePassingAttempt(diplomaId, AdmissionStep.SupervisorFeedback),
@@ -656,7 +657,7 @@ public sealed class StudentWorkflowProgressBuilderTests
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
             LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             AdmissionStatus = DiplomaAdmissionStatus.Admitted,
-            CurrentAdmissionStep = null,
+
             DefenceDate = new DateOnly(2026, 6, 15),
             TopicVersions =
             [

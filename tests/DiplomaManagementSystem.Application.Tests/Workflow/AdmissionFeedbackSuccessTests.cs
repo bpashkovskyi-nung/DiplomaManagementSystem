@@ -10,6 +10,7 @@ using DiplomaManagementSystem.Application.Notifications;
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Storage;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Services;
@@ -33,7 +34,7 @@ public sealed class AdmissionFeedbackSuccessTests
             SupervisorId = actor,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             DefenceSessionId = Guid.NewGuid(),
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
             DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active },
         };
         diploma.DefenceSession.Id = diploma.DefenceSessionId;

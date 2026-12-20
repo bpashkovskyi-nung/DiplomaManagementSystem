@@ -21,19 +21,6 @@ internal static class DiplomaListFilterApplicator
             filtered = filtered.Where(diploma => diploma.LifecycleStatus == filter.LifecycleStatus.Value);
         }
 
-        if (filter.CurrentAdmissionStep.HasValue)
-        {
-            filtered = filtered.Where(diploma =>
-                diploma.LifecycleStatus == DiplomaLifecycleStatus.DocumentsInProgress
-                && diploma.CurrentAdmissionStep == filter.CurrentAdmissionStep.Value);
-        }
-
-        if (filter.AwaitingAdmissionCorrection.HasValue)
-        {
-            filtered = filtered.Where(diploma =>
-                diploma.AwaitingAdmissionCorrection == filter.AwaitingAdmissionCorrection.Value);
-        }
-
         if (filter.SupervisorAssignmentStatus.HasValue)
         {
             filtered = filtered.Where(diploma =>

@@ -39,7 +39,7 @@ public sealed class ReviewerAssignmentService
 
         if (AdmissionStepSequence.IsReadyForReviewerAssignment(attempts))
         {
-            diploma.CurrentAdmissionStep = AdmissionStep.ExternalReview;
+            diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview);
         }
 
         diploma.UpdatedAt = DateTimeOffset.UtcNow;

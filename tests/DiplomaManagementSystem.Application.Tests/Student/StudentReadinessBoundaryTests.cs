@@ -4,6 +4,7 @@ using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Student;
 using DiplomaManagementSystem.Application.Tests.Workflow;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -58,8 +59,8 @@ public sealed class StudentReadinessBoundaryTests
             Id = Guid.NewGuid(),
             StudentId = student,
             DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active },
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
         };
         IDiplomaQueries queries = WorkflowBoundaryTests.Stub.Make<IDiplomaQueries>((_, _) => Task.FromResult<Diploma?>(diploma));
         IArchiveGuard guard = WorkflowBoundaryTests.Stub.Make<IArchiveGuard>((_, _) => null);
@@ -67,7 +68,7 @@ public sealed class StudentReadinessBoundaryTests
             null!, null!, null!, null!, null!, null!, null!, null!, null!);
 
         await service.DeclareWorkReadyAsync(student, diploma.Id);
-        Assert.Equal(DiplomaLifecycleStatus.DocumentsInProgress, diploma.LifecycleStatus);
+        Assert.Equal(DiplomaLifecycleStatus.AwaitingSupervisorFeedback, diploma.LifecycleStatus);
         Assert.Equal(AdmissionStep.SupervisorFeedback, diploma.CurrentAdmissionStep);
     }
 }

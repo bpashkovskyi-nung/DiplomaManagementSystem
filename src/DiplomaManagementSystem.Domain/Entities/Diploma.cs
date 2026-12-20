@@ -24,9 +24,9 @@ public sealed class Diploma
 
     public DiplomaAdmissionStatus AdmissionStatus { get; set; }
 
-    public AdmissionStep? CurrentAdmissionStep { get; set; }
+    public AdmissionStep? CurrentAdmissionStep => AdmissionStatusMapping.GetStep(LifecycleStatus);
 
-    public bool AwaitingAdmissionCorrection { get; set; }
+    public bool AwaitingAdmissionCorrection => AdmissionStatusMapping.IsCorrection(LifecycleStatus);
 
     public DateOnly? DefenceDate { get; set; }
 

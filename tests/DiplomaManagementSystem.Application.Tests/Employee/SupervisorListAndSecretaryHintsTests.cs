@@ -69,7 +69,7 @@ public sealed class SupervisorListAndSecretaryHintsTests
             _ => throw new InvalidOperationException(method.Name)
         });
         SupervisorDiplomaListService service = new(queries, users);
-        DiplomaListFilterDto filter = new(null, null, null, null, null, null, ReviewerId: reviewer);
+        DiplomaListFilterDto filter = new(null, null, null, null, null, ReviewerId: reviewer);
 
         var result = await service.GetListAsync(supervisor, filter);
 

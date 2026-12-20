@@ -38,7 +38,7 @@ public sealed class DiplomaLifecycleServiceTests
             Id = diplomaId,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
-            CurrentAdmissionStep = null,
+
         };
 
         List<DiplomaAdmissionStepAttempt> attempts =
@@ -56,13 +56,13 @@ public sealed class DiplomaLifecycleServiceTests
 
     // TC-DOM-DLS-003
     [Fact]
-    public void Recalculate_WithAttempts_ReturnsDocumentsInProgress()
+    public void Recalculate_WithAdmissionStatusAndAttempts_PreservesCurrentStatus()
     {
         var diplomaId = Guid.NewGuid();
         Diploma diploma = new()
         {
             Id = diplomaId,
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
         };
 
         List<DiplomaAdmissionStepAttempt> attempts =
@@ -72,7 +72,7 @@ public sealed class DiplomaLifecycleServiceTests
 
         DiplomaLifecycleStatus status = _service.Recalculate(diploma, latestTopicVersion: null, attempts);
 
-        Assert.Equal(DiplomaLifecycleStatus.DocumentsInProgress, status);
+        Assert.Equal(DiplomaLifecycleStatus.AwaitingSupervisorFeedback, status);
     }
 
     // TC-DOM-DLS-004

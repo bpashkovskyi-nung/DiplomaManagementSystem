@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Infrastructure.Persistence;
@@ -44,7 +45,6 @@ public sealed class EmployeeHomeReviewerHistoryTests
         DefenceSession = session,
         ReviewerId = reviewer,
         ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned,
-        CurrentAdmissionStep = AdmissionStep.ExternalReview,
-        AwaitingAdmissionCorrection = correction
+        LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview, correction),
     };
 }

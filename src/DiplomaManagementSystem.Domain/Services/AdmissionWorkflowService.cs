@@ -34,8 +34,7 @@ public sealed class AdmissionWorkflowService
             throw new DomainException("Work is not in the student execution phase.");
         }
 
-        diploma.CurrentAdmissionStep = AdmissionStep.SupervisorFeedback;
-        diploma.AwaitingAdmissionCorrection = false;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback);
         diploma.UpdatedAt = DateTimeOffset.UtcNow;
     }
 
@@ -118,8 +117,10 @@ public sealed class AdmissionWorkflowService
             diploma.ReviewAssignmentStatus = ReviewAssignmentStatus.Completed;
         }
 
-        diploma.CurrentAdmissionStep = AdmissionStepStatusResolver.ResolveCurrentStep(diploma, attempts);
-        diploma.AwaitingAdmissionCorrection = !CheckpointOutcomeRules.IsPassing(outcome);
+        AdmissionStep? nextStep = AdmissionStepStatusResolver.ResolveCurrentStep(diploma, attempts);
+        diploma.LifecycleStatus = nextStep is AdmissionStep next
+            ? AdmissionStatusMapping.ToStatus(next, !CheckpointOutcomeRules.IsPassing(outcome))
+            : DiplomaLifecycleStatus.DocumentsInProgress;
         diploma.UpdatedAt = DateTimeOffset.UtcNow;
 
         return attempt;
@@ -133,11 +134,14 @@ public sealed class AdmissionWorkflowService
         if (diploma.CurrentAdmissionStep != AdmissionStep.ReviewerAssignment
             && diploma.ReviewAssignmentStatus != ReviewAssignmentStatus.Assigned)
         {
-            diploma.CurrentAdmissionStep = AdmissionStepStatusResolver.ResolveCurrentStep(diploma, attempts);
+            AdmissionStep? next = AdmissionStepStatusResolver.ResolveCurrentStep(diploma, attempts);
+            diploma.LifecycleStatus = next is AdmissionStep step
+                ? AdmissionStatusMapping.ToStatus(step)
+                : DiplomaLifecycleStatus.DocumentsInProgress;
         }
         else if (diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned)
         {
-            diploma.CurrentAdmissionStep = AdmissionStep.ExternalReview;
+            diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview);
         }
 
         diploma.UpdatedAt = DateTimeOffset.UtcNow;

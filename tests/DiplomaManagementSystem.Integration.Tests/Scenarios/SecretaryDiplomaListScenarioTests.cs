@@ -25,7 +25,6 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
             scenario.SessionId,
             new DiplomaListFilterDto(
                 LifecycleStatus: DiplomaLifecycleStatus.TopicApproved,
-                CurrentAdmissionStep: null,
                 SupervisorAssignmentStatus: null,
                 AdmissionStatus: null,
                 StudyGroupId: null,
@@ -50,7 +49,6 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
             scenario.SessionId,
             new DiplomaListFilterDto(
                 LifecycleStatus: null,
-                CurrentAdmissionStep: null,
                 SupervisorAssignmentStatus: null,
                 AdmissionStatus: null,
                 StudyGroupId: null,
@@ -75,8 +73,7 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
         DiplomaListPageDto? page = await listService.GetListAsync(
             scenario.SessionId,
             new DiplomaListFilterDto(
-                LifecycleStatus: DiplomaLifecycleStatus.DocumentsInProgress,
-                CurrentAdmissionStep: AdmissionStep.SupervisorFeedback,
+                LifecycleStatus: DiplomaLifecycleStatus.AwaitingSupervisorFeedback,
                 SupervisorAssignmentStatus: null,
                 AdmissionStatus: null,
                 StudyGroupId: null,
@@ -97,7 +94,7 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
 
         DiplomaListPageDto? page = await listService.GetListAsync(
             Guid.NewGuid(),
-            new DiplomaListFilterDto(null, null, null, null, null, null),
+            new DiplomaListFilterDto(null, null, null, null, null),
             CancellationToken.None);
 
         Assert.Null(page);
@@ -116,7 +113,6 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
             scenario.SessionId,
             new DiplomaListFilterDto(
                 LifecycleStatus: null,
-                CurrentAdmissionStep: null,
                 SupervisorAssignmentStatus: null,
                 AdmissionStatus: null,
                 StudyGroupId: scenario.GroupId,
@@ -141,7 +137,6 @@ public sealed class SecretaryDiplomaListScenarioTests(PostgreSqlFixture fixture)
             scenario.SessionId,
             new DiplomaListFilterDto(
                 LifecycleStatus: null,
-                CurrentAdmissionStep: null,
                 SupervisorAssignmentStatus: null,
                 AdmissionStatus: DiplomaAdmissionStatus.NotAdmitted,
                 StudyGroupId: null,

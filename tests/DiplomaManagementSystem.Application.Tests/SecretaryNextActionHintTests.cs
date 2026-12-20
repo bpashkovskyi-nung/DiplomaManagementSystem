@@ -1,4 +1,5 @@
 using DiplomaManagementSystem.Application.Student;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -16,9 +17,8 @@ public sealed class SecretaryNextActionHintTests
         {
             SupervisorId = Guid.NewGuid(),
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            CurrentAdmissionStep = step,
-            AwaitingAdmissionCorrection = correction,
+
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(step, correction),
             TopicVersions = [new DiplomaTopicVersion { Status = TopicVersionStatus.Approved }],
         };
         if (step != AdmissionStep.SupervisorFeedback)

@@ -5,6 +5,7 @@ using DiplomaManagementSystem.Application.Employee;
 using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -69,7 +70,7 @@ public sealed class AdmissionReviewBoundaryTests
             Id = Guid.NewGuid(),
             DefenceSessionId = Guid.NewGuid(),
             DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active },
-            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
         };
         diploma.DefenceSession.Id = diploma.DefenceSessionId;
         using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()

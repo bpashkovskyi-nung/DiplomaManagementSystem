@@ -3,6 +3,7 @@ using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.ReadModels;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -54,8 +55,8 @@ public sealed class DiplomaDetailsAssemblerTests
                 Type = DefenceSessionType.Bachelor,
                 Status = DefenceSessionStatus.Active,
             },
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
             TopicVersions = [topic],
             AdmissionStepAttempts = [attempt],
         };
@@ -135,8 +136,8 @@ public sealed class DiplomaDetailsAssemblerTests
                 Type = DefenceSessionType.Bachelor,
                 Status = DefenceSessionStatus.Active,
             },
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
             TopicVersions = [topic],
             AdmissionStepAttempts = [],
         };

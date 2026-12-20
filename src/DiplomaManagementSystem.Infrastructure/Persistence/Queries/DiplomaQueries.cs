@@ -1,5 +1,6 @@
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -86,13 +87,13 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
         Func<IQueryable<Diploma>, IQueryable<Diploma>> filter,
         CancellationToken cancellationToken = default)
     {
+        DiplomaLifecycleStatus status = AdmissionStatusMapping.ToStatus(step);
         IQueryable<Diploma> query = dbContext.Diplomas
             .AsNoTracking()
             .Include(diploma => diploma.AdmissionStepAttempts)
             .Include(diploma => diploma.DefenceSession)
             .Where(diploma => diploma.DefenceSession.Status == DefenceSessionStatus.Active
-                              && diploma.CurrentAdmissionStep == step
-                              && !diploma.AwaitingAdmissionCorrection);
+                              && diploma.LifecycleStatus == status);
 
         query = filter(query);
 
@@ -136,11 +137,9 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
             {
                 diploma.Id,
                 diploma.LifecycleStatus,
-                diploma.CurrentAdmissionStep,
                 diploma.SupervisorAssignmentStatus,
                 diploma.SupervisorId,
                 diploma.ReviewAssignmentStatus,
-                diploma.AwaitingAdmissionCorrection,
             })
             .ToListAsync(cancellationToken);
 
@@ -170,14 +169,14 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
         return diplomas
             .Select(diploma => new DiplomaDashboardState(
                 diploma.LifecycleStatus,
-                diploma.CurrentAdmissionStep,
+                AdmissionStatusMapping.GetStep(diploma.LifecycleStatus),
                 diploma.SupervisorAssignmentStatus,
                 diploma.SupervisorId,
                 diploma.ReviewAssignmentStatus,
                 latestTopicStatuses.TryGetValue(diploma.Id, out TopicVersionStatus topicStatus)
                     ? topicStatus
                     : null,
-                diploma.AwaitingAdmissionCorrection))
+                AdmissionStatusMapping.IsCorrection(diploma.LifecycleStatus)))
             .ToList();
     }
 
@@ -191,8 +190,7 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
             .Include(diploma => diploma.DefenceSession)
             .Where(diploma => diploma.ReviewerId == reviewerId
                               && diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned
-                              && diploma.CurrentAdmissionStep == AdmissionStep.ExternalReview
-                              && !diploma.AwaitingAdmissionCorrection
+                              && diploma.LifecycleStatus == DiplomaLifecycleStatus.AwaitingExternalReview
                               && diploma.DefenceSession.Status == DefenceSessionStatus.Active)
             .ToListAsync(cancellationToken);
     }

@@ -42,7 +42,6 @@ public sealed class ReportsController(IDepartmentProgressReportService progressR
     public IActionResult Diplomas(
         Guid? sessionId,
         DiplomaLifecycleStatus? lifecycleStatus,
-        AdmissionStep? currentAdmissionStep,
         SupervisorAssignmentStatus? supervisorAssignmentStatus,
         bool? hasSupervisorId,
         TopicVersionStatus? topicVersionStatus,
@@ -57,7 +56,6 @@ public sealed class ReportsController(IDepartmentProgressReportService progressR
             {
                 sessionId,
                 lifecycleStatus,
-                currentAdmissionStep,
                 supervisorAssignmentStatus,
                 hasSupervisorId,
                 topicVersionStatus,

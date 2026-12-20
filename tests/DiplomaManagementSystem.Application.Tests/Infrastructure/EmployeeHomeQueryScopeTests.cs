@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Infrastructure.Persistence;
@@ -43,7 +44,6 @@ public sealed class EmployeeHomeQueryScopeTests
             DefenceSessionId = session.Id,
             SupervisorId = owner,
             SupervisorAssignmentStatus = status,
-            CurrentAdmissionStep = step,
-            AwaitingAdmissionCorrection = correction,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(step, correction),
         };
 }

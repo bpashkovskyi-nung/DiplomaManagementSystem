@@ -12,7 +12,7 @@ public sealed class AdmissionWorkflowServiceOverrideTests
     [Fact]
     public void Override_RecordAttempt_SetsSecretaryOverride()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback) };
         List<DiplomaAdmissionStepAttempt> attempts = [];
         var actorId = Guid.NewGuid();
 
@@ -36,7 +36,7 @@ public sealed class AdmissionWorkflowServiceOverrideTests
     {
         Diploma diploma = new()
         {
-            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
         };
 
         List<DiplomaAdmissionStepAttempt> attempts = [];
@@ -55,7 +55,7 @@ public sealed class AdmissionWorkflowServiceOverrideTests
     [Fact]
     public void Override_WhenNotCurrentStep_Throws()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.FormattingReview };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview) };
         List<DiplomaAdmissionStepAttempt> attempts =
         [
             new()
@@ -81,7 +81,7 @@ public sealed class AdmissionWorkflowServiceOverrideTests
     [Fact]
     public void Override_WhenStepAlreadyPassing_Throws()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.SupervisorFeedback };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback) };
         List<DiplomaAdmissionStepAttempt> attempts =
         [
             new()
@@ -108,7 +108,7 @@ public sealed class AdmissionWorkflowServiceOverrideTests
     {
         Diploma diploma = new()
         {
-            CurrentAdmissionStep = AdmissionStep.ExternalReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 

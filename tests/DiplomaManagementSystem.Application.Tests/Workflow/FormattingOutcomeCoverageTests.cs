@@ -6,6 +6,7 @@ using DiplomaManagementSystem.Application.Employee.Dtos;
 using DiplomaManagementSystem.Application.Notifications;
 using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Exceptions;
@@ -30,7 +31,7 @@ public sealed class FormattingOutcomeCoverageTests
             DefenceSessionId = Guid.NewGuid(),
             StudentId = Guid.NewGuid(),
             DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active },
-            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
             AdmissionStepAttempts = [new DiplomaAdmissionStepAttempt
             {
                 Id = Guid.NewGuid(), Step = AdmissionStep.SupervisorFeedback, Outcome = CheckpointOutcome.Approved

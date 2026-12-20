@@ -164,7 +164,7 @@ internal static class SecretaryDiplomaListProjection
                     "Робота в процесі");
         }
 
-        if (diploma.LifecycleStatus == DiplomaLifecycleStatus.DocumentsInProgress
+        if (diploma.CurrentAdmissionStep is not null
             && diploma.CurrentAdmissionStep is AdmissionStep step)
         {
             return new(

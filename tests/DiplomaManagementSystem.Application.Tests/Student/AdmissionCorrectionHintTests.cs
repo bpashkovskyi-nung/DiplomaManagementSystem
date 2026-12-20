@@ -1,4 +1,5 @@
 using DiplomaManagementSystem.Application.Student;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -26,8 +27,7 @@ public sealed class AdmissionCorrectionHintTests
         {
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned,
-            CurrentAdmissionStep = step,
-            AwaitingAdmissionCorrection = true,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(step, true),
             TopicVersions = [new() { VersionNumber = 1, Status = TopicVersionStatus.Approved }],
             AdmissionStepAttempts = order.TakeWhile(item => item != step)
                 .Select(item => new DiplomaAdmissionStepAttempt { Step = item, AttemptNumber = 1, Outcome = CheckpointOutcome.Approved })

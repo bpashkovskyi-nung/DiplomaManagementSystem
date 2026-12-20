@@ -25,13 +25,11 @@ public sealed class DiplomasController(
     public async Task<IActionResult> Index(
         Guid? sessionId,
         DiplomaLifecycleStatus? lifecycleStatus,
-        AdmissionStep? currentAdmissionStep,
         SupervisorAssignmentStatus? supervisorAssignmentStatus,
         bool? hasSupervisorId,
         TopicVersionStatus? topicVersionStatus,
         ReviewAssignmentStatus? reviewAssignmentStatus,
         bool? hasReviewerAssigned,
-        bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
         CancellationToken cancellationToken,
@@ -51,7 +49,6 @@ public sealed class DiplomasController(
         Guid? selectedSessionId = sessionId ?? (sessions.Count > 0 ? sessions[0].SessionId : null);
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
-            currentAdmissionStep,
             supervisorAssignmentStatus,
             null,
             studyGroupId,
@@ -59,8 +56,7 @@ public sealed class DiplomasController(
             hasSupervisorId,
             topicVersionStatus,
             reviewAssignmentStatus,
-            hasReviewerAssigned,
-            awaitingAdmissionCorrection);
+            hasReviewerAssigned);
         filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         EmployeeSessionDiplomasPageViewModel model = new()

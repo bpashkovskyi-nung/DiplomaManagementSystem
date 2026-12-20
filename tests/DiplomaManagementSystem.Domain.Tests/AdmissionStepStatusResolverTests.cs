@@ -107,7 +107,7 @@ public sealed class AdmissionStepStatusResolverTests
     [Fact]
     public void CanSecretaryOverride_NoCurrentStep_ReturnsFalse()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = null };
+        Diploma diploma = new() { };
 
         Assert.False(AdmissionStepStatusResolver.CanSecretaryOverrideCurrentStep(diploma, []));
     }
@@ -116,7 +116,7 @@ public sealed class AdmissionStepStatusResolverTests
     [Fact]
     public void CanSecretaryOverride_ReviewerAssignment_ReturnsFalse()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.ReviewerAssignment };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment) };
 
         Assert.False(AdmissionStepStatusResolver.CanSecretaryOverrideCurrentStep(diploma, []));
     }
@@ -129,7 +129,7 @@ public sealed class AdmissionStepStatusResolverTests
         Diploma diploma = new()
         {
             Id = diplomaId,
-            CurrentAdmissionStep = AdmissionStep.ExternalReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         };
 
@@ -151,7 +151,7 @@ public sealed class AdmissionStepStatusResolverTests
         Diploma diploma = new()
         {
             Id = diplomaId,
-            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
         };
 
         List<DiplomaAdmissionStepAttempt> attempts =
@@ -165,7 +165,7 @@ public sealed class AdmissionStepStatusResolverTests
     [Fact]
     public void CanSecretaryOverride_WhenPriorStepsIncomplete_ReturnsFalse()
     {
-        Diploma diploma = new() { CurrentAdmissionStep = AdmissionStep.FormattingReview };
+        Diploma diploma = new() { LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview) };
 
         Assert.False(AdmissionStepStatusResolver.CanSecretaryOverrideCurrentStep(diploma, []));
     }

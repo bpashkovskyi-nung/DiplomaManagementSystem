@@ -1,6 +1,7 @@
 using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -63,9 +64,9 @@ public sealed class SecretaryDiplomaListProjectionTests
             Id = diplomaId,
             StudentId = studentId,
             SupervisorId = supervisorId,
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
+
             AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
-            CurrentAdmissionStep = AdmissionStep.FormattingReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
             TopicVersions =
             [
                 new DiplomaTopicVersion

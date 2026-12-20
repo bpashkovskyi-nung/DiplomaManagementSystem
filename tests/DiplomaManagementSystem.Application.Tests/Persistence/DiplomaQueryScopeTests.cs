@@ -1,5 +1,6 @@
 using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Infrastructure.Persistence;
@@ -20,7 +21,7 @@ public sealed class DiplomaQueryScopeTests
         Diploma archived = CreateDiploma(supervisor, DefenceSessionStatus.Archived);
         Diploma other = CreateDiploma(Guid.NewGuid(), DefenceSessionStatus.Active);
         Diploma correction = CreateDiploma(supervisor, DefenceSessionStatus.Active);
-        correction.AwaitingAdmissionCorrection = true;
+        correction.LifecycleStatus = AdmissionStatusMapping.ToStatus(correction.CurrentAdmissionStep!.Value, true);
         db.Diplomas.AddRange(active, archived, other, correction);
         await db.SaveChangesAsync();
         db.ChangeTracker.Clear();
@@ -72,7 +73,7 @@ public sealed class DiplomaQueryScopeTests
             StudentId = Guid.NewGuid(),
             SupervisorId = supervisor,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Pending,
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback),
             DefenceSessionId = session,
             DefenceSession = new DefenceSession { Id = session, DepartmentId = Guid.NewGuid(), Status = status },
         };

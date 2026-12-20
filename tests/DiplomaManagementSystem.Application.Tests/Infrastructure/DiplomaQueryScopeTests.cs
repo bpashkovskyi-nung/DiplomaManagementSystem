@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Infrastructure.Persistence;
@@ -19,16 +20,16 @@ public sealed class DiplomaQueryScopeTests
         Diploma valid = CreateDiploma(active, Guid.NewGuid(), SupervisorAssignmentStatus.Confirmed);
         valid.ReviewerId = reviewer;
         valid.ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned;
-        valid.CurrentAdmissionStep = AdmissionStep.ExternalReview;
+        valid.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview);
         Diploma correction = CreateDiploma(active, Guid.NewGuid(), SupervisorAssignmentStatus.Confirmed);
         correction.ReviewerId = reviewer;
         correction.ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned;
-        correction.CurrentAdmissionStep = AdmissionStep.ExternalReview;
-        correction.AwaitingAdmissionCorrection = true;
+        correction.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview);
+        correction.LifecycleStatus = AdmissionStatusMapping.ToStatus(correction.CurrentAdmissionStep!.Value, true);
         Diploma old = CreateDiploma(archived, Guid.NewGuid(), SupervisorAssignmentStatus.Confirmed);
         old.ReviewerId = reviewer;
         old.ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned;
-        old.CurrentAdmissionStep = AdmissionStep.ExternalReview;
+        old.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview);
         db.Diplomas.AddRange(valid, correction, old);
         await db.SaveChangesAsync();
 

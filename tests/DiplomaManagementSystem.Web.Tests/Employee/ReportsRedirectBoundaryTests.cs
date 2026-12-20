@@ -14,14 +14,14 @@ public sealed class ReportsRedirectBoundaryTests
         Guid group = Guid.NewGuid();
         ReportsController controller = new(null!);
         RedirectToActionResult result = Assert.IsType<RedirectToActionResult>(controller.Diplomas(
-            session, DiplomaLifecycleStatus.DocumentsInProgress, AdmissionStep.ExternalReview, null,
+            session, DiplomaLifecycleStatus.AwaitingExternalReview, null,
             true, TopicVersionStatus.Approved, ReviewAssignmentStatus.Assigned, true, group, "Student"));
 
         Assert.Equal("Index", result.ActionName);
         Assert.Equal("Diplomas", result.ControllerName);
         Assert.Equal(session, result.RouteValues!["sessionId"]);
         Assert.Equal(group, result.RouteValues["studyGroupId"]);
-        Assert.Equal(AdmissionStep.ExternalReview, result.RouteValues["currentAdmissionStep"]);
+        Assert.Equal(DiplomaLifecycleStatus.AwaitingExternalReview, result.RouteValues["lifecycleStatus"]);
         Assert.Equal("Student", result.RouteValues["search"]);
     }
 }

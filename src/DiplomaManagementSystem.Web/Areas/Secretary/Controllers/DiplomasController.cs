@@ -31,13 +31,11 @@ public sealed class DiplomasController(
     [HttpGet]
     public async Task<IActionResult> Index(
         DiplomaLifecycleStatus? lifecycleStatus,
-        AdmissionStep? currentAdmissionStep,
         SupervisorAssignmentStatus? supervisorAssignmentStatus,
         bool? hasSupervisorId,
         TopicVersionStatus? topicVersionStatus,
         ReviewAssignmentStatus? reviewAssignmentStatus,
         bool? hasReviewerAssigned,
-        bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
         CancellationToken cancellationToken,
@@ -54,7 +52,6 @@ public sealed class DiplomasController(
 
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
-            currentAdmissionStep,
             supervisorAssignmentStatus,
             null,
             studyGroupId,
@@ -62,8 +59,7 @@ public sealed class DiplomasController(
             hasSupervisorId,
             topicVersionStatus,
             reviewAssignmentStatus,
-            hasReviewerAssigned,
-            awaitingAdmissionCorrection);
+            hasReviewerAssigned);
         filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         DiplomaListPageDto? page = await diplomaListService.GetListAsync(sessionId, filter, cancellationToken);

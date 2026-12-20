@@ -1,4 +1,5 @@
 using DiplomaManagementSystem.Application.Student;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -92,8 +93,8 @@ public sealed class StudentWorkflowTransitionTests
         Guid recorder = Guid.NewGuid();
         DateTimeOffset recordedAt = DateTimeOffset.Parse("2026-05-12T10:00:00Z");
         Diploma diploma = CreateReviewDiploma();
-        diploma.CurrentAdmissionStep = AdmissionStep.FormattingReview;
-        diploma.AwaitingAdmissionCorrection = true;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview);
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(diploma.CurrentAdmissionStep!.Value, true);
         diploma.AdmissionStepAttempts =
         [
             Passing(AdmissionStep.SupervisorFeedback),
@@ -127,7 +128,7 @@ public sealed class StudentWorkflowTransitionTests
     {
         Guid recorder = Guid.NewGuid();
         Diploma diploma = CreateReviewDiploma();
-        diploma.CurrentAdmissionStep = AdmissionStep.AntiPlagiarismClearance;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.AntiPlagiarismClearance);
         diploma.AdmissionStepAttempts =
         [
             new DiplomaAdmissionStepAttempt

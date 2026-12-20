@@ -22,11 +22,9 @@ internal static class SecretaryListViewModelMapper
             Filter = new DiplomaListFilterViewModel
             {
                 LifecycleStatus = filter.LifecycleStatus,
-                CurrentAdmissionStep = filter.CurrentAdmissionStep,
                 StudyGroupId = filter.StudyGroupId,
                 Search = filter.Search,
                 LifecycleStatuses = BuildLifecycleSelectList(filter.LifecycleStatus),
-                AdmissionSteps = BuildAdmissionStepSelectList(filter.CurrentAdmissionStep),
                 SupervisorId = filter.SupervisorId,
                 ReviewerId = filter.ReviewerId,
                 Sort = filter.Sort,
@@ -52,11 +50,9 @@ internal static class SecretaryListViewModelMapper
             Filter = new DiplomaListFilterViewModel
             {
                 LifecycleStatus = filter.LifecycleStatus,
-                CurrentAdmissionStep = filter.CurrentAdmissionStep,
                 StudyGroupId = filter.StudyGroupId,
                 Search = filter.Search,
                 LifecycleStatuses = BuildLifecycleSelectList(filter.LifecycleStatus),
-                AdmissionSteps = BuildAdmissionStepSelectList(filter.CurrentAdmissionStep),
                 SupervisorId = filter.SupervisorId,
                 ReviewerId = filter.ReviewerId,
                 Sort = filter.Sort,
@@ -78,12 +74,9 @@ internal static class SecretaryListViewModelMapper
         Filter = new DiplomaListFilterViewModel
         {
             LifecycleStatus = filter.LifecycleStatus,
-            CurrentAdmissionStep = filter.CurrentAdmissionStep,
-            AwaitingAdmissionCorrection = filter.AwaitingAdmissionCorrection,
             StudyGroupId = filter.StudyGroupId,
             Search = filter.Search,
             LifecycleStatuses = BuildLifecycleSelectList(filter.LifecycleStatus),
-            AdmissionSteps = BuildAdmissionStepSelectList(filter.CurrentAdmissionStep),
             SupervisorId = filter.SupervisorId,
             ReviewerId = filter.ReviewerId,
             Sort = filter.Sort,
@@ -138,7 +131,6 @@ internal static class SecretaryListViewModelMapper
     private static List<SelectListItem> BuildLifecycleSelectList(DiplomaLifecycleStatus? selected)
     {
         return Enum.GetValues<DiplomaLifecycleStatus>()
-            .Where(status => status is not DiplomaLifecycleStatus.DocumentsInProgress)
             .Select(status => new SelectListItem(
                 UkrainianDisplay.FormatDiplomaLifecycleStatus(status),
                 status.ToString(),
@@ -147,14 +139,4 @@ internal static class SecretaryListViewModelMapper
             .ToList();
     }
 
-    private static List<SelectListItem> BuildAdmissionStepSelectList(AdmissionStep? selected)
-    {
-        return Enum.GetValues<AdmissionStep>()
-            .Select(step => new SelectListItem(
-                UkrainianDisplay.FormatAdmissionStep(step),
-                step.ToString(),
-                step == selected))
-            .Prepend(new SelectListItem("Усі кроки", string.Empty))
-            .ToList();
-    }
 }

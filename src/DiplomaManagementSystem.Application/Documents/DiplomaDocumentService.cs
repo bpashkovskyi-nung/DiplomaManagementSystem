@@ -133,7 +133,7 @@ internal sealed class DiplomaDocumentService(
         AdmissionStep? returnedStep = returnedToReview ? diploma.CurrentAdmissionStep : null;
         if (returnedToReview)
         {
-            diploma.AwaitingAdmissionCorrection = false;
+            diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(returnedStep!.Value);
         }
 
         List<DiplomaAdmissionStepAttempt> attempts = await admissionStepQueries.ListForDiplomaAsync(
@@ -467,6 +467,7 @@ internal sealed class DiplomaDocumentService(
 
         if (diploma.LifecycleStatus is not (
             DiplomaLifecycleStatus.WorkInProgressByStudent
+            or >= DiplomaLifecycleStatus.AwaitingSupervisorFeedback and <= DiplomaLifecycleStatus.ExternalReviewCorrection
             or DiplomaLifecycleStatus.DocumentsInProgress
             or DiplomaLifecycleStatus.ReadyForAdmission))
         {

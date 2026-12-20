@@ -17,10 +17,7 @@
 
 <form method="get" class="section-card row g-3 mb-4" aria-label="Фільтри робіт">
         <input type="hidden" name="defenceSessionId" value="@Model.DefenceSessionId"/>
-        @if (Model.List.Filter.AwaitingAdmissionCorrection.HasValue)
-        {
-            <input type="hidden" name="awaitingAdmissionCorrection" value="@(Model.List.Filter.AwaitingAdmissionCorrection.Value ? "true" : "false")"/>
-        }
+
         <div class="col-12"><h2 class="h5 mb-0">Фільтри</h2></div>
         <partial name="_DiplomaListFilters" model="Model.List.Filter"/>
         <div class="col-12 page-actions">

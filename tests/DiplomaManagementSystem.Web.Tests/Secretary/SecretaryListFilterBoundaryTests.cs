@@ -41,9 +41,7 @@ public sealed class SecretaryListFilterBoundaryTests
             }
         };
 
-        RedirectToActionResult result = Assert.IsType<RedirectToActionResult>(await controller.Index(
-            DiplomaLifecycleStatus.DocumentsInProgress, AdmissionStep.ExternalReview, null, true, null, null,
-            true, false, null, "Student", CancellationToken.None, supervisorId: supervisor));
+        RedirectToActionResult result = Assert.IsType<RedirectToActionResult>(await controller.Index(DiplomaLifecycleStatus.AwaitingExternalReview, null, true, null, null, true, null, "Student", CancellationToken.None, supervisorId: supervisor));
 
         Assert.Equal("Select", result.ActionName);
         Assert.Equal("Session", result.ControllerName);
@@ -71,7 +69,7 @@ public sealed class SecretaryListFilterBoundaryTests
                     Assert.Equal(Session, args![0]);
                     DiplomaListFilterDto filter = Assert.IsType<DiplomaListFilterDto>(args[1]);
                     Assert.Equal(Supervisor, filter.SupervisorId);
-                    Assert.Equal(AdmissionStep.ExternalReview, filter.CurrentAdmissionStep);
+                    Assert.Equal(DiplomaLifecycleStatus.AwaitingExternalReview, filter.LifecycleStatus);
                     Assert.Equal("Student", filter.Search);
                     return Task.FromResult<DiplomaListPageDto?>(null);
                 default:

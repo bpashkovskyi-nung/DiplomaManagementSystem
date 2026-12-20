@@ -44,7 +44,7 @@ public sealed class SecretaryListAndDashboardMapperTests
             sessionId,
             DefenceSessionType.Bachelor,
             [],
-            new DiplomaListFilterDto(null, null, null, null, groupId, null),
+            new DiplomaListFilterDto(null, null, null, groupId, null),
             [new StudyGroupFilterOptionDto(groupId, "КН-41")]);
 
         DiplomaListViewModel viewModel = SecretaryListViewModelMapper.MapIndex(
@@ -53,7 +53,6 @@ public sealed class SecretaryListAndDashboardMapperTests
 
         Assert.Equal(sessionId, viewModel.SessionId);
         Assert.NotEmpty(viewModel.Filter.LifecycleStatuses);
-        Assert.NotEmpty(viewModel.Filter.AdmissionSteps);
         Assert.Equal(2, viewModel.Filter.StudyGroups.Count);
         Assert.Equal("Усі групи", viewModel.Filter.StudyGroups[0].Text);
     }

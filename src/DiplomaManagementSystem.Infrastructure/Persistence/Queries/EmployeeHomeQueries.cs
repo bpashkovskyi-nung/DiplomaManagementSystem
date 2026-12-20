@@ -65,8 +65,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 diploma => diploma.SupervisorId == supervisorId
-                           && diploma.CurrentAdmissionStep == AdmissionStep.SupervisorFeedback
-                           && !diploma.AwaitingAdmissionCorrection,
+                           && diploma.LifecycleStatus == DiplomaLifecycleStatus.AwaitingSupervisorFeedback
+,
                 cancellationToken);
     }
 
@@ -77,8 +77,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .CountAsync(
                 diploma => diploma.ReviewerId == reviewerId
                            && diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.Assigned
-                           && diploma.CurrentAdmissionStep == AdmissionStep.ExternalReview
-                           && !diploma.AwaitingAdmissionCorrection
+                           && diploma.LifecycleStatus == DiplomaLifecycleStatus.AwaitingExternalReview
+
                            && diploma.DefenceSession.Status == DefenceSessionStatus.Active
                            && diploma.AdmissionStepAttempts
                                .Where(attempt => attempt.Step == AdmissionStep.ExternalReview)
@@ -115,8 +115,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 diploma => sessionIds.Contains(diploma.DefenceSessionId)
-                           && diploma.CurrentAdmissionStep == AdmissionStep.AntiPlagiarismClearance
-                           && !diploma.AwaitingAdmissionCorrection,
+                           && diploma.LifecycleStatus == DiplomaLifecycleStatus.AwaitingAntiPlagiarismClearance
+,
                 cancellationToken);
     }
 
@@ -133,8 +133,8 @@ internal sealed class EmployeeHomeQueries(ApplicationDbContext dbContext) : IEmp
             .AsNoTracking()
             .CountAsync(
                 diploma => sessionIds.Contains(diploma.DefenceSessionId)
-                           && diploma.CurrentAdmissionStep == AdmissionStep.FormattingReview
-                           && !diploma.AwaitingAdmissionCorrection,
+                           && diploma.LifecycleStatus == DiplomaLifecycleStatus.AwaitingFormattingReview
+,
                 cancellationToken);
     }
 }

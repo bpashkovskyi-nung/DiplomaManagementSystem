@@ -38,7 +38,6 @@ public sealed class SupervisorController(
     [HttpGet]
     public async Task<IActionResult> Students(
         DiplomaLifecycleStatus? lifecycleStatus,
-        AdmissionStep? currentAdmissionStep,
         Guid? studyGroupId,
         string? search,
         CancellationToken cancellationToken,
@@ -49,7 +48,6 @@ public sealed class SupervisorController(
     {
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
-            currentAdmissionStep,
             null,
             null,
             studyGroupId,

@@ -6,6 +6,7 @@ using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Storage;
 using DiplomaManagementSystem.Application.Storage.Contracts;
 using DiplomaManagementSystem.Application.Tests.Workflow;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Domain.Services;
@@ -32,9 +33,9 @@ public sealed class StudentDocumentUploadCoverageTests
             DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active, Type = DefenceSessionType.Master },
             SupervisorId = Guid.NewGuid(),
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            AwaitingAdmissionCorrection = correction,
-            CurrentAdmissionStep = AdmissionStep.SupervisorFeedback,
+
+
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.SupervisorFeedback, correction),
             TopicVersions = [new DiplomaTopicVersion { Status = TopicVersionStatus.Approved }]
         };
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()

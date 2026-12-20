@@ -27,13 +27,11 @@ public sealed class SessionProgressController(
     public async Task<IActionResult> Diplomas(
         Guid defenceSessionId,
         DiplomaLifecycleStatus? lifecycleStatus,
-        AdmissionStep? currentAdmissionStep,
         SupervisorAssignmentStatus? supervisorAssignmentStatus,
         bool? hasSupervisorId,
         TopicVersionStatus? topicVersionStatus,
         ReviewAssignmentStatus? reviewAssignmentStatus,
         bool? hasReviewerAssigned,
-        bool? awaitingAdmissionCorrection,
         Guid? studyGroupId,
         string? search,
         CancellationToken cancellationToken,
@@ -50,7 +48,6 @@ public sealed class SessionProgressController(
 
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
-            currentAdmissionStep,
             supervisorAssignmentStatus,
             null,
             studyGroupId,
@@ -58,8 +55,7 @@ public sealed class SessionProgressController(
             hasSupervisorId,
             topicVersionStatus,
             reviewAssignmentStatus,
-            hasReviewerAssigned,
-            awaitingAdmissionCorrection);
+            hasReviewerAssigned);
         filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };
 
         DiplomaListPageDto? page = await diplomaListService.GetListAsync(

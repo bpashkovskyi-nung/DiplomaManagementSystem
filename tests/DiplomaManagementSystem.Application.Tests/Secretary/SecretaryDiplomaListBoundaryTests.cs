@@ -4,6 +4,7 @@ using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
 using DiplomaManagementSystem.Application.Tests.Workflow;
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -21,7 +22,7 @@ public sealed class SecretaryDiplomaListBoundaryTests
         });
         SecretaryDiplomaListService service = new(sessions, null!, null!, null!, null!);
 
-        Assert.Null(await service.GetListAsync(Guid.NewGuid(), new DiplomaListFilterDto(null, null, null, null, null, null)));
+        Assert.Null(await service.GetListAsync(Guid.NewGuid(), new DiplomaListFilterDto(null, null, null, null, null)));
     }
 
     [Fact]
@@ -40,8 +41,8 @@ public sealed class SecretaryDiplomaListBoundaryTests
             StudentId = student,
             SupervisorId = supervisor,
             ReviewerId = reviewer,
-            LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            CurrentAdmissionStep = AdmissionStep.ExternalReview,
+
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned
         };
         Diploma other = new()
@@ -74,9 +75,7 @@ public sealed class SecretaryDiplomaListBoundaryTests
             return Task.FromResult(new Dictionary<Guid, TopicVersionStatus> { [matching.Id] = TopicVersionStatus.Approved });
         });
         SecretaryDiplomaListService service = new(sessions, groups, diplomas, topics, users);
-        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.DocumentsInProgress, AdmissionStep.ExternalReview,
-            null, null, group, " ONE ", TopicVersionStatus: TopicVersionStatus.Approved,
-            SupervisorId: supervisor, ReviewerId: reviewer);
+        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.AwaitingExternalReview, null, null, group, " ONE ", TopicVersionStatus: TopicVersionStatus.Approved, SupervisorId: supervisor, ReviewerId: reviewer);
 
         DiplomaListPageDto page = Assert.IsType<DiplomaListPageDto>(await service.GetListAsync(session, filter));
 

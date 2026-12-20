@@ -30,8 +30,7 @@ public sealed class EmployeeDiplomaIndexTests
             },
         };
 
-        ViewResult view = Assert.IsType<ViewResult>(await controller.Index(null, null, null, null, null, null,
-            null, null, null, null, null, CancellationToken.None));
+        ViewResult view = Assert.IsType<ViewResult>(await controller.Index(null, null, null, null, null, null, null, null, null, CancellationToken.None));
         EmployeeSessionDiplomasPageViewModel model = Assert.IsType<EmployeeSessionDiplomasPageViewModel>(view.Model);
         Assert.Null(model.SelectedSessionId);
         Assert.Empty(model.Sessions);

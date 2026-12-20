@@ -93,7 +93,7 @@ internal sealed class EmployeeHomeService(
         {
             SupervisorDiplomaListPageDto studentsPage = await supervisorDiplomaListService.GetListAsync(
                 employeeId,
-                new DiplomaListFilterDto(null, null, null, null, null, null),
+                new DiplomaListFilterDto(null, null, null, null, null),
                 cancellationToken);
 
             roles.Add(new EmployeeRoleCardDto(
@@ -109,7 +109,7 @@ internal sealed class EmployeeHomeService(
         {
             ReviewerDiplomaListPageDto reviewStudentsPage = await reviewerDiplomaListService.GetListAsync(
                 employeeId,
-                new DiplomaListFilterDto(null, null, null, null, null, null),
+                new DiplomaListFilterDto(null, null, null, null, null),
                 cancellationToken);
 
             roles.Add(new EmployeeRoleCardDto(

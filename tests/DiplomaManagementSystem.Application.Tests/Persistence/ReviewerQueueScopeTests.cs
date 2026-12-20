@@ -1,3 +1,4 @@
+using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 using DiplomaManagementSystem.Infrastructure.Persistence;
@@ -18,7 +19,7 @@ public sealed class ReviewerQueueScopeTests
         Diploma eligible = Create(reviewer, DefenceSessionStatus.Active);
         Diploma archived = Create(reviewer, DefenceSessionStatus.Archived);
         Diploma correction = Create(reviewer, DefenceSessionStatus.Active);
-        correction.AwaitingAdmissionCorrection = true;
+        correction.LifecycleStatus = AdmissionStatusMapping.ToStatus(correction.CurrentAdmissionStep!.Value, true);
         Diploma other = Create(Guid.NewGuid(), DefenceSessionStatus.Active);
         Diploma unassigned = Create(reviewer, DefenceSessionStatus.Active);
         unassigned.ReviewAssignmentStatus = ReviewAssignmentStatus.Completed;
@@ -42,7 +43,7 @@ public sealed class ReviewerQueueScopeTests
             StudentId = Guid.NewGuid(),
             ReviewerId = reviewer,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Assigned,
-            CurrentAdmissionStep = AdmissionStep.ExternalReview,
+            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             DefenceSessionId = session,
             DefenceSession = new DefenceSession { Id = session, Status = status },
         };

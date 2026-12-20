@@ -62,7 +62,7 @@ public sealed class ReviewerAssignmentServiceTests
     {
         Diploma diploma = CreateTopicApprovedDiploma();
         diploma.LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress;
-        diploma.CurrentAdmissionStep = AdmissionStep.ReviewerAssignment;
+        diploma.LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ReviewerAssignment);
 
         List<DiplomaAdmissionStepAttempt> attempts =
         [
@@ -123,7 +123,7 @@ public sealed class ReviewerAssignmentServiceTests
             SupervisorId = Guid.NewGuid(),
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
-            CurrentAdmissionStep = null,
+
         };
 
     private static DiplomaAdmissionStepAttempt CreatePassing(AdmissionStep step) =>

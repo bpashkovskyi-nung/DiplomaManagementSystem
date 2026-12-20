@@ -26,18 +26,15 @@ internal sealed class DiplomaConfiguration : IEntityTypeConfiguration<Diploma>
         builder.Property(e => e.AdmissionStatus)
             .HasConversion<short>();
 
-        builder.Property(e => e.CurrentAdmissionStep)
-            .HasConversion<short>();
-
-        builder.Property(e => e.AwaitingAdmissionCorrection)
-            .HasDefaultValue(false);
+        builder.Ignore(e => e.CurrentAdmissionStep);
+        builder.Ignore(e => e.AwaitingAdmissionCorrection);
 
         builder.Property(e => e.StorageFolderId)
             .HasMaxLength(1024);
 
         builder.Property(e => e.RowVersion);
 
-        builder.HasIndex(e => e.CurrentAdmissionStep);
+        builder.HasIndex(e => e.LifecycleStatus);
         builder.HasIndex(e => e.StudentId);
         builder.HasIndex(e => new { e.StudentId, e.DefenceSessionId })
             .IsUnique();

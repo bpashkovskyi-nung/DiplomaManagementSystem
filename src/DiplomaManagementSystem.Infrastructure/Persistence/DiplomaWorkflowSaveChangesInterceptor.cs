@@ -35,7 +35,43 @@ internal sealed class DiplomaWorkflowSaveChangesInterceptor(
         if (context is ApplicationDbContext dbContext)
         {
             dbContext.ValidateWorkflowInvariants(validator);
+            AddLifecycleAuditEntries(dbContext);
             AddGenericAuditEntries(dbContext);
+        }
+    }
+
+    private void AddLifecycleAuditEntries(ApplicationDbContext dbContext)
+    {
+        Guid? actorId = auditActorAccessor.CurrentActorId;
+
+        List<EntityEntry<Diploma>> entries = dbContext.ChangeTracker.Entries<Diploma>()
+            .Where(entry => entry.State == EntityState.Modified && entry.Property(d => d.LifecycleStatus).IsModified)
+            .ToList();
+
+        foreach (EntityEntry<Diploma> entry in entries)
+        {
+            PropertyEntry<Diploma, Domain.Enums.DiplomaLifecycleStatus> status = entry.Property(d => d.LifecycleStatus);
+            if (status.OriginalValue == status.CurrentValue)
+            {
+                continue;
+            }
+
+            dbContext.AuditLogs.Add(new AuditLog
+            {
+                Id = Guid.NewGuid(),
+                EntityType = nameof(Diploma),
+                EntityId = entry.Entity.Id,
+                Action = "ChangeLifecycleStatus",
+                OldValue = status.OriginalValue.ToString(),
+                NewValue = status.CurrentValue.ToString(),
+                PerformedById = actorId,
+                ActorNameSnapshot = auditActorAccessor.CurrentActorName,
+                PerformedAt = DateTimeOffset.UtcNow,
+                DefenceSessionId = entry.Entity.DefenceSessionId,
+                Provenance = "Live",
+                Confidence = "Exact",
+                SourceKey = $"live:{Guid.NewGuid():N}",
+            });
         }
     }
 
@@ -48,7 +84,7 @@ internal sealed class DiplomaWorkflowSaveChangesInterceptor(
 
         HashSet<(string EntityType, Guid EntityId)> explicitAuditEntities = dbContext.ChangeTracker
             .Entries<AuditLog>()
-            .Where(entry => entry.State == EntityState.Added)
+            .Where(entry => entry.State == EntityState.Added && entry.Entity.Action != "ChangeLifecycleStatus")
             .Select(entry => (entry.Entity.EntityType, entry.Entity.EntityId))
             .ToHashSet();
 

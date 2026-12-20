@@ -49,7 +49,7 @@ public sealed class EmployeeReadSelectionTests
         proxy.Reviewer = reviewer;
         ReviewerController controller = new(null!, service, null!) { ControllerContext = Context(actor) };
 
-        var result = Assert.IsType<ViewResult>(await controller.Students(null, null, null, "query", CancellationToken.None, reviewerId: reviewer, sort: "name", descending: true));
+        var result = Assert.IsType<ViewResult>(await controller.Students(null, null, "query", CancellationToken.None, reviewerId: reviewer, sort: "name", descending: true));
         Assert.NotNull(result.Model);
         Assert.True(proxy.Called);
     }

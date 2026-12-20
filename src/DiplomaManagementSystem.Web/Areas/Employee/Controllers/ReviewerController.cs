@@ -24,7 +24,6 @@ public sealed class ReviewerController(
     [HttpGet]
     public async Task<IActionResult> Students(
         DiplomaLifecycleStatus? lifecycleStatus,
-        AdmissionStep? currentAdmissionStep,
         Guid? studyGroupId,
         string? search,
         CancellationToken cancellationToken,
@@ -35,7 +34,6 @@ public sealed class ReviewerController(
     {
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
-            currentAdmissionStep,
             null,
             null,
             studyGroupId,

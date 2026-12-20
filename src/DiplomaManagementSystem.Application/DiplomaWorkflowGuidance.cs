@@ -109,6 +109,7 @@ public static class DiplomaWorkflowGuidance
         if (lifecycleStatus is not (
             DiplomaLifecycleStatus.WorkInProgressByStudent
             or DiplomaLifecycleStatus.DocumentsInProgress
+            or >= DiplomaLifecycleStatus.AwaitingSupervisorFeedback and <= DiplomaLifecycleStatus.ExternalReviewCorrection
             or DiplomaLifecycleStatus.ReadyForAdmission))
         {
             return WorkflowGuidanceMessages.UploadWrongLifecycle;
