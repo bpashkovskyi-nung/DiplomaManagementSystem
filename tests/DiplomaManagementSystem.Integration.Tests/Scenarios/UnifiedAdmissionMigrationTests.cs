@@ -41,7 +41,7 @@ public sealed class UnifiedAdmissionMigrationTests
         DiplomaLifecycleStatus[] correction =
         [
             DiplomaLifecycleStatus.SupervisorFeedbackCorrection, DiplomaLifecycleStatus.FormattingReviewCorrection,
-            DiplomaLifecycleStatus.AntiPlagiarismClearanceCorrection, DiplomaLifecycleStatus.ReviewerAssignmentCorrection,
+            DiplomaLifecycleStatus.AntiPlagiarismClearanceCorrection, (DiplomaLifecycleStatus)16,
             DiplomaLifecycleStatus.ExternalReviewCorrection,
         ];
         // Only this disposable container is used. Legacy rows need no identity graph for the migration.
@@ -84,7 +84,7 @@ public sealed class UnifiedAdmissionMigrationTests
             await transaction.CommitAsync();
         }
 
-        await db.Database.MigrateAsync();
+        await db.GetService<IMigrator>().MigrateAsync("20261221092621_RemoveDiplomaAdmissionStatus");
         var diploma = await db.Diplomas.AsNoTracking().SingleAsync(item => item.Id == diplomaId);
         Assert.Equal(DiplomaLifecycleStatus.FormattingReviewCorrection, diploma.LifecycleStatus);
         var attempt = await db.DiplomaAdmissionStepAttempts.AsNoTracking().SingleAsync(item => item.Id == attemptId);
@@ -190,5 +190,44 @@ public sealed class RemoveAdmissionStatusMigrationTests
         await migrator.MigrateAsync(previous);
         short restored = await db.Database.SqlQueryRaw<short>("SELECT \"AdmissionStatus\" AS \"Value\" FROM diplomas").SingleAsync();
         Assert.Equal(admission, restored);
+    }
+}
+
+public sealed class ReviewerCorrectionGuardTests
+{
+    [Theory]
+    [InlineData(11, true)]
+    [InlineData(15, true)]
+    [InlineData(16, false)]
+    public async Task Migrate_LifecycleStatus_GuardsRemovedValue(short status, bool valid)
+    {
+        await using PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:16-alpine")
+            .WithDatabase("reviewer_guard_test").WithUsername("test").WithPassword("test").Build();
+        await postgres.StartAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(postgres.GetConnectionString()).Options;
+        await using ApplicationDbContext db = new(options);
+        await db.GetService<IMigrator>().MigrateAsync("20261221092621_RemoveDiplomaAdmissionStatus");
+        Guid id = Guid.NewGuid();
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO diplomas ("Id", "DefenceSessionId", "StudentId", "SupervisorAssignmentStatus",
+                    "ReviewAssignmentStatus", "LifecycleStatus", "RowVersion", "CreatedAt", "UpdatedAt")
+                VALUES ({id}, {Guid.NewGuid()}, {Guid.NewGuid()}, 0, 0, {status}, 0, now(), now())
+                """);
+            await transaction.CommitAsync();
+        }
+        if (!valid)
+        {
+            var error = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.MigrateAsync());
+            Assert.Contains("ReviewerAssignmentCorrection (16)", error.MessageText);
+        }
+        else
+        {
+            await db.Database.MigrateAsync();
+        }
+        short preserved = await db.Database.SqlQueryRaw<short>("SELECT \"LifecycleStatus\" AS \"Value\" FROM diplomas").SingleAsync();
+        Assert.Equal(status, preserved);
     }
 }

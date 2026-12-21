@@ -18,6 +18,5 @@ public enum DiplomaLifecycleStatus
     SupervisorFeedbackCorrection = 13,
     FormattingReviewCorrection = 14,
     AntiPlagiarismClearanceCorrection = 15,
-    ReviewerAssignmentCorrection = 16,
     ExternalReviewCorrection = 17,
 }
