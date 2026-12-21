@@ -37,7 +37,6 @@ public sealed class DiplomaCreationService
                 SupervisorAssignmentStatus = SupervisorAssignmentStatus.Pending,
                 ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
                 LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-                AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
                 CreatedAt = now,
                 UpdatedAt = now,
             });

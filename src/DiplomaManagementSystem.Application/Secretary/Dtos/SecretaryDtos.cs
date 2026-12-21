@@ -26,7 +26,6 @@ public sealed record SecretaryDashboardDto(
 public sealed record DiplomaListFilterDto(
     DiplomaLifecycleStatus? LifecycleStatus,
     SupervisorAssignmentStatus? SupervisorAssignmentStatus,
-    DiplomaAdmissionStatus? AdmissionStatus,
     Guid? StudyGroupId,
     string? Search,
     bool? HasSupervisorId = null,
@@ -46,7 +45,6 @@ public sealed record DiplomaListItemDto(
     string? SupervisorName,
     string? TopicTitle,
     DiplomaLifecycleStatus LifecycleStatus,
-    DiplomaAdmissionStatus AdmissionStatus,
     AdmissionStep? CurrentAdmissionStep,
     int OutcomeStepsCompleted,
     int OutcomeStepsTotal,

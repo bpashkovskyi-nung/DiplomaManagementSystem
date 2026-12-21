@@ -197,7 +197,7 @@ internal sealed class DiplomaDocumentService(
             cancellationToken) ?? throw new DomainException("Diploma not found.");
 
         archiveGuard.EnsureWritable(diploma.DefenceSession);
-        if (diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+        if (diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted)
         {
             throw new DomainException("Після допуску змінювати документи заборонено.");
         }
@@ -267,7 +267,7 @@ internal sealed class DiplomaDocumentService(
             throw new DomainException("Admission step attempt does not match the requested step.");
         }
 
-        if (diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+        if (diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted)
         {
             throw new DomainException("Після допуску змінювати документи заборонено.");
         }

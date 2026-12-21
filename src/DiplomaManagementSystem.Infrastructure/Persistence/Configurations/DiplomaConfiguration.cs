@@ -23,9 +23,6 @@ internal sealed class DiplomaConfiguration : IEntityTypeConfiguration<Diploma>
         builder.Property(e => e.LifecycleStatus)
             .HasConversion<short>();
 
-        builder.Property(e => e.AdmissionStatus)
-            .HasConversion<short>();
-
         builder.Ignore(e => e.CurrentAdmissionStep);
         builder.Ignore(e => e.AwaitingAdmissionCorrection);
 

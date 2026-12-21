@@ -13,7 +13,7 @@ public sealed class ReviewerAssignmentServiceTests
     public void Assign_WhenAdmitted_Throws()
     {
         Diploma diploma = CreateTopicApprovedDiploma();
-        diploma.AdmissionStatus = DiplomaAdmissionStatus.Admitted;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.Admitted;
 
         Assert.Throws<DomainException>(() =>
             _service.Assign(diploma, CreateSession(), Guid.NewGuid(), []));
@@ -152,12 +152,11 @@ public sealed class DiplomaAdmissionServiceTests
     {
         Diploma diploma = new()
         {
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
         };
 
         _service.Admit(diploma, CreateSession(), DiplomaLifecycleStatus.ReadyForAdmission);
 
-        Assert.Equal(DiplomaAdmissionStatus.Admitted, diploma.AdmissionStatus);
+        Assert.Equal(DiplomaLifecycleStatus.Admitted, diploma.LifecycleStatus);
         Assert.Null(diploma.DefenceDate);
     }
 
@@ -178,7 +177,6 @@ public sealed class DiplomaAdmissionServiceTests
     {
         Diploma diploma = new()
         {
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
         };
 
         DefenceSession session = CreateSession();
@@ -196,7 +194,7 @@ public sealed class DiplomaAdmissionServiceTests
     {
         Diploma diploma = new()
         {
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
         };
 
         Assert.Throws<DomainException>(() =>
@@ -211,7 +209,7 @@ public sealed class DiplomaAdmissionServiceTests
     {
         Diploma diploma = new()
         {
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
         };
 
         DateOnly defenceDate = new(2026, 6, 20);
@@ -229,7 +227,7 @@ public sealed class DiplomaAdmissionServiceTests
     {
         Diploma diploma = new()
         {
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
         };
 
         Assert.Throws<DomainException>(() =>
@@ -245,7 +243,6 @@ public sealed class DiplomaAdmissionServiceTests
     {
         Diploma diploma = new()
         {
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
         };
 
         Assert.Throws<DomainException>(() =>

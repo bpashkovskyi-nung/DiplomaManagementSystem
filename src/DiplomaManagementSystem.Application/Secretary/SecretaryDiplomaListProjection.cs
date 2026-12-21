@@ -53,7 +53,7 @@ internal static class SecretaryDiplomaListProjection
             supervisorName,
             topicTitle,
             diploma.LifecycleStatus,
-            diploma.AdmissionStatus,
+
             diploma.CurrentAdmissionStep,
             completed,
             OutcomeStepTotal,

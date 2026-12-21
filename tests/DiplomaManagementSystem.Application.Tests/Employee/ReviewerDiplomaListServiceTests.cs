@@ -67,7 +67,7 @@ public sealed class ReviewerDiplomaListServiceTests
 
         ReviewerDiplomaListPageDto page = await service.GetListAsync(
             reviewerId,
-            new DiplomaListFilterDto(null, null, null, null, null),
+            new DiplomaListFilterDto(null, null, null, null),
             CancellationToken.None);
 
         DiplomaListItemDto item = Assert.Single(page.Items);

@@ -639,7 +639,6 @@ public sealed class StudentWorkflowProgressBuilderTests
         SupervisorAssignmentStatus = SupervisorAssignmentStatus.Pending,
         ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
         LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-        AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
         TopicVersions = [],
         AdmissionStepAttempts = [],
     };
@@ -656,7 +655,6 @@ public sealed class StudentWorkflowProgressBuilderTests
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
             LifecycleStatus = DiplomaLifecycleStatus.Admitted,
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
 
             DefenceDate = new DateOnly(2026, 6, 15),
             TopicVersions =
@@ -692,7 +690,6 @@ public sealed class StudentWorkflowProgressBuilderTests
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
             LifecycleStatus = DiplomaLifecycleStatus.DocumentsInProgress,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             TopicVersions =
             [
                 new DiplomaTopicVersion

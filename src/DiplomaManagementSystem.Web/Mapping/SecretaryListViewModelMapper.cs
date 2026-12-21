@@ -108,7 +108,7 @@ internal static class SecretaryListViewModelMapper
             item.LifecycleStatus,
             item.CurrentAdmissionStep,
             item.AwaitingAdmissionCorrection),
-        AdmissionStatus = item.AdmissionStatus,
+
         CurrentAdmissionStep = item.CurrentAdmissionStep,
         CurrentAdmissionStepDisplay = item.CurrentAdmissionStep.HasValue
             ? UkrainianDisplay.FormatAdmissionStep(item.CurrentAdmissionStep.Value)

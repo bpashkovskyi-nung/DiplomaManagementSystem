@@ -22,7 +22,7 @@ public sealed class SecretaryDiplomaListBoundaryTests
         });
         SecretaryDiplomaListService service = new(sessions, null!, null!, null!, null!);
 
-        Assert.Null(await service.GetListAsync(Guid.NewGuid(), new DiplomaListFilterDto(null, null, null, null, null)));
+        Assert.Null(await service.GetListAsync(Guid.NewGuid(), new DiplomaListFilterDto(null, null, null, null)));
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class SecretaryDiplomaListBoundaryTests
             return Task.FromResult(new Dictionary<Guid, TopicVersionStatus> { [matching.Id] = TopicVersionStatus.Approved });
         });
         SecretaryDiplomaListService service = new(sessions, groups, diplomas, topics, users);
-        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.AwaitingExternalReview, null, null, group, " ONE ", TopicVersionStatus: TopicVersionStatus.Approved, SupervisorId: supervisor, ReviewerId: reviewer);
+        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.AwaitingExternalReview, null, group, " ONE ", TopicVersionStatus: TopicVersionStatus.Approved, SupervisorId: supervisor, ReviewerId: reviewer);
 
         DiplomaListPageDto page = Assert.IsType<DiplomaListPageDto>(await service.GetListAsync(session, filter));
 

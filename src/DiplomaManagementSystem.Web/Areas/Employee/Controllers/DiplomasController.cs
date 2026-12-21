@@ -50,7 +50,6 @@ public sealed class DiplomasController(
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
             supervisorAssignmentStatus,
-            null,
             studyGroupId,
             search,
             hasSupervisorId,

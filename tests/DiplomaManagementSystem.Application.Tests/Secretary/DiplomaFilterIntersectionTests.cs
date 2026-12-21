@@ -21,7 +21,7 @@ public sealed class DiplomaFilterIntersectionTests
             [match.StudentId] = new() { StudyGroupId = group },
             [wrongLifecycle.StudentId] = new() { StudyGroupId = group },
         };
-        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.AwaitingFormattingReview, null, null, group, null, Sort: null);
+        DiplomaListFilterDto filter = new(DiplomaLifecycleStatus.AwaitingFormattingReview, null, group, null, Sort: null);
 
         Assert.Same(match, Assert.Single(DiplomaListFilterApplicator.Apply([match, wrongLifecycle, missingStudent], filter, users)));
     }
@@ -35,7 +35,7 @@ public sealed class DiplomaFilterIntersectionTests
         assigned.ReviewAssignmentStatus = ReviewAssignmentStatus.Completed;
         assigned.SupervisorId = Guid.NewGuid();
         Diploma incomplete = Create(DiplomaLifecycleStatus.DocumentsInProgress);
-        DiplomaListFilterDto filter = new(null, null, null, null, null, HasSupervisorId: false, ReviewAssignmentStatus: ReviewAssignmentStatus.Completed);
+        DiplomaListFilterDto filter = new(null, null, null, null, HasSupervisorId: false, ReviewAssignmentStatus: ReviewAssignmentStatus.Completed);
 
         Assert.Same(match, Assert.Single(DiplomaListFilterApplicator.Apply(
             [match, assigned, incomplete], filter, new Dictionary<Guid, ApplicationUser>())));

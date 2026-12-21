@@ -134,7 +134,6 @@ enum DiplomaLifecycleStatus {
     TopicApproved, WorkInProgressByStudent, DocumentsInProgress,
     ReadyForAdmission, Admitted
 }
-enum DiplomaAdmissionStatus { NotAdmitted, Admitted }
 enum TopicVersionStatus { PendingSupervisor, PendingHead, Approved, Rejected, Superseded }
 enum AdmissionStep {
     SupervisorFeedback, ExternalReview, AntiPlagiarismClearance, FormattingReview
@@ -226,7 +225,7 @@ enum CheckpointOutcome { Approved, NotApproved }
 | Diploma list | Таблиця + фільтри + checklist partial |
 | Diploma details | Hub: керівник override, рецензент, admission steps, admit, comments |
 | Assign reviewer | `ReviewAssignmentStatus` |
-| Admit | `AdmissionStatus`, `DefenceDate`, `LifecycleStatus.Admitted` |
+| Admit | `LifecycleStatus.Admitted`, `DefenceDate` |
 | Admitted report | Список допущених (HTML + CSV опційно) |
 
 > **Примітка:** окремий «supervisor pool» прибрано — студент обирає керівника зі списку викладачів.

@@ -292,7 +292,6 @@ public sealed class EmployeeWorkloadLimitAdminServiceTests : IDisposable
                 ? ReviewAssignmentStatus.Assigned
                 : ReviewAssignmentStatus.NotAssigned,
             LifecycleStatus = DiplomaLifecycleStatus.TopicApproved,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         });

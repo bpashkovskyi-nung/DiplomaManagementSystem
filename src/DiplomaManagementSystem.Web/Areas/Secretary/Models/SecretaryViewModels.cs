@@ -77,13 +77,11 @@ public sealed class DiplomaListFilterViewModel
     public DiplomaLifecycleStatus? LifecycleStatus { get; set; }
 
 
-
     public Guid? StudyGroupId { get; set; }
 
     public string? Search { get; set; }
 
     public IReadOnlyList<SelectListItem> LifecycleStatuses { get; set; } = [];
-
 
     public IReadOnlyList<SelectListItem> StudyGroups { get; set; } = [];
     public IReadOnlyList<SelectListItem> Supervisors { get; set; } = [];
@@ -119,8 +117,6 @@ public sealed class DiplomaListItemViewModel
     public string? DetailedStatusKey { get; set; }
 
     public string LifecycleDisplay { get; set; } = string.Empty;
-
-    public DiplomaAdmissionStatus AdmissionStatus { get; set; }
 
     public AdmissionStep? CurrentAdmissionStep { get; set; }
 
@@ -163,7 +159,6 @@ public sealed class DiplomaDetailsViewModel
 
     public string? SupervisorName { get; set; }
 
-
     public SupervisorAssignmentStatus SupervisorAssignmentStatus { get; set; }
 
     public string SupervisorAssignmentDisplay { get; set; } = string.Empty;
@@ -179,10 +174,6 @@ public sealed class DiplomaDetailsViewModel
     public DiplomaLifecycleStatus LifecycleStatus { get; set; }
 
     public string LifecycleDisplay { get; set; } = string.Empty;
-
-    public DiplomaAdmissionStatus AdmissionStatus { get; set; }
-
-    public string AdmissionDisplay { get; set; } = string.Empty;
 
     public AdmissionStep? CurrentAdmissionStep { get; set; }
 

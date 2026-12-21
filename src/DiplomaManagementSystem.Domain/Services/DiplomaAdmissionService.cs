@@ -19,7 +19,7 @@ public sealed class DiplomaAdmissionService
             throw new DomainException("Defence session is archived.");
         }
 
-        if (diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+        if (diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted)
         {
             throw new DomainException("Diploma is already admitted.");
         }
@@ -29,7 +29,7 @@ public sealed class DiplomaAdmissionService
             throw new DomainException("Diploma is not ready for admission.");
         }
 
-        diploma.AdmissionStatus = DiplomaAdmissionStatus.Admitted;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.Admitted;
         diploma.UpdatedAt = DateTimeOffset.UtcNow;
     }
 
@@ -48,7 +48,7 @@ public sealed class DiplomaAdmissionService
             throw new DomainException("Defence session is archived.");
         }
 
-        if (diploma.AdmissionStatus != DiplomaAdmissionStatus.Admitted)
+        if (diploma.LifecycleStatus != DiplomaLifecycleStatus.Admitted)
         {
             throw new DomainException("Diploma must be admitted before confirming a defence date.");
         }

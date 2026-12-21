@@ -30,9 +30,6 @@ public static class UkrainianDisplay
     public static string FormatDiplomaLifecycleStatus(DiplomaLifecycleStatus status) =>
         FormatEnum(status);
 
-    public static string FormatDiplomaAdmissionStatus(DiplomaAdmissionStatus status) =>
-        FormatEnum(status);
-
     public static string FormatSupervisorAssignmentStatus(
         SupervisorAssignmentStatus status,
         Guid? supervisorId = null)

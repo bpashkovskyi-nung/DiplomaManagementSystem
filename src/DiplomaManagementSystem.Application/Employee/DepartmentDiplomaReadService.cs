@@ -200,10 +200,10 @@ internal sealed class DepartmentDiplomaReadService(
         {
             Documents = documents,
             CanUploadSupervisorFeedback = diploma.DefenceSession.Status == DefenceSessionStatus.Active
-                && diploma.AdmissionStatus != DiplomaAdmissionStatus.Admitted
+                && diploma.LifecycleStatus != DiplomaLifecycleStatus.Admitted
                 && diploma.SupervisorId == employeeId,
             CanUploadExternalReview = diploma.DefenceSession.Status == DefenceSessionStatus.Active
-                && diploma.AdmissionStatus != DiplomaAdmissionStatus.Admitted
+                && diploma.LifecycleStatus != DiplomaLifecycleStatus.Admitted
                 && diploma.ReviewerId == employeeId,
         };
     }

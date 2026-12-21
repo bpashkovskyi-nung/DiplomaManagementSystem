@@ -261,7 +261,6 @@ public sealed class TopicOrderDocumentServiceTests : IDisposable
                 ? ReviewAssignmentStatus.Assigned
                 : ReviewAssignmentStatus.NotAssigned,
             LifecycleStatus = DiplomaLifecycleStatus.TopicApproved,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             CreatedAt = now,
             UpdatedAt = now,
             TopicVersions = includeTopic

@@ -158,7 +158,7 @@ public sealed class DefenceDatePreferenceServiceTests
     public void EnsureCanRequest_NotAdmitted_Throws()
     {
         Diploma diploma = CreateAdmittedDiploma();
-        diploma.AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.ReadyForAdmission;
         DefenceSession session = CreateSession(DefenceSessionStatus.Active);
         DefenceDateOption option = CreateOption(diploma.DefenceSessionId);
 
@@ -171,6 +171,7 @@ public sealed class DefenceDatePreferenceServiceTests
     public void EnsureCanRequest_PreferenceAlreadyExists_Throws()
     {
         Diploma diploma = CreateAdmittedDiploma();
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.ReadyForAdmission;
         DefenceSession session = CreateSession(DefenceSessionStatus.Active);
         DefenceDateOption option = CreateOption(diploma.DefenceSessionId);
 
@@ -236,7 +237,7 @@ public sealed class DefenceDatePreferenceServiceTests
         return new Diploma
         {
             DefenceSessionId = sessionId,
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
         };
     }
 
@@ -262,7 +263,7 @@ public sealed class ConfirmDefenceDateArchivedSessionTests
     {
         Diploma diploma = new()
         {
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
         };
 
         DefenceSession session = new() { Status = DefenceSessionStatus.Archived };

@@ -41,7 +41,7 @@
                 {
                     <p><a href="#admit">Наступна дія · Допустити до захисту</a></p>
                 }
-                else if (Model.AdmissionStatus == DiplomaAdmissionStatus.Admitted && !Model.DefenceDate.HasValue)
+                else if (Model.LifecycleStatus == DiplomaLifecycleStatus.Admitted && !Model.DefenceDate.HasValue)
                 {
                     <p><a href="#defenceDateSection">Наступна дія · Підтвердити дату</a></p>
                 }
@@ -157,7 +157,7 @@
     </div>
 }
 
-@if (Model.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+@if (Model.LifecycleStatus == DiplomaLifecycleStatus.Admitted)
 {
     <div class="card section-card mb-4" id="defenceDateSection">
         <div class="card-header">Дата захисту</div>
@@ -265,7 +265,7 @@
         model.ShowAssignReviewerSection
         || model.ShowOverrideSupervisorSection
         || model.ShowAdmitSection
-        || model.AdmissionStatus == DiplomaAdmissionStatus.Admitted
+        || model.LifecycleStatus == DiplomaLifecycleStatus.Admitted
         || model.ShowOverrideAdmissionStepSection
         || model.ShowAddCommentSection;
 }

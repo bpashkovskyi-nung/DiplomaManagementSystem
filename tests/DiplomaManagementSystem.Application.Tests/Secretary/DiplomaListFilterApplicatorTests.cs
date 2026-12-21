@@ -49,7 +49,7 @@ public sealed class DiplomaListFilterApplicatorTests
         {
             [matching.StudentId] = new ApplicationUser { FullName = "Test Student", Email = "sample@test.local" },
         };
-        DiplomaListFilterDto filter = new(null, null, null, null, " SAMPLE@ ");
+        DiplomaListFilterDto filter = new(null, null, null, " SAMPLE@ ");
 
         Assert.Same(matching, Assert.Single(DiplomaListFilterApplicator.Apply([matching, missing], filter, users)));
     }

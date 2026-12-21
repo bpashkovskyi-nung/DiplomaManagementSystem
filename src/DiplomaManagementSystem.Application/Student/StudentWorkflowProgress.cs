@@ -77,7 +77,7 @@ public static class StudentWorkflowProgressBuilder
             diploma.AdmissionStepAttempts,
             AdmissionStep.AntiPlagiarismClearance);
         bool reviewCompleted = IsReviewStepCompleted(diploma);
-        bool admissionCompleted = diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted;
+        bool admissionCompleted = diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted;
 
         bool[] stepCompleted =
         [

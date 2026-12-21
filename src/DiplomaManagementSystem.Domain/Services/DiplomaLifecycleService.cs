@@ -22,7 +22,7 @@ public sealed class DiplomaLifecycleService(
         ArgumentNullException.ThrowIfNull(diploma);
         ArgumentNullException.ThrowIfNull(attempts);
 
-        if (diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+        if (diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted)
         {
             return DiplomaLifecycleStatus.Admitted;
         }

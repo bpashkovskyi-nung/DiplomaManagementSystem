@@ -22,7 +22,6 @@ public sealed class Diploma
 
     public DiplomaLifecycleStatus LifecycleStatus { get; set; }
 
-    public DiplomaAdmissionStatus AdmissionStatus { get; set; }
 
     public AdmissionStep? CurrentAdmissionStep => AdmissionStatusMapping.GetStep(LifecycleStatus);
 

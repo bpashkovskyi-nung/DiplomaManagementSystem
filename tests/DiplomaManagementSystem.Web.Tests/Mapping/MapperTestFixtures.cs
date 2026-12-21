@@ -35,7 +35,6 @@ internal static class MapperTestFixtures
             ReviewAssignmentStatus.Assigned),
         State: new DiplomaLifecycleSnapshotDto(
             DiplomaLifecycleStatus.DocumentsInProgress,
-            DiplomaAdmissionStatus.NotAdmitted,
             AdmissionStep.FormattingReview,
             null),
         History: new DiplomaDetailsHistoryDto(
@@ -112,7 +111,6 @@ internal static class MapperTestFixtures
             TopicVersionStatus.Approved),
         State: new DiplomaLifecycleSnapshotDto(
             DiplomaLifecycleStatus.WorkInProgressByStudent,
-            DiplomaAdmissionStatus.NotAdmitted,
             null,
             null),
         History: new MyDiplomaHistoryDto(

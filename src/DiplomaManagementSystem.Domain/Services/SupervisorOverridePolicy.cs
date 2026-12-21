@@ -9,8 +9,8 @@ public static class SupervisorOverridePolicy
     public static bool AllowsLifecycleOverride(DiplomaLifecycleStatus lifecycleStatus) =>
         lifecycleStatus < DiplomaLifecycleStatus.WorkInProgressByStudent;
 
-    public static bool AllowsAdmissionOverride(DiplomaAdmissionStatus admissionStatus) =>
-        admissionStatus != DiplomaAdmissionStatus.Admitted;
+    public static bool AllowsAdmissionOverride(DiplomaLifecycleStatus admissionStatus) =>
+        admissionStatus != DiplomaLifecycleStatus.Admitted;
 
     public static void EnsureCanOverride(Diploma diploma, DefenceSession defenceSession)
     {
@@ -22,7 +22,7 @@ public static class SupervisorOverridePolicy
             throw new DomainException(SupervisorOverridePolicyMessages.SessionArchived);
         }
 
-        if (!AllowsAdmissionOverride(diploma.AdmissionStatus))
+        if (!AllowsAdmissionOverride(diploma.LifecycleStatus))
         {
             throw new DomainException(SupervisorOverridePolicyMessages.AlreadyAdmitted);
         }

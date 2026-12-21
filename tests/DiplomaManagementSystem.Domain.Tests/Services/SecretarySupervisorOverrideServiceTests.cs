@@ -30,7 +30,7 @@ public sealed class SecretarySupervisorOverrideServiceTests
     public void Override_WhenAdmitted_Throws()
     {
         Diploma diploma = CreateWritableDiploma();
-        diploma.AdmissionStatus = DiplomaAdmissionStatus.Admitted;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.Admitted;
         DefenceSession session = CreateActiveSession();
 
         Assert.Throws<DomainException>(() => _service.Override(diploma, session, Guid.NewGuid()));
@@ -39,7 +39,6 @@ public sealed class SecretarySupervisorOverrideServiceTests
     private static Diploma CreateWritableDiploma() => new()
     {
         LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-        AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
         SupervisorAssignmentStatus = SupervisorAssignmentStatus.Pending,
     };
 

@@ -87,8 +87,6 @@
   <data name="DiplomaLifecycleStatus_ReviewerAssignmentCorrection" xml:space="preserve"><value>На доопрацюванні перед призначенням рецензента</value></data>
   <data name="DiplomaLifecycleStatus_ExternalReviewCorrection" xml:space="preserve"><value>На доопрацюванні після рецензії</value></data>
   <data name="DiplomaLifecycleStatus_Admitted" xml:space="preserve"><value>Допущено</value></data>
-  <data name="DiplomaAdmissionStatus_NotAdmitted" xml:space="preserve"><value>Не допущено</value></data>
-  <data name="DiplomaAdmissionStatus_Admitted" xml:space="preserve"><value>Допущено</value></data>
   <data name="SupervisorAssignmentStatus_Pending" xml:space="preserve"><value>Очікує</value></data>
   <data name="SupervisorAssignmentStatus_NotSelected" xml:space="preserve"><value>Не обрано</value></data>
   <data name="SupervisorAssignmentStatus_Confirmed" xml:space="preserve"><value>Підтверджено</value></data>

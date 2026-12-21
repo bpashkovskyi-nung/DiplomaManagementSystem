@@ -145,7 +145,7 @@ internal static class IntegrationScenarioAssertions
     public static void AssertAdmitted(DiplomaDetailsDto details)
     {
         Assert.Equal(DiplomaLifecycleStatus.Admitted, details.State.LifecycleStatus);
-        Assert.Equal(DiplomaAdmissionStatus.Admitted, details.State.AdmissionStatus);
+        Assert.Equal(DiplomaLifecycleStatus.Admitted, details.State.LifecycleStatus);
     }
 
     public static void AssertEmptyMyDiploma(MyDiplomaDto dto)

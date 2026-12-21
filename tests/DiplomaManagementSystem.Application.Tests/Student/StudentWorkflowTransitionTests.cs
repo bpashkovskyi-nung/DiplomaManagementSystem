@@ -66,7 +66,7 @@ public sealed class StudentWorkflowTransitionTests
             Id = Guid.NewGuid(),
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             TopicVersions = [new DiplomaTopicVersion { VersionNumber = 1, Title = "Тема", Status = TopicVersionStatus.Approved }],
             AdmissionStepAttempts =
             [
@@ -166,7 +166,7 @@ public sealed class StudentWorkflowTransitionTests
     public void Build_WhenStudentAdmitted_IncludesConfirmedDefenceDate()
     {
         Diploma diploma = CreateReviewDiploma();
-        diploma.AdmissionStatus = DiplomaAdmissionStatus.Admitted;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.Admitted;
         DateOnly defenceDate = new(2026, 6, 15);
         diploma.DefenceDate = defenceDate;
         diploma.AdmissionStepAttempts =

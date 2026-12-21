@@ -191,7 +191,6 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
             SupervisorId = supervisorId,
             SupervisorAssignmentStatus = status,
             LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         });
@@ -228,7 +227,6 @@ public sealed class EmployeeWorkloadLimitQueriesTests : IDisposable
             ReviewerId = reviewerId,
             ReviewAssignmentStatus = status,
             LifecycleStatus = DiplomaLifecycleStatus.TopicApproved,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         });

@@ -80,7 +80,7 @@ public sealed record DiplomaWorkflowState(
         bool hasEmployees = options.HasEmployees;
         bool admissionReviewStarted = diploma.AdmissionStepAttempts.Count > 0
                                       || diploma.CurrentAdmissionStep is not null;
-        bool notAdmitted = diploma.AdmissionStatus != DiplomaAdmissionStatus.Admitted;
+        bool notAdmitted = diploma.LifecycleStatus != DiplomaLifecycleStatus.Admitted;
 
         DiplomaWorkflowStudentFlags? student = audience == WorkflowAudience.Student
             ? BuildStudentFlags(diploma, sessionActive, hasApprovedTopic, hasEmployees, admissionReviewStarted, options)

@@ -182,7 +182,7 @@ public sealed class ReviewDocumentTransactionTests
         var auth = WorkflowBoundaryTests.Stub.Make<IDiplomaAuthorizationService>((_, _) => Task.CompletedTask);
         var queries = WorkflowBoundaryTests.Stub.Make<IDiplomaQueries>((_, _) => Task.FromResult<Diploma?>(new Diploma
         {
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             DefenceSession = new DefenceSession { Status = DefenceSessionStatus.Active }
         }));
         var guard = WorkflowBoundaryTests.Stub.Make<IArchiveGuard>((_, _) => null);

@@ -128,7 +128,7 @@ public sealed class SecretaryActionBoundaryCoverageTests
             Id = Guid.NewGuid(),
             DefenceSessionId = session,
             DefenceSession = new DefenceSession { Id = session, Status = DefenceSessionStatus.Active },
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted
         };
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);

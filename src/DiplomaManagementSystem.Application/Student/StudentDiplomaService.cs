@@ -217,7 +217,7 @@ internal sealed class StudentDiplomaService(
 
         DiplomaLifecycleSnapshotDto state = new(
             diploma.LifecycleStatus,
-            diploma.AdmissionStatus,
+
             diploma.CurrentAdmissionStep,
             diploma.DefenceDate,
             diploma.AwaitingAdmissionCorrection);

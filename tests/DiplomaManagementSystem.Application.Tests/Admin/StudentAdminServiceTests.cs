@@ -92,7 +92,6 @@ public sealed class StudentAdminServiceTests : IDisposable
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Rejected,
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
             LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         });

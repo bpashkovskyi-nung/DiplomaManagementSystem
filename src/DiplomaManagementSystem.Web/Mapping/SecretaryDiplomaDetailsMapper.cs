@@ -39,8 +39,8 @@ internal static class SecretaryDiplomaDetailsMapper
                 details.State.LifecycleStatus,
                 details.State.CurrentAdmissionStep,
                 details.State.AwaitingAdmissionCorrection),
-            AdmissionStatus = details.State.AdmissionStatus,
-            AdmissionDisplay = UkrainianDisplay.FormatDiplomaAdmissionStatus(details.State.AdmissionStatus),
+
+
             CurrentAdmissionStep = details.State.CurrentAdmissionStep,
             CurrentAdmissionStepDisplay = details.State.CurrentAdmissionStep.HasValue
                 ? WorkflowUkrainianLabels.FormatAdmissionWaitLabel(

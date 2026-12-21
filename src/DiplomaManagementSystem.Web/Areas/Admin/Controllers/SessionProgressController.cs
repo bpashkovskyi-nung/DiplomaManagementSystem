@@ -49,7 +49,6 @@ public sealed class SessionProgressController(
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
             supervisorAssignmentStatus,
-            null,
             studyGroupId,
             search,
             hasSupervisorId,

@@ -153,11 +153,11 @@ public sealed class SessionSetupAndReportsTests : IDisposable
             StudentId = studentId,
             SupervisorId = supervisorId,
             ReviewerId = reviewerId,
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             DefenceDate = new(2026, 6, 1),
         };
         _db.Diplomas.AddRange(admitted,
-            new Diploma { Id = Guid.NewGuid(), DefenceSessionId = session.Id, StudentId = Guid.NewGuid(), AdmissionStatus = DiplomaAdmissionStatus.Admitted },
+            new Diploma { Id = Guid.NewGuid(), DefenceSessionId = session.Id, StudentId = Guid.NewGuid(), LifecycleStatus = DiplomaLifecycleStatus.Admitted },
             new Diploma { Id = Guid.NewGuid(), DefenceSessionId = session.Id, StudentId = Guid.NewGuid() });
         _db.DiplomaTopicVersions.Add(new()
         {

@@ -19,7 +19,6 @@ public sealed class SecretaryListAndDashboardMapperTests
             "Петро Петренко",
             "Тема",
             DiplomaLifecycleStatus.DocumentsInProgress,
-            DiplomaAdmissionStatus.NotAdmitted,
             AdmissionStep.FormattingReview,
             2,
             4);
@@ -44,7 +43,7 @@ public sealed class SecretaryListAndDashboardMapperTests
             sessionId,
             DefenceSessionType.Bachelor,
             [],
-            new DiplomaListFilterDto(null, null, null, groupId, null),
+            new DiplomaListFilterDto(null, null, groupId, null),
             [new StudyGroupFilterOptionDto(groupId, "КН-41")]);
 
         DiplomaListViewModel viewModel = SecretaryListViewModelMapper.MapIndex(

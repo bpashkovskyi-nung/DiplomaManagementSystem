@@ -30,7 +30,7 @@ public sealed class SecretaryDateCoverageTests
             Id = Guid.NewGuid(),
             DefenceSessionId = session,
             DefenceSession = new DefenceSession { Id = session, Status = DefenceSessionStatus.Active },
-            AdmissionStatus = admitted ? DiplomaAdmissionStatus.Admitted : DiplomaAdmissionStatus.NotAdmitted
+            LifecycleStatus = admitted ? DiplomaLifecycleStatus.Admitted : DiplomaLifecycleStatus.WorkInProgressByStudent
         };
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);

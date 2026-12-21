@@ -114,7 +114,7 @@ public sealed class DefenceDateRequestFlowTests
             Id = diplomaId,
             StudentId = student,
             DefenceSessionId = session,
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             DefenceSession = new DefenceSession { Id = session, Status = DefenceSessionStatus.Active }
         });
         db.DefenceDateOptions.Add(new DefenceDateOption { Id = option, DefenceSessionId = session, Date = new DateOnly(2026, 6, 15) });
@@ -161,7 +161,7 @@ public sealed class DefenceDateRequestFlowTests
             StudentId = student,
             SupervisorId = supervisor,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             DefenceSessionId = session,
             DefenceSession = new DefenceSession { Id = session, Status = DefenceSessionStatus.Active }
         });

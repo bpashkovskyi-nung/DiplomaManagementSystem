@@ -136,7 +136,7 @@ internal sealed class SecretaryDiplomaActionService(
             throw new DomainException("Для допуску потрібні файл відгуку керівника та файл рецензії.");
         }
 
-        DiplomaAdmissionStatus oldStatus = diploma.AdmissionStatus;
+        DiplomaLifecycleStatus oldStatus = diploma.LifecycleStatus;
 
         diplomaAdmissionService.Admit(
             diploma,
@@ -149,7 +149,7 @@ internal sealed class SecretaryDiplomaActionService(
             diploma.Id,
             "Admit",
             oldStatus.ToString(),
-            diploma.AdmissionStatus.ToString(),
+            diploma.LifecycleStatus.ToString(),
             sessionId);
 
         await auditLogWriter.WriteAsync(auditEntry, cancellationToken);

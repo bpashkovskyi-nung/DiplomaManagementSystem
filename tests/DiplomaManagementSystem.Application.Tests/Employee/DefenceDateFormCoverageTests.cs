@@ -13,11 +13,11 @@ namespace DiplomaManagementSystem.Application.Tests.Employee;
 public sealed class DefenceDateFormCoverageTests
 {
     [Theory]
-    [InlineData(DefenceSessionStatus.Active, DiplomaAdmissionStatus.Admitted, true)]
-    [InlineData(DefenceSessionStatus.Archived, DiplomaAdmissionStatus.Admitted, false)]
-    [InlineData(DefenceSessionStatus.Active, DiplomaAdmissionStatus.NotAdmitted, false)]
+    [InlineData(DefenceSessionStatus.Active, DiplomaLifecycleStatus.Admitted, true)]
+    [InlineData(DefenceSessionStatus.Archived, DiplomaLifecycleStatus.Admitted, false)]
+    [InlineData(DefenceSessionStatus.Active, DiplomaLifecycleStatus.WorkInProgressByStudent, false)]
     public async Task GetFormForStudentAsync_ValidOptions_OrdersDatesAndReflectsEligibility(
-        DefenceSessionStatus status, DiplomaAdmissionStatus admission, bool canRequest)
+        DefenceSessionStatus status, DiplomaLifecycleStatus admission, bool canRequest)
     {
         await using ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
             .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
@@ -28,7 +28,7 @@ public sealed class DefenceDateFormCoverageTests
             Id = Guid.NewGuid(),
             StudentId = student,
             DefenceSession = session,
-            AdmissionStatus = admission,
+            LifecycleStatus = admission,
         });
         DateOnly early = new(2027, 5, 1);
         DateOnly late = new(2027, 5, 9);

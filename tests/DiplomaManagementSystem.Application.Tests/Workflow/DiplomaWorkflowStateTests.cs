@@ -57,7 +57,7 @@ public sealed class DiplomaWorkflowStateTests
         diploma.LifecycleStatus = DiplomaLifecycleStatus.ReadyForAdmission;
         DiplomaWorkflowState ready = DiplomaWorkflowState.From(diploma, WorkflowAudience.Secretary, new(true));
         Assert.True(ready.Secretary!.CanAdmit);
-        diploma.AdmissionStatus = DiplomaAdmissionStatus.Admitted;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.Admitted;
         DiplomaWorkflowState admitted = DiplomaWorkflowState.From(diploma, WorkflowAudience.Secretary, new(true));
         Assert.False(admitted.NotAdmitted);
         Assert.False(admitted.Secretary!.CanAdmit);

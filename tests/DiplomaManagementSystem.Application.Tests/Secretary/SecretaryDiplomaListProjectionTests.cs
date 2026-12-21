@@ -18,7 +18,6 @@ public sealed class SecretaryDiplomaListProjectionTests
             Id = diplomaId,
             StudentId = Guid.NewGuid(),
             LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             TopicVersions = [],
             AdmissionStepAttempts = [],
         };
@@ -64,8 +63,6 @@ public sealed class SecretaryDiplomaListProjectionTests
             Id = diplomaId,
             StudentId = studentId,
             SupervisorId = supervisorId,
-
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.FormattingReview),
             TopicVersions =
             [
@@ -128,7 +125,6 @@ public sealed class SecretaryDiplomaListProjectionTests
             SupervisorId = supervisorId,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Rejected,
             LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             TopicVersions = [],
             AdmissionStepAttempts = [],
         };
@@ -181,7 +177,6 @@ public sealed class SecretaryDiplomaListProjectionTests
         Id = Guid.NewGuid(),
         StudentId = studentId,
         LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-        AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
         TopicVersions = [],
         AdmissionStepAttempts = [],
     };

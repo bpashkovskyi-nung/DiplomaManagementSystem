@@ -25,14 +25,14 @@ public sealed class SupervisorOverridePolicyTests
     [Fact]
     public void AllowsAdmission_NotAdmitted_ReturnsTrue()
     {
-        Assert.True(SupervisorOverridePolicy.AllowsAdmissionOverride(DiplomaAdmissionStatus.NotAdmitted));
+        Assert.True(SupervisorOverridePolicy.AllowsAdmissionOverride(DiplomaLifecycleStatus.WorkInProgressByStudent));
     }
 
     // TC-DOM-SOP-004
     [Fact]
     public void AllowsAdmission_Admitted_ReturnsFalse()
     {
-        Assert.False(SupervisorOverridePolicy.AllowsAdmissionOverride(DiplomaAdmissionStatus.Admitted));
+        Assert.False(SupervisorOverridePolicy.AllowsAdmissionOverride(DiplomaLifecycleStatus.Admitted));
     }
 
     // TC-DOM-SOP-005
@@ -53,7 +53,7 @@ public sealed class SupervisorOverridePolicyTests
     public void EnsureCanOverride_AlreadyAdmitted_Throws()
     {
         Diploma diploma = CreateDiploma();
-        diploma.AdmissionStatus = DiplomaAdmissionStatus.Admitted;
+        diploma.LifecycleStatus = DiplomaLifecycleStatus.Admitted;
         DefenceSession session = CreateSession(DefenceSessionStatus.Active);
 
         DomainException exception = Assert.Throws<DomainException>(() =>
@@ -91,7 +91,6 @@ public sealed class SupervisorOverridePolicyTests
     private static Diploma CreateDiploma() => new()
     {
         LifecycleStatus = DiplomaLifecycleStatus.AwaitingSupervisor,
-        AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
     };
 
     private static DefenceSession CreateSession(DefenceSessionStatus status) => new()

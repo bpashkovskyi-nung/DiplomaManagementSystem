@@ -56,11 +56,6 @@ internal static class DiplomaListFilterApplicator
                 : filtered.Where(diploma => diploma.ReviewAssignmentStatus == ReviewAssignmentStatus.NotAssigned);
         }
 
-        if (filter.AdmissionStatus.HasValue)
-        {
-            filtered = filtered.Where(diploma => diploma.AdmissionStatus == filter.AdmissionStatus.Value);
-        }
-
         if (filter.StudyGroupId.HasValue)
         {
             filtered = filtered.Where(diploma =>

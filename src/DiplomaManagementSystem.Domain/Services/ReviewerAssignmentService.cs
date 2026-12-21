@@ -18,7 +18,7 @@ public sealed class ReviewerAssignmentService
 
         EnsureSessionWritable(defenceSession);
 
-        if (diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+        if (diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted)
         {
             throw new DomainException("Cannot assign a reviewer to an admitted diploma.");
         }

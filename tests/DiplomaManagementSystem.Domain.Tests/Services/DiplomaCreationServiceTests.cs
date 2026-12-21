@@ -27,7 +27,6 @@ public sealed class DiplomaCreationServiceTests
         Assert.Equal(SupervisorAssignmentStatus.Pending, diploma.SupervisorAssignmentStatus);
         Assert.Equal(ReviewAssignmentStatus.NotAssigned, diploma.ReviewAssignmentStatus);
         Assert.Equal(DiplomaLifecycleStatus.AwaitingSupervisor, diploma.LifecycleStatus);
-        Assert.Equal(DiplomaAdmissionStatus.NotAdmitted, diploma.AdmissionStatus);
     }
 
     // TC-DOM-DCR-002

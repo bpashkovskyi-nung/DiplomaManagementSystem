@@ -35,7 +35,6 @@ public sealed class ReviewerController(
         DiplomaListFilterDto filter = new(
             lifecycleStatus,
             null,
-            null,
             studyGroupId,
             search);
         filter = filter with { SupervisorId = supervisorId, ReviewerId = reviewerId, Sort = sort, Descending = descending };

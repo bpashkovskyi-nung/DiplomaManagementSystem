@@ -12,7 +12,7 @@ public sealed class DiplomaLifecycleServiceTests
     [Fact]
     public void Recalculate_Admitted_ReturnsAdmitted()
     {
-        Diploma diploma = new() { AdmissionStatus = DiplomaAdmissionStatus.Admitted };
+        Diploma diploma = new() { LifecycleStatus = DiplomaLifecycleStatus.Admitted };
 
         DiplomaLifecycleStatus status = _service.Recalculate(diploma, latestTopicVersion: null, attempts: []);
 

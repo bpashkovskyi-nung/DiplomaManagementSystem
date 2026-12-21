@@ -65,7 +65,7 @@ public sealed class SessionProgressControllerTests
         Guid sessionId = Guid.NewGuid();
         FakeDiplomaListService listService = new()
         {
-            Page = new(sessionId, DefenceSessionType.Bachelor, [], new(null, null, null, null, "name"), []),
+            Page = new(sessionId, DefenceSessionType.Bachelor, [], new(null, null, null, "name"), []),
         };
         SessionProgressController controller = CreateController(
             new FakeSessionService { Session = new(sessionId, 2026, DefenceSessionType.Bachelor, 1) },

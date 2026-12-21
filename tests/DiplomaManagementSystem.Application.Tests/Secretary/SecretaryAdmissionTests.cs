@@ -34,7 +34,7 @@ public sealed class SecretaryAdmissionTests
         await Assert.ThrowsAsync<DomainException>(() =>
             service.AdmitAsync(scenario.ActorId, scenario.SessionId, new AdmitDiplomaDto(scenario.Diploma.Id)));
 
-        Assert.Equal(DiplomaAdmissionStatus.NotAdmitted, scenario.Diploma.AdmissionStatus);
+        Assert.Equal(DiplomaLifecycleStatus.ReadyForAdmission, scenario.Diploma.LifecycleStatus);
         Assert.Empty(scenario.Audits);
         Assert.Empty(scenario.Notifications);
         Assert.False(scenario.Db.ChangeTracker.HasChanges());
@@ -48,14 +48,14 @@ public sealed class SecretaryAdmissionTests
 
         await service.AdmitAsync(scenario.ActorId, scenario.SessionId, new AdmitDiplomaDto(scenario.Diploma.Id));
 
-        Assert.Equal(DiplomaAdmissionStatus.Admitted, scenario.Diploma.AdmissionStatus);
+        Assert.Equal(DiplomaLifecycleStatus.Admitted, scenario.Diploma.LifecycleStatus);
         Assert.Equal(DiplomaLifecycleStatus.Admitted, scenario.Diploma.LifecycleStatus);
         AuditLogEntry audit = Assert.Single(scenario.Audits);
         Assert.Equal(scenario.ActorId, audit.PerformedById);
         Assert.Equal(scenario.Diploma.Id, audit.EntityId);
         Assert.Equal("Admit", audit.Action);
-        Assert.Equal(DiplomaAdmissionStatus.NotAdmitted.ToString(), audit.OldValue);
-        Assert.Equal(DiplomaAdmissionStatus.Admitted.ToString(), audit.NewValue);
+        Assert.Equal(DiplomaLifecycleStatus.ReadyForAdmission.ToString(), audit.OldValue);
+        Assert.Equal(DiplomaLifecycleStatus.Admitted.ToString(), audit.NewValue);
         Assert.Equal(scenario.SessionId, audit.DefenceSessionId);
         DiplomaStatusNotification notification = Assert.Single(scenario.Notifications);
         Assert.Equal(DiplomaStatusNotificationKind.DiplomaAdmitted, notification.Kind);

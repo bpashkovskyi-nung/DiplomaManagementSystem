@@ -121,7 +121,7 @@ internal sealed class DiplomaQueries(ApplicationDbContext dbContext) : IDiplomaQ
         return dbContext.Diplomas
             .AsNoTracking()
             .Where(diploma => diploma.DefenceSessionId == sessionId
-                              && diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted)
+                              && diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted)
             .OrderBy(diploma => diploma.DefenceDate)
             .ToListAsync(cancellationToken);
     }

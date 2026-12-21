@@ -69,7 +69,7 @@ public sealed class DefenceDatePreferenceService
             throw new DomainException("Defence session is not active.");
         }
 
-        if (diploma.AdmissionStatus != DiplomaAdmissionStatus.Admitted)
+        if (diploma.LifecycleStatus != DiplomaLifecycleStatus.Admitted)
         {
             throw new DomainException("Diploma must be admitted before requesting a defence date.");
         }

@@ -1,5 +1,4 @@
 using DiplomaManagementSystem.Application.Student;
-using DiplomaManagementSystem.Domain;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
 
@@ -15,6 +14,7 @@ public sealed class SecretaryProgressHintsTests
     {
         Diploma diploma = new()
         {
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             TopicVersions =
             [
@@ -35,10 +35,9 @@ public sealed class SecretaryProgressHintsTests
     {
         Diploma diploma = new()
         {
+            LifecycleStatus = DiplomaLifecycleStatus.Admitted,
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
-            AdmissionStatus = DiplomaAdmissionStatus.Admitted,
             ReviewAssignmentStatus = ReviewAssignmentStatus.Completed,
-            LifecycleStatus = AdmissionStatusMapping.ToStatus(AdmissionStep.ExternalReview),
             TopicVersions = [new() { VersionNumber = 1, Status = TopicVersionStatus.Approved }],
             AdmissionStepAttempts =
             [

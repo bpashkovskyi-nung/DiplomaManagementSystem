@@ -146,3 +146,49 @@ public sealed class UnifiedAdmissionMigrationTests
         }
     }
 }
+
+public sealed class RemoveAdmissionStatusMigrationTests
+{
+    [Theory]
+    [InlineData(7, 1, true)]
+    [InlineData(4, 0, true)]
+    [InlineData(7, 0, false)]
+    [InlineData(4, 1, false)]
+    [InlineData(99, 0, false)]
+    [InlineData(4, 9, false)]
+    public async Task Migration_StatusPair_ValidatesAndRestoresAdmissionStatus(short lifecycle, short admission, bool valid)
+    {
+        await using PostgreSqlContainer postgres = new PostgreSqlBuilder("postgres:16-alpine")
+            .WithDatabase("status_migration_test").WithUsername("test").WithPassword("test").Build();
+        await postgres.StartAsync();
+        var options = new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(postgres.GetConnectionString()).Options;
+        await using ApplicationDbContext db = new(options);
+        IMigrator migrator = db.GetService<IMigrator>();
+        const string previous = "20261220114538_UnifyDiplomaLifecycleStatus";
+        await migrator.MigrateAsync(previous);
+        Guid id = Guid.NewGuid();
+        await using (var transaction = await db.Database.BeginTransactionAsync())
+        {
+            await db.Database.ExecuteSqlRawAsync("SET LOCAL session_replication_role = replica");
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO diplomas ("Id", "DefenceSessionId", "StudentId", "SupervisorAssignmentStatus",
+                    "ReviewAssignmentStatus", "LifecycleStatus", "AdmissionStatus", "RowVersion",
+                    "CreatedAt", "UpdatedAt")
+                VALUES ({id}, {Guid.NewGuid()}, {Guid.NewGuid()}, 0, 0, {lifecycle}, {admission}, 0, now(), now())
+                """);
+            await transaction.CommitAsync();
+        }
+        if (!valid)
+        {
+            var error = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => db.Database.MigrateAsync());
+            Assert.Contains("Ambiguous diploma admission status", error.MessageText);
+            return;
+        }
+        await db.Database.MigrateAsync();
+        Assert.Equal((DiplomaLifecycleStatus)lifecycle, await db.Diplomas.Where(d => d.Id == id)
+            .Select(d => d.LifecycleStatus).SingleAsync());
+        await migrator.MigrateAsync(previous);
+        short restored = await db.Database.SqlQueryRaw<short>("SELECT \"AdmissionStatus\" AS \"Value\" FROM diplomas").SingleAsync();
+        Assert.Equal(admission, restored);
+    }
+}

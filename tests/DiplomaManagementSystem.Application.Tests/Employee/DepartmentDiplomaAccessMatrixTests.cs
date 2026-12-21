@@ -18,16 +18,16 @@ namespace DiplomaManagementSystem.Application.Tests.Employee;
 public sealed class DepartmentDiplomaAccessMatrixTests
 {
     [Theory]
-    [InlineData("superadmin", DefenceSessionStatus.Active, DiplomaAdmissionStatus.NotAdmitted, true, false)]
-    [InlineData("employee", DefenceSessionStatus.Active, DiplomaAdmissionStatus.NotAdmitted, false, true)]
-    [InlineData("admin", DefenceSessionStatus.Active, DiplomaAdmissionStatus.NotAdmitted, false, false)]
-    [InlineData("secretary", DefenceSessionStatus.Active, DiplomaAdmissionStatus.NotAdmitted, false, false)]
-    [InlineData("activeSupervisor", DefenceSessionStatus.Active, DiplomaAdmissionStatus.NotAdmitted, true, false)]
-    [InlineData("supervisor", DefenceSessionStatus.Active, DiplomaAdmissionStatus.Admitted, false, false)]
-    [InlineData("reviewer", DefenceSessionStatus.Active, DiplomaAdmissionStatus.NotAdmitted, false, true)]
-    [InlineData("reviewer", DefenceSessionStatus.Archived, DiplomaAdmissionStatus.NotAdmitted, false, false)]
+    [InlineData("superadmin", DefenceSessionStatus.Active, DiplomaLifecycleStatus.WorkInProgressByStudent, true, false)]
+    [InlineData("employee", DefenceSessionStatus.Active, DiplomaLifecycleStatus.WorkInProgressByStudent, false, true)]
+    [InlineData("admin", DefenceSessionStatus.Active, DiplomaLifecycleStatus.WorkInProgressByStudent, false, false)]
+    [InlineData("secretary", DefenceSessionStatus.Active, DiplomaLifecycleStatus.WorkInProgressByStudent, false, false)]
+    [InlineData("activeSupervisor", DefenceSessionStatus.Active, DiplomaLifecycleStatus.WorkInProgressByStudent, true, false)]
+    [InlineData("supervisor", DefenceSessionStatus.Active, DiplomaLifecycleStatus.Admitted, false, false)]
+    [InlineData("reviewer", DefenceSessionStatus.Active, DiplomaLifecycleStatus.WorkInProgressByStudent, false, true)]
+    [InlineData("reviewer", DefenceSessionStatus.Archived, DiplomaLifecycleStatus.WorkInProgressByStudent, false, false)]
     public async Task GetTimelineAsync_AllowedByScopedRole_ReturnsOnlyAssignedActiveUploadActions(
-        string role, DefenceSessionStatus sessionStatus, DiplomaAdmissionStatus admissionStatus,
+        string role, DefenceSessionStatus sessionStatus, DiplomaLifecycleStatus admissionStatus,
         bool supervisorUpload, bool reviewerUpload)
     {
         Guid department = Guid.NewGuid();
@@ -46,7 +46,7 @@ public sealed class DepartmentDiplomaAccessMatrixTests
             StudentId = student,
             SupervisorId = supervisor,
             ReviewerId = reviewer,
-            AdmissionStatus = admissionStatus,
+            LifecycleStatus = admissionStatus,
             DefenceSession = new DefenceSession { Id = session, DepartmentId = department, Status = sessionStatus },
         });
         await db.SaveChangesAsync();

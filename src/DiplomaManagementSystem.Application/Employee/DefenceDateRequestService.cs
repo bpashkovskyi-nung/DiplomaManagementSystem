@@ -193,7 +193,7 @@ internal sealed class DefenceDateRequestService(
             cancellationToken);
         students.TryGetValue(diploma.StudentId, out ApplicationUser? student);
 
-        bool canRequest = diploma.AdmissionStatus == DiplomaAdmissionStatus.Admitted
+        bool canRequest = diploma.LifecycleStatus == DiplomaLifecycleStatus.Admitted
                           && diploma.DefenceDatePreference is null
                           && diploma.DefenceSession.Status == DefenceSessionStatus.Active
                           && options.Count > 0;

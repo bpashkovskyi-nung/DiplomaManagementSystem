@@ -94,7 +94,6 @@ public sealed class EmployeeAdminServiceTests : IDisposable
             SupervisorAssignmentStatus = SupervisorAssignmentStatus.Confirmed,
             ReviewAssignmentStatus = ReviewAssignmentStatus.NotAssigned,
             LifecycleStatus = DiplomaLifecycleStatus.SupervisorConfirmed,
-            AdmissionStatus = DiplomaAdmissionStatus.NotAdmitted,
             CreatedAt = DateTimeOffset.UtcNow,
             UpdatedAt = DateTimeOffset.UtcNow,
         });
