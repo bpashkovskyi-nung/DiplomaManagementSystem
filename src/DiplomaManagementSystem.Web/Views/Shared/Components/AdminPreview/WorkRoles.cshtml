@@ -1,0 +1,25 @@
+@model IReadOnlyList<DiplomaManagementSystem.Web.AdminPreview.AdminPreviewMode>
+@using DiplomaManagementSystem.Web.AdminPreview
+
+<li class="nav-item dropdown">
+    <button class="btn btn-light btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+        Робоча роль
+    </button>
+    <ul class="dropdown-menu dropdown-menu-end">
+        @foreach (AdminPreviewMode mode in Model)
+        {
+            <li>
+                <form asp-area="" asp-controller="AdminPreview" asp-action="OpenWorkRole" method="post" class="px-3 py-1">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="mode" value="@mode"/>
+                    <button type="submit" class="dropdown-item">@(mode switch
+                    {
+                        AdminPreviewMode.Secretary => "Секретар",
+                        AdminPreviewMode.Employee => "Викладач",
+                        _ => "Студент",
+                    })</button>
+                </form>
+            </li>
+        }
+    </ul>
+</li>

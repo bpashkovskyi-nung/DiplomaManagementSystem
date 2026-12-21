@@ -29,7 +29,7 @@ public sealed class PreviewSwitcherWorkflowTests
                 [new Claim(ClaimTypes.Role, RoleNames.SuperAdmin), new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString())], "test")),
         };
         service.SetMode(http, AdminPreviewMode.Student);
-        AdminPreviewViewComponent component = new(service, null!, null!, flags)
+        AdminPreviewViewComponent component = new(service, null!, null!, null!, flags)
         {
             ViewComponentContext = new ViewComponentContext { ViewContext = new ViewContext { HttpContext = http } },
         };

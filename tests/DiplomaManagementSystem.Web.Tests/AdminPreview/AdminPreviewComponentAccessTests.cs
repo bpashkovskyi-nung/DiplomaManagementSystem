@@ -20,7 +20,7 @@ public sealed class AdminPreviewComponentAccessTests
     public async Task Invoke_NonAdmin_HidesPreviewWithoutLookingUpUsers(string part)
     {
         IAdminPreviewService preview = DispatchProxy.Create<IAdminPreviewService, DeniedProxy>();
-        AdminPreviewViewComponent component = new(preview, null!, null!, Options.Create(new FeatureFlagsOptions()))
+        AdminPreviewViewComponent component = new(preview, null!, null!, null!, Options.Create(new FeatureFlagsOptions()))
         {
             ViewComponentContext = new ViewComponentContext
             {

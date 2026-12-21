@@ -8,7 +8,9 @@ using DiplomaManagementSystem.Application.Persistence;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Dtos;
+using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
+using DiplomaManagementSystem.Infrastructure.Persistence;
 using DiplomaManagementSystem.Web.AdminPreview;
 using DiplomaManagementSystem.Web.Controllers;
 using DiplomaManagementSystem.Web.Tests.Support;
@@ -16,6 +18,7 @@ using DiplomaManagementSystem.Web.Tests.Support;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Tests.AdminPreview;
@@ -33,7 +36,7 @@ public sealed class PreviewDepartmentBoundaryTests
         Preview preview = new(secretary ? AdminPreviewMode.Secretary : AdminPreviewMode.Employee);
         DefaultHttpContext http = new();
         AdminPreviewController controller = new(
-            preview, null!, new Lookup(user), services, services, services, null!,
+            preview, null!, new Lookup(user), services, services, services, null!, new PreviewTestUserManager(),
             Options.Create(new FeatureFlagsOptions()))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -58,7 +61,7 @@ public sealed class PreviewDepartmentBoundaryTests
         Preview preview = new(AdminPreviewMode.Employee);
         DefaultHttpContext http = new();
         AdminPreviewController controller = new(
-            preview, null!, new Lookup(user), services, services, services, null!,
+            preview, null!, new Lookup(user), services, services, services, null!, new PreviewTestUserManager(),
             Options.Create(new FeatureFlagsOptions()))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -80,8 +83,20 @@ public sealed class PreviewDepartmentBoundaryTests
         Services services = new() { Department = Guid.NewGuid(), Active = true, Secretary = true };
         Preview preview = new(AdminPreviewMode.Secretary);
         DefaultHttpContext http = new();
+        ApplicationDbContext db = new(new DbContextOptionsBuilder<ApplicationDbContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
+        DefenceSession session = new() { Id = Guid.NewGuid(), DepartmentId = services.Department!.Value };
+        db.AnnualRoleAssignments.Add(new AnnualRoleAssignment
+        {
+            Id = Guid.NewGuid(),
+            EmployeeId = user,
+            DefenceSessionId = session.Id,
+            DefenceSession = session,
+            RoleType = AnnualRoleType.ExamCommissionSecretary,
+        });
+        await db.SaveChangesAsync();
         AdminPreviewController controller = new(
-            preview, null!, new Lookup(user), services, services, services, null!,
+            preview, null!, new Lookup(user), services, services, services, db, new PreviewTestUserManager(),
             Options.Create(new FeatureFlagsOptions()))
         {
             ControllerContext = new ControllerContext { HttpContext = http },
@@ -94,6 +109,38 @@ public sealed class PreviewDepartmentBoundaryTests
         Assert.True(services.CheckedSecretary);
         Assert.Equal("Diplomas", result.ControllerName);
         Assert.Equal("Secretary", result.RouteValues!["area"]);
+    }
+    [Fact]
+    public async Task SetUser_WhenEmployeeLacksIdentityRole_DoesNotImpersonate()
+    {
+        Guid user = Guid.NewGuid();
+        Services services = new() { Department = Guid.NewGuid(), Active = true };
+        Preview preview = new(AdminPreviewMode.Employee);
+        DefaultHttpContext http = new();
+        AdminPreviewController controller = new(
+            preview, null!, new Lookup(user), services, services, services, null!, new PreviewTestUserManager(false),
+            Options.Create(new FeatureFlagsOptions()))
+        {
+            ControllerContext = new ControllerContext { HttpContext = http },
+            TempData = new TempDataDictionary(http, new InMemoryTempDataProvider()),
+        };
+
+        RedirectToActionResult result = Assert.IsType<RedirectToActionResult>(await controller.SetUser(user));
+
+        Assert.Equal(nameof(AdminPreviewController.SelectUser), result.ActionName);
+        Assert.Equal("Користувач не має потрібної ролі для цього режиму перегляду.", controller.TempData["Error"]);
+        Assert.Null(preview.Impersonated);
+        Assert.Null(services.CheckedEmployee);
+    }
+
+    [Theory]
+    [InlineData(nameof(AdminPreviewController.Set))]
+    [InlineData(nameof(AdminPreviewController.SetUser))]
+    public void PostActions_RequireAntiforgeryToken(string action)
+    {
+        System.Reflection.MethodInfo method = typeof(AdminPreviewController).GetMethod(action)!;
+        Assert.True(Attribute.IsDefined(method, typeof(ValidateAntiForgeryTokenAttribute)));
+        Assert.True(Attribute.IsDefined(method, typeof(HttpPostAttribute)));
     }
     private sealed class Lookup(Guid user) : IAdminPreviewUserLookup
     {

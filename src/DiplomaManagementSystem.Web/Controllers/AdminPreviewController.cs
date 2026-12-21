@@ -1,6 +1,7 @@
 using DiplomaManagementSystem.Application.AdminPreview.Contracts;
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
+using DiplomaManagementSystem.Application.Identity;
 using DiplomaManagementSystem.Application.Options;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
 using DiplomaManagementSystem.Application.Secretary.Contracts;
@@ -9,13 +10,14 @@ using DiplomaManagementSystem.Web.AdminPreview;
 using DiplomaManagementSystem.Web.Models;
 
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
 namespace DiplomaManagementSystem.Web.Controllers;
 
-[Authorize(Roles = RoleNames.SuperAdmin)]
+[Authorize]
 public sealed class AdminPreviewController(
     IAdminPreviewService adminPreviewService,
     IAdminPreviewUserPickerService userPickerService,
@@ -24,8 +26,28 @@ public sealed class AdminPreviewController(
     IUserDisplayQueries userDisplayQueries,
     IDepartmentContext departmentContext,
     IApplicationDbContext dbContext,
+    UserManager<ApplicationUser> userManager,
     IOptions<FeatureFlagsOptions> featureFlags) : Controller
 {
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> OpenWorkRole(AdminPreviewMode mode, CancellationToken cancellationToken)
+    {
+        if (adminPreviewService.IsAdmin(User, HttpContext)
+            || !await WorkRoleAccess.CanUseAsync(User, mode, secretaryAccessService, cancellationToken))
+        {
+            return Forbid();
+        }
+
+        return mode switch
+        {
+            AdminPreviewMode.Student => RedirectToAction("Index", "Diploma", new { area = "Student" }),
+            AdminPreviewMode.Secretary => RedirectToAction("Index", "Diplomas", new { area = "Secretary" }),
+            AdminPreviewMode.Employee => RedirectToAction("Index", "Diplomas", new { area = "Employee" }),
+            _ => Forbid(),
+        };
+    }
+
     [HttpPost]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Set(
@@ -33,11 +55,30 @@ public sealed class AdminPreviewController(
         string? returnUrl = null,
         CancellationToken cancellationToken = default)
     {
+        if (!adminPreviewService.IsAdmin(User, HttpContext))
+        {
+            return Forbid();
+        }
+
+        if (!Enum.IsDefined(mode))
+        {
+            return BadRequest();
+        }
+
         AdminPreviewMode normalizedMode = AdminPreviewModeRules.Normalize(mode);
+        Guid? selectedUserId = adminPreviewService.GetImpersonatedUserId(HttpContext);
+        bool keepSelection = selectedUserId is Guid id
+            && adminPreviewService.RequiresImpersonation(normalizedMode)
+            && await IsValidSelectionAsync(id, normalizedMode, cancellationToken);
         adminPreviewService.SetMode(HttpContext, normalizedMode);
+        if (keepSelection && selectedUserId is Guid selectedId)
+        {
+            adminPreviewService.SetImpersonatedUserId(HttpContext, selectedId);
+        }
+
         string? safeReturnUrl = ResolveReturnUrl(returnUrl, normalizedMode);
 
-        if (adminPreviewService.RequiresImpersonation(normalizedMode))
+        if (adminPreviewService.RequiresImpersonation(normalizedMode) && !keepSelection)
         {
             return RedirectToAction(nameof(SelectUser), new { mode = normalizedMode, returnUrl = safeReturnUrl });
         }
@@ -51,6 +92,11 @@ public sealed class AdminPreviewController(
         string? returnUrl = null,
         CancellationToken cancellationToken = default)
     {
+        if (!adminPreviewService.IsAdmin(User, HttpContext))
+        {
+            return Forbid();
+        }
+
         AdminPreviewMode normalizedMode = AdminPreviewModeRules.Normalize(mode);
         if (!adminPreviewService.RequiresImpersonation(normalizedMode))
         {
@@ -60,7 +106,7 @@ public sealed class AdminPreviewController(
         AdminPreviewMode currentMode = adminPreviewService.GetMode(HttpContext);
         if (currentMode != normalizedMode)
         {
-            adminPreviewService.SetMode(HttpContext, normalizedMode);
+            return RedirectToAction("Index", "Home");
         }
 
         UserKind userKind = normalizedMode == AdminPreviewMode.Student ? UserKind.Student : UserKind.Employee;
@@ -100,33 +146,57 @@ public sealed class AdminPreviewController(
         string? returnUrl = null,
         CancellationToken cancellationToken = default)
     {
+        if (!adminPreviewService.IsAdmin(User, HttpContext))
+        {
+            return Forbid();
+        }
+
         AdminPreviewMode mode = adminPreviewService.GetMode(HttpContext);
         if (!adminPreviewService.RequiresImpersonation(mode))
         {
             return RedirectToAction("Index", "Home");
         }
 
+        string? error = await ValidateSelectionAsync(userId, mode, cancellationToken);
+        if (error is not null)
+        {
+            TempData["Error"] = error;
+            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
+        }
+        adminPreviewService.SetImpersonatedUserId(HttpContext, userId);
+        return await RedirectToLocalAsync(ResolveReturnUrl(returnUrl, mode), mode, cancellationToken);
+    }
+
+    private async Task<bool> IsValidSelectionAsync(Guid userId, AdminPreviewMode mode, CancellationToken cancellationToken) =>
+        await ValidateSelectionAsync(userId, mode, cancellationToken) is null;
+
+    private async Task<string?> ValidateSelectionAsync(Guid userId, AdminPreviewMode mode, CancellationToken cancellationToken)
+    {
         UserKind expectedKind = mode == AdminPreviewMode.Student ? UserKind.Student : UserKind.Employee;
         AdminPreviewUserProfile? user = await adminPreviewUserLookup.FindAsync(userId, cancellationToken);
 
         if (user is null || user.UserKind != expectedKind)
         {
-            TempData["Error"] = "Обрано недійсного користувача для цього режиму перегляду.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
+            return "Обрано недійсного користувача для цього режиму перегляду.";
+        }
+
+        ApplicationUser? identityUser = await userManager.FindByIdAsync(userId.ToString());
+        string requiredRole = expectedKind == UserKind.Student ? RoleNames.Student : RoleNames.Employee;
+        if (identityUser is null || !await userManager.IsInRoleAsync(identityUser, requiredRole))
+        {
+            return "Користувач не має потрібної ролі для цього режиму перегляду.";
         }
 
         Guid? scopedDepartmentId = departmentContext.CurrentDepartmentId;
         if (scopedDepartmentId is not Guid departmentId)
         {
-            TempData["Error"] = "Оберіть кафедру перед impersonation.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
+            return "Оберіть кафедру перед impersonation.";
         }
 
         if (expectedKind == UserKind.Employee
             && !await userDisplayQueries.IsActiveDepartmentEmployeeAsync(userId, departmentId, cancellationToken))
         {
-            TempData["Error"] = "Обрано викладача з іншої кафедри.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
+            return "Обрано викладача з іншої кафедри.";
         }
 
         if (expectedKind == UserKind.Student
@@ -137,19 +207,21 @@ public sealed class AdminPreviewController(
                         && item.DefenceSession.DepartmentId == departmentId,
                 cancellationToken))
         {
-            TempData["Error"] = "Обрано студента з іншої кафедри.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
+            return "Обрано студента з іншої кафедри.";
         }
 
         if (mode == AdminPreviewMode.Secretary
-            && !await secretaryAccessService.IsSecretaryAsync(userId, cancellationToken))
+            && (!await secretaryAccessService.IsSecretaryAsync(userId, cancellationToken)
+                || !await dbContext.AnnualRoleAssignments.AsNoTracking().AnyAsync(
+                    assignment => assignment.EmployeeId == userId
+                        && assignment.RoleType == AnnualRoleType.ExamCommissionSecretary
+                        && assignment.DefenceSession.DepartmentId == departmentId,
+                    cancellationToken)))
         {
-            TempData["Error"] = "Обрано користувача без ролі секретаря для цього режиму перегляду.";
-            return RedirectToAction(nameof(SelectUser), new { mode, returnUrl = ResolveReturnUrl(returnUrl, mode) });
+            return "Обрано користувача без ролі секретаря для цього режиму перегляду.";
         }
 
-        adminPreviewService.SetImpersonatedUserId(HttpContext, userId);
-        return await RedirectToLocalAsync(ResolveReturnUrl(returnUrl, mode), mode, cancellationToken);
+        return null;
     }
 
     private string? ResolveReturnUrl(string? returnUrl, AdminPreviewMode mode)

@@ -2,6 +2,7 @@ using DiplomaManagementSystem.Application.AdminPreview.Contracts;
 using DiplomaManagementSystem.Application.Constants;
 using DiplomaManagementSystem.Application.Departments.Contracts;
 using DiplomaManagementSystem.Application.Options;
+using DiplomaManagementSystem.Application.Secretary.Contracts;
 using DiplomaManagementSystem.Web.AdminPreview;
 using DiplomaManagementSystem.Web.Models;
 
@@ -14,13 +15,30 @@ public sealed class AdminPreviewViewComponent(
     IAdminPreviewService adminPreviewService,
     IAdminPreviewUserLookup adminPreviewUserLookup,
     IDepartmentContext departmentContext,
+    ISecretaryAccessService secretaryAccessService,
     IOptions<FeatureFlagsOptions> featureFlags) : ViewComponent
 {
     public async Task<IViewComponentResult> InvokeAsync(string part = "switcher")
     {
         if (!adminPreviewService.IsAdmin(UserClaimsPrincipal))
         {
-            return Content(string.Empty);
+            if (part != "switcher")
+            {
+                return Content(string.Empty);
+            }
+
+            List<AdminPreviewMode> roles = [];
+            foreach (AdminPreviewMode mode in new[]
+                     { AdminPreviewMode.Secretary, AdminPreviewMode.Employee, AdminPreviewMode.Student })
+            {
+                if (await WorkRoleAccess.CanUseAsync(
+                        UserClaimsPrincipal, mode, secretaryAccessService, HttpContext.RequestAborted))
+                {
+                    roles.Add(mode);
+                }
+            }
+
+            return roles.Count > 1 ? View("WorkRoles", roles) : Content(string.Empty);
         }
 
         bool multiTenant = featureFlags.Value.MultiTenant;

@@ -14,7 +14,7 @@ public sealed class PreviewSelectionAccessTests
     public async Task SetUser_HomeMode_ReturnsHomeWithoutLookup()
     {
         IAdminPreviewService preview = DispatchProxy.Create<IAdminPreviewService, HomeProxy>();
-        AdminPreviewController controller = new(preview, null!, null!, null!, null!, null!, null!, null!)
+        AdminPreviewController controller = new(preview, null!, null!, null!, null!, null!, null!, null!, null!)
         {
             ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
         };
@@ -28,6 +28,7 @@ public sealed class PreviewSelectionAccessTests
     {
         protected override object Invoke(MethodInfo? method, object?[]? args) => method!.Name switch
         {
+            nameof(IAdminPreviewService.IsAdmin) => true,
             nameof(IAdminPreviewService.GetMode) => AdminPreviewMode.Admin,
             nameof(IAdminPreviewService.RequiresImpersonation) => false,
             _ => throw new NotSupportedException(method.Name),

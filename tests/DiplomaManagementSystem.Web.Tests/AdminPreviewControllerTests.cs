@@ -14,6 +14,7 @@ using DiplomaManagementSystem.Infrastructure.Persistence;
 using DiplomaManagementSystem.Web.AdminPreview;
 using DiplomaManagementSystem.Web.Controllers;
 using DiplomaManagementSystem.Web.Models;
+using DiplomaManagementSystem.Web.Tests.Support;
 
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -132,6 +133,7 @@ public sealed class AdminPreviewControllerTests
         AdminPreviewService preview = new(Options.Create(new FeatureFlagsOptions { MultiTenant = true }));
         AdminPreviewController controller = CreateController(preview, picker, new FakeUserLookup(), mode: AdminPreviewMode.Admin);
 
+        preview.SetMode(controller.HttpContext, AdminPreviewMode.Secretary);
         ViewResult result = Assert.IsType<ViewResult>(await controller.SelectUser(AdminPreviewMode.Secretary));
         AdminPreviewSelectUserViewModel model = Assert.IsType<AdminPreviewSelectUserViewModel>(result.Model);
 
@@ -163,7 +165,7 @@ public sealed class AdminPreviewControllerTests
             new FakeUserDisplayQueries(),
             new FakeDepartmentContext(),
             dbContext,
-            Options.Create(new FeatureFlagsOptions { MultiTenant = true }))
+            new PreviewTestUserManager(), Options.Create(new FeatureFlagsOptions { MultiTenant = true }))
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext },
             TempData = new TempDataDictionary(httpContext, new TestTempDataProvider()),
