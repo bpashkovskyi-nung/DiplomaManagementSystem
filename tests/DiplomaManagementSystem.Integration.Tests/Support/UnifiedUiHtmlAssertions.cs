@@ -39,7 +39,13 @@ internal static class UnifiedUiHtmlAssertions
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Група");
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Тема");
         IntegrationTestHtmlAssertions.AssertContainsText(html, "Робота");
-        Assert.Contains("text-end text-nowrap", html, StringComparison.Ordinal);
+        Assert.Matches(@"<td\b[^>]*class=""[^""]*text-end[^""]*""[^>]*>", html);
+        foreach (Match actions in Regex.Matches(html, @"<div\b[^>]*class=""[^""]*flex-row[^""]*flex-wrap[^""]*""[^>]*>[\s\S]*?</div>"))
+        {
+            Assert.Contains("flex-lg-nowrap", actions.Value, StringComparison.Ordinal);
+            Assert.Contains(@"data-checkpoint-outcome=""Approved""", actions.Value, StringComparison.Ordinal);
+            Assert.Contains(@"data-checkpoint-outcome=""NotApproved""", actions.Value, StringComparison.Ordinal);
+        }
     }
 
     public static void AssertContainsNavTitles(string html, params string[] titles)

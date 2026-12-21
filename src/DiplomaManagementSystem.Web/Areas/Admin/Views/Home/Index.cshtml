@@ -3,16 +3,14 @@
     ViewData["Title"] = AdminPageTitles.Home;
 }
 
-<div class="ux-page-heading">
-    <div class="ux-eyebrow">Адміністрування кафедри</div>
-    <h1>@ViewData["Title"]</h1>
-    <p class="text-muted">Керуйте сесіями, працівниками та спеціальностями кафедри.</p>
+<div class="ux-page-heading d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <h1 class="mb-0">@ViewData["Title"]</h1>
+    <a class="btn btn-primary" asp-area="Admin" asp-controller="DefenceSessions" asp-action="Create">Нова сесія</a>
 </div>
 
 <partial name="_TempDataAlerts"/>
 
 <section class="section-card p-3 p-md-4">
-    <h2 class="h4 mb-3">Сесії захисту</h2>
     @if (Model.Sessions.Count == 0)
     {
         <p class="ux-empty-state mb-0">Сесій ще немає. Створіть першу сесію.</p>

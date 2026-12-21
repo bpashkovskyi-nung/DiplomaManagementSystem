@@ -6,9 +6,9 @@
     string notApprovedLabel = UkrainianDisplay.FormatCheckpointOutcome(CheckpointOutcome.NotApproved);
 }
 
-<div class="d-flex flex-wrap gap-2 justify-content-end">
+<div class="d-flex flex-row flex-wrap flex-lg-nowrap gap-2 justify-content-end">
     <button type="button"
-            class="btn btn-sm btn-success"
+            class="btn btn-sm btn-success text-nowrap"
             data-bs-toggle="modal"
             data-bs-target="#@modalId"
             data-checkpoint-outcome="@CheckpointOutcome.Approved"
@@ -18,7 +18,7 @@
         @approvedLabel
     </button>
     <button type="button"
-            class="btn btn-sm btn-outline-danger"
+            class="btn btn-sm btn-outline-danger text-nowrap"
             data-bs-toggle="modal"
             data-bs-target="#@modalId"
             data-checkpoint-outcome="@CheckpointOutcome.NotApproved"

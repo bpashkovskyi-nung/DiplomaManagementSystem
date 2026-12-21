@@ -2,7 +2,7 @@ namespace DiplomaManagementSystem.Application;
 
 public static class AdminPageTitles
 {
-    public const string Home = "Кабінет адміністратора";
+    public const string Home = "Сесії захисту";
 
     public const string ActivityLog = "Журнал активності";
 
