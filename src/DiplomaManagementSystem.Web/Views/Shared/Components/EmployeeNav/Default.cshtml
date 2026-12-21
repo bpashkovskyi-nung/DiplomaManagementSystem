@@ -18,7 +18,7 @@
             <a class="app-nav__link@(link.IsActive ? " is-current" : "")"
                aria-current="@(link.IsActive ? "page" : null)"
                asp-area="Employee" asp-controller="@link.Controller" asp-action="@link.Action">
-                @await Html.PartialAsync("_NavIcon", link.Action)
+                @await Html.PartialAsync("_NavIcon", link.Controller == "Supervisor" ? link.Action : link.Controller)
                 @link.Text
                 @if (!link.CountsStudents && !(link.Controller == "Supervisor" && link.Action == "Progress"))
                 {

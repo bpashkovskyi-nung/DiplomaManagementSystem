@@ -20,7 +20,10 @@
     <li class="app-nav__item">
         <a class="app-nav__link@(AppNavigation.CurrentLocation(ViewContext, "Admin", link.Item1, "Index") is not null ? " is-current" : "")"
            aria-current="@AppNavigation.CurrentLocation(ViewContext, "Admin", link.Item1, "Index")"
-           asp-area="Admin" asp-controller="@link.Item1" asp-action="Index">@link.Item2</a>
+           asp-area="Admin" asp-controller="@link.Item1" asp-action="Index">
+            @await Html.PartialAsync("_NavIcon", link.Item1)
+            @link.Item2
+        </a>
     </li>
 }
 @{
