@@ -57,21 +57,34 @@ internal sealed class LocalFileStorageService(
         return Task.CompletedTask;
     }
 
-    public Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default)
-    {
-        string path = DecodePath(fileId);
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException("Stored file was not found.", path);
-        }
-
-        return Task.FromResult($"/local-files/{Uri.EscapeDataString(LocalFilePathCodec.EncodePath(path))}");
-    }
-
     public Task<bool> FolderExistsAsync(string folderId, CancellationToken cancellationToken = default)
     {
         string path = DecodePath(folderId);
         return Task.FromResult(Directory.Exists(path));
+    }
+
+    public Task<Stream> OpenReadAsync(string fileId, CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        string path = DecodePath(fileId);
+        string relative = Path.GetRelativePath(RootDirectory, path);
+        if (Path.IsPathRooted(relative) || relative == ".."
+            || relative.StartsWith($"..{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        string current = RootDirectory;
+        foreach (string segment in relative.Split(Path.DirectorySeparatorChar))
+        {
+            current = Path.Combine(current, segment);
+            if ((File.GetAttributes(current) & FileAttributes.ReparsePoint) != 0)
+            {
+                throw new UnauthorizedAccessException();
+            }
+        }
+
+        return Task.FromResult<Stream>(File.OpenRead(path));
     }
 
     internal static string EncodePath(string fullPath) => LocalFilePathCodec.EncodePath(fullPath);

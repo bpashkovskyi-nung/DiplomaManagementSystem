@@ -117,8 +117,6 @@ public sealed class CheckpointDocumentStorageTests
                     Assert.Equal(CancellationToken.None, args[1]);
                     effects.Add("delete");
                     return failCleanup ? Task.FromException(new IOException("cleanup failed")) : Task.CompletedTask;
-                case nameof(IFileStorageService.GetViewUrlAsync):
-                    return Task.FromResult("/test/file-id");
                 default:
                     throw new InvalidOperationException(method.Name);
             }
@@ -150,7 +148,7 @@ public sealed class CheckpointDocumentStorageTests
         else
         {
             var result = await operation;
-            Assert.Equal("/test/file-id", result.ViewUrl);
+            Assert.Equal($"/diploma-documents/{result.Id}/download", result.ViewUrl);
             Assert.Equal(attemptId, Assert.Single(context.Documents.Local).AdmissionStepAttemptId);
             Assert.Equal(2, Assert.Single(context.Documents.Local).VersionNumber);
             Assert.Equal(new[] { "upload", "audit", "save" }, effects);

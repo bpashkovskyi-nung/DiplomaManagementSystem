@@ -539,7 +539,8 @@ internal sealed class DiplomaDocumentService(
         DiplomaDocument document,
         CancellationToken cancellationToken)
     {
-        string viewUrl = await fileStorageService.GetViewUrlAsync(document.StorageFileId, cancellationToken);
+        string viewUrl = $"/diploma-documents/{document.Id}/download";
+        await Task.CompletedTask;
         return new DiplomaDocumentDto(
             document.Id,
             document.Kind,

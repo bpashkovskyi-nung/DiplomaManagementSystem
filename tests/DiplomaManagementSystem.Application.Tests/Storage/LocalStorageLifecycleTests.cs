@@ -26,9 +26,12 @@ public sealed class LocalStorageLifecycleTests
             Assert.Equal("work_2.pdf", duplicate.FileName);
             Assert.Equal(new byte[] { 1, 2, 3 }, File.ReadAllBytes(Path.Combine(root, "files", "student", original.FileName)));
             Assert.Equal(new byte[] { 4, 5 }, File.ReadAllBytes(Path.Combine(root, "files", "student", duplicate.FileName)));
-            Assert.Contains("/local-files/", await storage.GetViewUrlAsync(duplicate.FileId));
+            await using (Stream read = await storage.OpenReadAsync(duplicate.FileId))
+            {
+                Assert.Equal(4, read.ReadByte());
+            }
             await storage.DeleteFileAsync(duplicate.FileId);
-            await Assert.ThrowsAsync<FileNotFoundException>(() => storage.GetViewUrlAsync(duplicate.FileId));
+            await Assert.ThrowsAsync<FileNotFoundException>(() => storage.OpenReadAsync(duplicate.FileId));
             Assert.True(await storage.FolderExistsAsync(folder));
         }
         finally
@@ -56,6 +59,29 @@ public sealed class LocalStorageLifecycleTests
         }
     }
 
+    [Fact]
+    public async Task OpenReadAsync_OutsideRoot_RejectsEncodedPath()
+    {
+        string root = Directory.CreateTempSubdirectory("local-storage-").FullName;
+        try
+        {
+            LocalFileStorageService storage = Create(root);
+            string folder = await storage.EnsureFolderAsync(null, "student");
+            using MemoryStream content = new([1, 2, 3]);
+            StoredFileResult file = await storage.UploadFileAsync(folder, "work.pdf", new(content, "work.pdf", "application/pdf", 3));
+            await using Stream stream = await storage.OpenReadAsync(file.FileId);
+            Assert.Equal(1, stream.ReadByte());
+
+            string outside = Path.Combine(root, "outside.pdf");
+            await File.WriteAllBytesAsync(outside, [4, 5, 6]);
+            string encoded = LocalFilePathCodec.EncodePath(outside);
+            await Assert.ThrowsAsync<UnauthorizedAccessException>(() => storage.OpenReadAsync(encoded));
+        }
+        finally
+        {
+            Directory.Delete(root, true);
+        }
+    }
     private static LocalFileStorageService Create(string root) => new(
         Microsoft.Extensions.Options.Options.Create(new FileStorageOptions { Local = new() { RootPath = "files" } }),
         new TestEnvironment { ContentRootPath = root });

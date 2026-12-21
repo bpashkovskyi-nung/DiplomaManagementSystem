@@ -9,20 +9,17 @@ namespace DiplomaManagementSystem.Application.Tests.Documents;
 
 public sealed class GoogleDriveHttpTests
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task GetViewUrlAsync_Response_ReturnsLinkOrFallback(bool missing)
+    [Fact]
+    public async Task OpenReadAsync_Response_ReturnsDownloadedBytes()
     {
-        using DriveHandler handler = new(missing ? System.Net.HttpStatusCode.NotFound : System.Net.HttpStatusCode.OK,
-            "{\"webViewLink\":\"https://example.invalid/view\"}");
+        using DriveHandler handler = new(System.Net.HttpStatusCode.OK, "file content");
         GoogleDriveFileStorageService service = new(
             Microsoft.Extensions.Options.Options.Create(new FileStorageOptions()),
             new FakeFactory(handler), NullLogger<GoogleDriveFileStorageService>.Instance);
 
-        string url = await service.GetViewUrlAsync("file123");
-
-        Assert.Equal(missing ? "https://drive.google.com/file/d/file123/view" : "https://example.invalid/view", url);
+        await using Stream content = await service.OpenReadAsync("file123");
+        using StreamReader reader = new(content);
+        Assert.Equal("file content", await reader.ReadToEndAsync());
         Assert.Single(handler.Requests);
         Assert.Contains("/files/file123", handler.Requests[0]);
     }

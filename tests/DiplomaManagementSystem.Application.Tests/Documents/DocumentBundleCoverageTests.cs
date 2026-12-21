@@ -1,6 +1,5 @@
 using DiplomaManagementSystem.Application.Documents;
 using DiplomaManagementSystem.Application.Persistence.Contracts;
-using DiplomaManagementSystem.Application.Storage.Contracts;
 using DiplomaManagementSystem.Application.Tests.Workflow;
 using DiplomaManagementSystem.Domain.Entities;
 using DiplomaManagementSystem.Domain.Enums;
@@ -27,14 +26,18 @@ public sealed class DocumentBundleCoverageTests
             Assert.Equal(diploma, args[0]);
             return Task.FromResult(documents);
         });
-        IFileStorageService storage = WorkflowBoundaryTests.Stub.Make<IFileStorageService>((_, args) =>
-            Task.FromResult("/files/" + args[0]));
         DiplomaDocumentService service = new(null!, null!, queries, null!, null!, null!, null!, null!,
-            storage, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
+            null!, null!, null!, null!, Microsoft.Extensions.Logging.Abstractions.NullLogger<DiplomaDocumentService>.Instance);
 
         var bundle = await service.GetDocumentsAsync(diploma);
         Assert.Equal(2, bundle.StudentWorkVersions.Count);
-        Assert.Equal("/files/work2", bundle.StudentWorkVersions[1].ViewUrl);
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.Equal($"/diploma-documents/{documents[i].Id}/download", bundle.StudentWorkVersions[i].ViewUrl);
+        }
+        Assert.Equal($"/diploma-documents/{documents[2].Id}/download", bundle.LatestSupervisorFeedback?.ViewUrl);
+        Assert.Equal($"/diploma-documents/{documents[3].Id}/download", bundle.LatestExternalReview?.ViewUrl);
+        Assert.Equal($"/diploma-documents/{documents[4].Id}/download", bundle.LatestAntiPlagiarismReport?.ViewUrl);
         Assert.Equal(attempt, bundle.LatestSupervisorFeedback?.AdmissionStepAttemptId);
         Assert.NotNull(bundle.LatestExternalReview);
         Assert.NotNull(bundle.LatestAntiPlagiarismReport);

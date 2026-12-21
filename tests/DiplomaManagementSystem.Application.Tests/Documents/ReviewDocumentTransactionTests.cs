@@ -68,7 +68,6 @@ public sealed class ReviewDocumentTransactionTests
         {
             nameof(IFileStorageService.FolderExistsAsync) => Task.FromResult(true),
             nameof(IFileStorageService.UploadFileAsync) => Upload(),
-            nameof(IFileStorageService.GetViewUrlAsync) => Task.FromResult("/file"),
             _ => throw new InvalidOperationException(method.Name)
         });
         Task<StoredFileResult> Upload()
@@ -93,7 +92,7 @@ public sealed class ReviewDocumentTransactionTests
         Assert.Equal(kind, result.Kind);
         Assert.Equal(4, result.VersionNumber);
         Assert.Equal(attemptId, result.AdmissionStepAttemptId);
-        Assert.Equal("/file", result.ViewUrl);
+        Assert.Equal($"/diploma-documents/{result.Id}/download", result.ViewUrl);
         Assert.Equal(actor, Assert.Single(db.DiplomaDocuments).UploadedById);
         Assert.Equal(new[] { "authorize", "upload", "audit", "save" }, effects);
     }
@@ -145,7 +144,6 @@ public sealed class ReviewDocumentTransactionTests
         {
             nameof(IFileStorageService.FolderExistsAsync) => Task.FromResult(true),
             nameof(IFileStorageService.UploadFileAsync) => Upload(),
-            nameof(IFileStorageService.GetViewUrlAsync) => Task.FromResult("/file"),
             nameof(IFileStorageService.DeleteFileAsync) => throw new IOException("cleanup failed"),
             _ => throw new InvalidOperationException(method.Name)
         });

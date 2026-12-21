@@ -144,15 +144,10 @@ internal sealed class TestLocalFileStorageService(IWebHostEnvironment hostEnviro
         return Task.CompletedTask;
     }
 
-    public Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default)
+    public Task<Stream> OpenReadAsync(string fileId, CancellationToken cancellationToken = default)
     {
         string path = DecodePath(fileId);
-        if (!File.Exists(path))
-        {
-            throw new FileNotFoundException("Stored file was not found.", path);
-        }
-
-        return Task.FromResult($"/local-files/{Uri.EscapeDataString(fileId)}");
+        return Task.FromResult<Stream>(File.OpenRead(path));
     }
 
     public Task<bool> FolderExistsAsync(string folderId, CancellationToken cancellationToken = default)

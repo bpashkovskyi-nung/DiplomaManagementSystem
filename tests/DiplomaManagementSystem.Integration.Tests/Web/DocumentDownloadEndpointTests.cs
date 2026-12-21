@@ -2,6 +2,7 @@ using System.Net;
 
 using DiplomaManagementSystem.Application.Documents.Contracts;
 using DiplomaManagementSystem.Application.Documents.Dtos;
+using DiplomaManagementSystem.Application.Notifications.Contracts;
 using DiplomaManagementSystem.Infrastructure.Storage;
 using DiplomaManagementSystem.Integration.Tests.Support;
 
@@ -13,77 +14,42 @@ namespace DiplomaManagementSystem.Integration.Tests.Web;
 public sealed class DocumentDownloadEndpointTests(PostgreSqlFixture fixture)
 {
     [Fact]
-    public async Task GetDownload_Authenticated_ReturnsStoredFileBytes()
+    public async Task GetDownload_AssignedSupervisorAndOtherUsers_EnforcesAuthorization()
     {
         IntegrationTestGuards.RequireDatabase(fixture);
-        IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
-            .SeedFullScenarioAsync();
-
-        await using AsyncServiceScope setupScope = fixture.CreateProvider().CreateAsyncScope();
-        await WorkflowScenarioRunner.RunUpToReviewerAssignedAsync(setupScope.ServiceProvider, scenario);
-        await WorkflowScenarioRunner.UploadStudentWorkAsync(setupScope.ServiceProvider, scenario);
-
-        IDiplomaDocumentService documentService = setupScope.ServiceProvider.GetRequiredService<IDiplomaDocumentService>();
-        DiplomaDocumentsBundleDto bundle = await documentService.GetDocumentsAsync(
-            scenario.DiplomaId,
-            CancellationToken.None);
-        DiplomaDocumentDto document = Assert.Single(bundle.StudentWorkVersions);
-
-        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
-        HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.StudentId);
-
-        HttpResponseMessage response = await client.GetAsync(document.ViewUrl);
-
-        response.EnsureSuccessStatusCode();
-        Assert.Equal("application/octet-stream", response.Content.Headers.ContentType?.MediaType);
-        Assert.Contains(
-            document.FileName,
-            response.Content.Headers.ContentDisposition?.FileName,
-            StringComparison.OrdinalIgnoreCase);
-
-        byte[] body = await response.Content.ReadAsByteArrayAsync();
-        Assert.Contains("test document content"u8.ToArray(), body);
-    }
-
-    [Fact]
-    public async Task GetDownload_Unauthenticated_RedirectsToLogin()
-    {
-        IntegrationTestGuards.RequireDatabase(fixture);
-        IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
-            .SeedFullScenarioAsync();
-
-        await using AsyncServiceScope setupScope = fixture.CreateProvider().CreateAsyncScope();
-        await WorkflowScenarioRunner.RunUpToReviewerAssignedAsync(setupScope.ServiceProvider, scenario);
-        await WorkflowScenarioRunner.UploadStudentWorkAsync(setupScope.ServiceProvider, scenario);
-
-        IDiplomaDocumentService documentService = setupScope.ServiceProvider.GetRequiredService<IDiplomaDocumentService>();
+        await using ServiceProvider provider = fixture.CreateProvider();
+        Assert.IsType<IntegrationTestEmailSender>(provider.GetRequiredService<IEmailSender>());
+        IntegrationScenario scenario = await new IntegrationScenarioBuilder(provider).SeedFullScenarioAsync();
+        await using AsyncServiceScope scope = provider.CreateAsyncScope();
+        await WorkflowScenarioRunner.RunUpToSupervisorFeedbackStepAsync(scope.ServiceProvider, scenario);
+        IDiplomaDocumentService documents = scope.ServiceProvider.GetRequiredService<IDiplomaDocumentService>();
         DiplomaDocumentDto document = Assert.Single(
-            (await documentService.GetDocumentsAsync(scenario.DiplomaId, CancellationToken.None)).StudentWorkVersions);
+            (await documents.GetDocumentsAsync(scenario.DiplomaId, CancellationToken.None)).StudentWorkVersions);
 
         await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
-        HttpClient client = IntegrationTestWebClient.CreateClient(factory);
+        Assert.IsType<IntegrationTestEmailSender>(factory.Services.GetRequiredService<IEmailSender>());
+        using HttpClient supervisor = IntegrationTestWebClient.CreateClient(factory, scenario.SupervisorId);
+        using HttpClient student = IntegrationTestWebClient.CreateClient(factory, scenario.StudentId);
+        using HttpClient anonymous = IntegrationTestWebClient.CreateClient(factory);
 
-        HttpResponseMessage response = await client.GetAsync(document.ViewUrl);
+        using HttpResponseMessage allowed = await supervisor.GetAsync(document.ViewUrl);
+        allowed.EnsureSuccessStatusCode();
+        Assert.Equal("application/pdf", allowed.Content.Headers.ContentType?.MediaType);
+        byte[] body = await allowed.Content.ReadAsByteArrayAsync();
+        Assert.Contains("test document content"u8.ToArray(), body);
 
-        Assert.Equal(HttpStatusCode.Redirect, response.StatusCode);
-        Assert.Contains("/Account/Login", response.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
-    }
+        using HttpResponseMessage denied = await student.GetAsync(document.ViewUrl);
+        Assert.Equal(HttpStatusCode.NotFound, denied.StatusCode);
+        Assert.DoesNotContain("test document content", await denied.Content.ReadAsStringAsync());
 
-    [Fact]
-    public async Task GetDownload_MissingFile_ReturnsNotFound()
-    {
-        IntegrationTestGuards.RequireDatabase(fixture);
-        IntegrationScenario scenario = await new IntegrationScenarioBuilder(fixture.CreateProvider())
-            .SeedFullScenarioAsync();
+        using HttpResponseMessage unauthenticated = await anonymous.GetAsync(document.ViewUrl);
+        Assert.Equal(HttpStatusCode.Redirect, unauthenticated.StatusCode);
+        Assert.Contains("/Account/Login", unauthenticated.Headers.Location?.ToString(), StringComparison.OrdinalIgnoreCase);
 
-        string missingPath = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"), "missing.pdf");
-        string encodedPath = Uri.EscapeDataString(LocalFilePathCodec.EncodePath(missingPath));
-
-        await using DiplomaManagementSystemWebApplicationFactory factory = fixture.CreateWebFactory();
-        HttpClient client = IntegrationTestWebClient.CreateClient(factory, scenario.StudentId);
-
-        HttpResponseMessage response = await client.GetAsync($"/local-files/{encodedPath}");
-
-        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        string encodedPath = Uri.EscapeDataString(LocalFilePathCodec.EncodePath(Path.Combine(Path.GetTempPath(), "secret.pdf")));
+        using HttpResponseMessage legacy = await supervisor.GetAsync($"/local-files/{encodedPath}");
+        Assert.Equal(HttpStatusCode.NotFound, legacy.StatusCode);
+        using HttpResponseMessage traversal = await supervisor.GetAsync($"/local-files/{Uri.EscapeDataString("../secret.pdf")}");
+        Assert.Equal(HttpStatusCode.NotFound, traversal.StatusCode);
     }
 }

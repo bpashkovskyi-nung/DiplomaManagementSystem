@@ -53,7 +53,6 @@ public sealed class StudentDocumentUploadCoverageTests
         {
             nameof(IFileStorageService.FolderExistsAsync) => Task.FromResult(true),
             nameof(IFileStorageService.UploadFileAsync) => Task.FromResult(new StoredFileResult("id", "work.pdf", "application/pdf", 1)),
-            nameof(IFileStorageService.GetViewUrlAsync) => Task.FromResult("/file/id"),
             _ => throw new InvalidOperationException(method.Name)
         });
         IAuditLogWriter audit = WorkflowBoundaryTests.Stub.Make<IAuditLogWriter>((_, _) => { effects.Add("audit"); return Task.CompletedTask; });
@@ -65,7 +64,7 @@ public sealed class StudentDocumentUploadCoverageTests
         using MemoryStream stream = new([1]);
         var result = await service.UploadStudentWorkAsync(student, diploma.Id, new UploadFileContent(stream, "work.pdf", "application/pdf", 1));
         Assert.Equal(2, result.VersionNumber);
-        Assert.Equal("/file/id", result.ViewUrl);
+        Assert.Equal($"/diploma-documents/{result.Id}/download", result.ViewUrl);
         Assert.Equal(student, Assert.Single(db.DiplomaDocuments).UploadedById);
         Assert.False(diploma.AwaitingAdmissionCorrection);
         Assert.Equal(correction ? new[] { "audit", "save", "notify" } : new[] { "audit", "save" }, effects);

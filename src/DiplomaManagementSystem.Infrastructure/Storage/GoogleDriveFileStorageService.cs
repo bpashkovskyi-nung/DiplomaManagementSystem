@@ -56,12 +56,27 @@ internal sealed class GoogleDriveFileStorageService(
         await service.Files.Delete(fileId).ExecuteAsync(cancellationToken);
     }
 
-    public Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default)
+    public async Task<Stream> OpenReadAsync(string fileId, CancellationToken cancellationToken = default)
     {
-        return ExecuteAsync(
-            () => GetViewUrlCoreAsync(fileId, cancellationToken),
-            "view link",
-            "Не вдалося відкрити файл у сховищі. Спробуйте ще раз.");
+        DriveService service = CreateDriveService();
+        FilesResource.GetRequest request = service.Files.Get(fileId);
+        request.SupportsAllDrives = true;
+        MemoryStream stream = new();
+        try
+        {
+            var progress = await request.DownloadAsync(stream, cancellationToken);
+            if (progress.Status != Google.Apis.Download.DownloadStatus.Completed)
+            {
+                throw new IOException("Не вдалося прочитати файл зі сховища.", progress.Exception);
+            }
+            stream.Position = 0;
+            return stream;
+        }
+        catch
+        {
+            await stream.DisposeAsync();
+            throw;
+        }
     }
 
     public async Task<bool> FolderExistsAsync(string folderId, CancellationToken cancellationToken = default)
@@ -168,27 +183,6 @@ internal sealed class GoogleDriveFileStorageService(
             }
         }
     }
-
-    private async Task<string> GetViewUrlCoreAsync(string fileId, CancellationToken cancellationToken)
-    {
-        try
-        {
-            DriveService service = CreateDriveService();
-            FilesResource.GetRequest request = service.Files.Get(fileId);
-            request.SupportsAllDrives = true;
-            request.Fields = "webViewLink";
-            DriveFile file = await request.ExecuteAsync(cancellationToken);
-            return file.WebViewLink ?? BuildFallbackViewUrl(fileId);
-        }
-        catch (GoogleApiException exception) when (exception.HttpStatusCode == HttpStatusCode.NotFound)
-        {
-            logger.LogWarning(exception, "Google Drive file {FileId} was not found.", fileId);
-            return BuildFallbackViewUrl(fileId);
-        }
-    }
-
-    private static string BuildFallbackViewUrl(string fileId) =>
-        $"https://drive.google.com/file/d/{fileId}/view";
 
     private DriveService CreateDriveService() => driveFactory.Create();
 

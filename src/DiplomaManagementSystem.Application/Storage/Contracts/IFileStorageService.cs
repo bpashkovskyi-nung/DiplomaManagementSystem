@@ -12,7 +12,7 @@ public interface IFileStorageService
 
     Task DeleteFileAsync(string fileId, CancellationToken cancellationToken = default);
 
-    Task<string> GetViewUrlAsync(string fileId, CancellationToken cancellationToken = default);
+    Task<Stream> OpenReadAsync(string fileId, CancellationToken cancellationToken = default);
 
     Task<bool> FolderExistsAsync(string folderId, CancellationToken cancellationToken = default);
 }

@@ -90,9 +90,6 @@ public sealed class CheckpointStorageBoundaryTests
                     Assert.Equal("file", args[0]);
                     effects.Add("delete");
                     return Task.CompletedTask;
-                case nameof(IFileStorageService.GetViewUrlAsync):
-                    effects.Add("view");
-                    return Task.FromResult("/file");
                 default: throw new InvalidOperationException(method.Name);
             }
         });
@@ -114,9 +111,9 @@ public sealed class CheckpointStorageBoundaryTests
             Assert.Equal(3, result.VersionNumber);
             Assert.Equal(attemptId, result.AdmissionStepAttemptId);
             Assert.Equal(DiplomaDocumentKind.AntiPlagiarismReport, result.Kind);
-            Assert.Equal("/file", result.ViewUrl);
+            Assert.Equal($"/diploma-documents/{result.Id}/download", result.ViewUrl);
             Assert.Equal(actor, Assert.Single(db.DiplomaDocuments).UploadedById);
-            Assert.Equal(new[] { "upload", "audit", "view" }, effects);
+            Assert.Equal(new[] { "upload", "audit" }, effects);
         }
 
         Assert.True(folderCount > 1);

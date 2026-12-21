@@ -1,4 +1,7 @@
-using DiplomaManagementSystem.Infrastructure.Storage;
+using System.Security.Claims;
+
+using DiplomaManagementSystem.Application.Documents.Contracts;
+using DiplomaManagementSystem.Web.AdminPreview;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -6,18 +9,37 @@ using Microsoft.AspNetCore.Mvc;
 namespace DiplomaManagementSystem.Web.Controllers;
 
 [Authorize]
-public sealed class LocalFilesController : Controller
+public sealed class LocalFilesController(
+    IDiplomaDocumentDownloadService downloads,
+    IAdminPreviewService preview) : Controller
 {
-    [HttpGet("/local-files/{encodedPath}")]
-    public IActionResult Download(string encodedPath)
+    [HttpGet("/diploma-documents/{documentId:guid}/download")]
+    public async Task<IActionResult> Download(Guid documentId, CancellationToken cancellationToken)
     {
-        string filePath = LocalFilePathCodec.DecodePath(encodedPath);
-        if (!System.IO.File.Exists(filePath))
+        if (!Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out Guid userId))
+        {
+            return Forbid();
+        }
+
+        if (preview.IsActivePreview(HttpContext))
+        {
+            AdminPreviewMode mode = preview.GetMode(HttpContext);
+            Guid? selectedUserId = preview.GetImpersonatedUserId(HttpContext);
+            if (!preview.RequiresImpersonation(mode)
+                || selectedUserId is null
+                || selectedUserId != userId
+                || !Guid.TryParse(User.FindFirstValue(AdminPreviewClaimTypes.OriginalUserId), out _))
+            {
+                return Forbid();
+            }
+        }
+
+        DownloadedDiplomaDocument? document = await downloads.OpenAsync(userId, documentId, cancellationToken);
+        if (document is null)
         {
             return NotFound();
         }
 
-        string contentType = "application/octet-stream";
-        return PhysicalFile(filePath, contentType, Path.GetFileName(filePath));
+        return File(document.Content, document.MimeType, document.FileName);
     }
 }

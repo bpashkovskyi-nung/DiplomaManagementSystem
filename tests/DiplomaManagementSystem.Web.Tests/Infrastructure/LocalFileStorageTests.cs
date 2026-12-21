@@ -47,7 +47,8 @@ public sealed class LocalFileStorageTests : IDisposable
         Assert.Equal("application/pdf", duplicate.MimeType);
         Assert.Equal(new byte[] { 1, 2 }, await File.ReadAllBytesAsync(LocalFilePathCodec.DecodePath(original.FileId)));
         Assert.Equal(new byte[] { 3, 4, 5 }, await File.ReadAllBytesAsync(LocalFilePathCodec.DecodePath(duplicate.FileId)));
-        Assert.Equal("/local-files/" + Uri.EscapeDataString(duplicate.FileId), await storage.GetViewUrlAsync(duplicate.FileId));
+        await using Stream read = await storage.OpenReadAsync(duplicate.FileId);
+        Assert.Equal(3, read.ReadByte());
     }
 
     [Fact]
@@ -76,7 +77,7 @@ public sealed class LocalFileStorageTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => storage.DeleteFileAsync(file.FileId, cancellation.Token));
         Assert.True(File.Exists(LocalFilePathCodec.DecodePath(file.FileId)));
         await storage.DeleteFileAsync(file.FileId);
-        await Assert.ThrowsAsync<FileNotFoundException>(() => storage.GetViewUrlAsync(file.FileId));
+        await Assert.ThrowsAsync<FileNotFoundException>(() => storage.OpenReadAsync(file.FileId));
     }
 
     public void Dispose() => Directory.Delete(root, true);
